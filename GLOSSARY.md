@@ -120,6 +120,44 @@ _Related_: Habit, Result card
 _Avoid_: choice card, nudge, popup
 _zh-Hans UI_: 建议卡
 
+## Feed
+
+**Feed**:
+The page of stories Poki writes for the owner from pages it reads on the web, shaped by interests learned from the owner's own words.
+_Related_: Interest, Story, Interest profile
+_Avoid_: timeline, news feed, home feed
+_zh-Hans UI_: 动态
+
+**Interest**:
+A lasting subject Poki believes the owner follows, with search keywords and a local weight. The owner can add, edit or remove interests.
+_Related_: Interest profile, Feed
+_Avoid_: topic, tag, preference
+_zh-Hans UI_: 兴趣
+
+**Interest profile**:
+The local record of the owner's interests, their one-line brief and the signals digest it was built from. It stays on the iPhone, out of backups, and never leaves as chat text.
+_Related_: Interest, Feed
+_Avoid_: persona, user model
+_zh-Hans UI_: 兴趣档案
+
+**Story**:
+One article-like item in the feed: a model-written headline, lead, summary and body whose source facts come from a page Poki fetched and read.
+_Related_: Feed, Source
+_Avoid_: card, post, article
+_zh-Hans UI_: 动态条目
+
+**Discuss**:
+Taking a feed story into a new conversation with its headline, source and summary as context.
+_Related_: Story, Conversation
+_Avoid_: chat about, comment
+_zh-Hans UI_: 讨论
+
+**Not interested**:
+The owner's signal to hide a story and lower its topics' weight for two weeks. It is local; no model call is made.
+_Related_: Story, Interest
+_Avoid_: dislike, hide
+_zh-Hans UI_: 不感兴趣
+
 ## Memory
 
 **Memory library**:

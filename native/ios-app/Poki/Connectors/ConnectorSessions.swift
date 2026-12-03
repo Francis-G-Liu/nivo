@@ -13,11 +13,23 @@ actor MCPSessions {
 
     private var clients: [UUID: McpClient] = [:]
 
+    /// A bearer token is for the server the owner entered, not for whatever host a redirect points
+    /// at: this session never follows one. The timeouts match 0.4.x's client — a call may take a
+    /// minute, and no more than two.
+    private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 60
+        configuration.timeoutIntervalForResource = 120
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.httpAdditionalHeaders = ["User-Agent": "Poki"]
+        return URLSession(configuration: configuration, delegate: ConnectorNoRedirect(), delegateQueue: nil)
+    }()
+
     /// The account's client, connected; the tools it offers are saved on `MCPConnectors`.
     func client(for account: MCPConnectorAccount, connector: MCPConnector) async throws -> McpClient {
         if let client = clients[account.id], await client.isConnected() { return client }
         clients[account.id] = nil
-        guard let url = URL(string: connector.url) else { throw MCPConnectorError.badAddress }
+        guard let url = URL(string: connector.url), ConnectorAddress.isAllowed(url) else { throw MCPConnectorError.badAddress }
         let auth: (any McpAuthProvider)?
         // A custom connector's own request headers, their values from the keychain.
         var headers: [String: String] = [:]
@@ -39,7 +51,7 @@ actor MCPSessions {
                                             onRedirect: { _ in throw MCPConnectorError.signedOut })
             auth = McpOAuthAuthAdapter(provider: provider)
         }
-        let transport = StreamableHTTPTransport(url: url, headers: headers, authProvider: auth, openGetStream: false)
+        let transport = StreamableHTTPTransport(url: url, headers: headers, session: Self.session, authProvider: auth, openGetStream: false)
         let client = McpClient(requestTimeoutMs: 60_000, clientInfo: Self.client)
         try await client.connect(transport: transport)
         clients[account.id] = client
@@ -109,6 +121,15 @@ enum MCPConnectorError: LocalizedError {
     }
 }
 
+/// Connectors never follow a redirect: the token is for the server the owner entered.
+private final class ConnectorNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 /// MCP's OAuth in the system's sign-in sheet: the server's page opens, and its redirect to
 /// `poki://connector/callback` comes back here.
 @MainActor
@@ -164,7 +185,7 @@ enum MCPSignIn {
     /// Signs an account in again (or for the first time).
     @MainActor
     static func signIn(_ account: MCPConnectorAccount, connector: MCPConnector, token: String? = nil) async throws {
-        guard let url = URL(string: connector.url), url.scheme == "https" || url.scheme == "http" else { throw MCPConnectorError.badAddress }
+        guard let url = URL(string: connector.url), ConnectorAddress.isAllowed(url) else { throw MCPConnectorError.badAddress }
         switch connector.sign {
         case .none: break
         case .token:

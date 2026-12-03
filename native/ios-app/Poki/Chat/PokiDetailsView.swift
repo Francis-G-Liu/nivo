@@ -791,7 +791,8 @@ struct AdvancedSettingsView: View {
             }
 
             // Shown as Voice's own Advanced was: with a bridge set, an answer timed, or no OpenAI key.
-            if voice.lastTurnMS != nil || voice.bridge != nil || VoiceDirect.apiKey == nil {
+            // The bridge and the key belong to the OpenAI engine; with another one the rows would mislead.
+            if voice.lastTurnMS != nil || (VoiceEngine.saved == .openAI && (voice.bridge != nil || VoiceDirect.apiKey == nil)) {
                 Section {
                     VoiceAdvancedRows()
                 } header: {

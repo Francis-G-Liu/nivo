@@ -18,6 +18,7 @@ struct SessionsView: View {
     @Environment(ChatModel.self) private var chat
     var openChat: () -> Void
     var openSession: (String) -> Void
+    var favorites: FavoriteSessions = .shared
     @State private var renaming: SavedSession?
     @State private var newName = ""
     @Environment(\.inThreadsDrawer) private var inDrawer
@@ -210,7 +211,22 @@ struct SessionsView: View {
                 Button("Rename", systemImage: "pencil") { startRename(session) }
             }
         }
+        // Keeping a conversation is a leading swipe where the list stands on its own (iPad); in the
+        // drawer the same action is in the menu, where the drawer's own edge drag cannot hide it.
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if !inDrawer, sampleHome == nil {
+                let saved = favorites.isFavorite(session.id)
+                Button(saved ? "Remove from Saved" : "Save", systemImage: saved ? "star.slash" : "star") {
+                    favorites.toggle(session.id)
+                }
+                .tint(Tint.amber)
+            }
+        }
         .contextMenu {
+            let saved = favorites.isFavorite(session.id)
+            Button(saved ? "Remove from Saved" : "Save", systemImage: saved ? "star.slash" : "star") {
+                favorites.toggle(session.id)
+            }
             Button("Rename", systemImage: "pencil") { startRename(session) }
             if !session.live, sampleHome == nil {
                 Button("Archive", systemImage: "archivebox") { store.archive(session.id) }

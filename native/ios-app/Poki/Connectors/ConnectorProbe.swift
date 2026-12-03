@@ -118,7 +118,9 @@ struct ConnectorProbe: Equatable {
     /// Reaches the server and works out its sign-in. `progress` gets each step as it finishes, with
     /// the HTTP status the server answered it with (0 when the step needed no request of its own).
     static func run(_ server: URL, session: URLSession = .shared, progress: @escaping @MainActor (Step, Int) -> Void) async throws -> ConnectorProbe {
-        guard server.scheme == "https", server.host != nil else { throw Failure.notHTTPS }
+        // https anywhere; http only on the owner's own network, where 0.4.x's Agents could reach a
+        // server too. The check sends no credentials, so a local http server is safe to look at.
+        guard ConnectorAddress.isAllowed(server) else { throw Failure.notHTTPS }
         var probe = ConnectorProbe()
         probe.transport = transport(for: server)
 
@@ -185,7 +187,7 @@ struct ConnectorProbe: Equatable {
 extension ConnectorProbe.Failure {
     var words: String {
         switch self {
-        case .notHTTPS: AppLocalization.text(LocalizedStringResource("Use an address that starts with https."))
+        case .notHTTPS: AppLocalization.text(LocalizedStringResource("Use an address that starts with https, or a server on your local network."))
         case .unreachable: AppLocalization.text(LocalizedStringResource("The server did not answer. Check the address and your connection."))
         case .notMCP(let code): AppLocalization.text(LocalizedStringResource("The server answered \(code), not as an MCP server. Check the address, which often ends in /mcp."))
         case .noSignInSettings: AppLocalization.text(LocalizedStringResource("The server wants a sign-in but does not say where. Use your own client under Advanced."))

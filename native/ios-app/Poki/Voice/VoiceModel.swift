@@ -166,6 +166,24 @@ enum VoiceError: LocalizedError {
     case noPath(String)
     /// WebRTC on this iPhone could not make a connection, or could not offer one.
     case noWebRTC, noOffer
+    /// The voice server of the person's own answered with a status and the reason it gave, if any.
+    case local(Int, String?)
+    /// A typed local voice server address that is not one.
+    case localAddress
+    /// The local voice server did not answer at all.
+    case localOffline
+    /// The iPhone refused the microphone.
+    case microphone
+    /// Audio could not start on this iPhone.
+    case localAudio(String)
+    /// A built-in on-device voice component is unavailable or failed.
+    case onDevice(String)
+    /// The model chosen in Settings › Models could not answer the voice turn.
+    case voiceModel(String)
+    /// The Qwen Realtime account has no API key or workspace yet.
+    case qwenNotConfigured
+    /// Qwen refused the connection, or reported an error before the session was ready.
+    case qwen(String)
 
     /// In English, for the log and for the model when a step's outcome is unknown.
     var errorDescription: String? {
@@ -179,6 +197,15 @@ enum VoiceError: LocalizedError {
         case .noPath: "The voice connection could not reach OpenAI over this network. Check Wi-Fi or cellular, or a VPN or proxy app that blocks calls, then try again."
         case .noWebRTC: "WebRTC could not start"
         case .noOffer: "WebRTC made no connection offer."
+        case .local(let code, let reason): "The local voice server answered \(code)\(reason.map { ": \($0)" } ?? ".")"
+        case .localAddress: "That is not a local voice server address. It looks like ws://192.168.1.10:47840/voice/ followed by a long code."
+        case .localOffline: "The local voice server did not answer. Check the address, Wi-Fi, and Local Network in Settings."
+        case .microphone: "Poki needs the microphone: allow it in Settings › Poki."
+        case .localAudio(let reason): "Audio could not start on this iPhone: \(reason)"
+        case .onDevice(let reason): "On-device voice is unavailable: \(reason)"
+        case .voiceModel(let reason): "The voice model answered with an error: \(reason)"
+        case .qwenNotConfigured: "Add a Qwen API key and workspace in Settings › Models › Add Account."
+        case .qwen(let reason): "Qwen Realtime: \(reason)"
         }
     }
 
@@ -195,6 +222,17 @@ enum VoiceError: LocalizedError {
         case .noPath: AppLocalization.text(LocalizedStringResource("The voice connection could not reach OpenAI over this network. Check Wi-Fi or cellular, or a VPN or proxy app that blocks calls, then try again."))
         case .noWebRTC: AppLocalization.text(LocalizedStringResource("WebRTC could not start"))
         case .noOffer: AppLocalization.text(LocalizedStringResource("WebRTC made no connection offer."))
+        case .local(let code, let reason):
+            if let reason { AppLocalization.text(LocalizedStringResource("The local voice server answered \(code): \(reason)")) }
+            else { AppLocalization.text(LocalizedStringResource("The local voice server answered \(code).")) }
+        case .localAddress: AppLocalization.text(LocalizedStringResource("That is not a local voice server address. It looks like ws://192.168.1.10:47840/voice/ followed by a long code."))
+        case .localOffline: AppLocalization.text(LocalizedStringResource("The local voice server did not answer. Check the address, Wi-Fi, and Local Network in Settings."))
+        case .microphone: AppLocalization.text(LocalizedStringResource("Poki needs the microphone: allow it in Settings › Poki."))
+        case .localAudio(let reason): AppLocalization.text(LocalizedStringResource("Audio could not start on this iPhone: \(reason)"))
+        case .onDevice(let reason): AppLocalization.text(LocalizedStringResource("On-device voice is unavailable: \(reason)"))
+        case .voiceModel(let reason): AppLocalization.text(LocalizedStringResource("The voice model answered with an error: \(reason)"))
+        case .qwenNotConfigured: AppLocalization.text(LocalizedStringResource("Add a Qwen API key and workspace in Settings › Models › Add Account."))
+        case .qwen(let reason): AppLocalization.text(LocalizedStringResource("Qwen Realtime: \(reason)"))
         }
     }
 
@@ -701,15 +739,34 @@ final class VoiceModel {
     var isOn: Bool { liveCloseTimeout == nil && (link != nil || dictation != nil || openingDictation != nil || isConnecting) }
     private var isConnecting: Bool { if case .connecting = phase { return true }; return false }
 
-    /// Voice can start: the OpenAI key on this iPhone (Realtime, no bridge), the Mac's voice bridge, or
-    /// dictation into the chat with whichever model Poki uses.
-    var canTalk: Bool { usesChatGPTSubscription || VoiceDirect.apiKey(in: storage) != nil || bridge != nil || VoiceDirect.canDictate(in: storage) }
+    /// The built-in service has no address, key, or network connection; capability checks happen when it starts.
+    var onDevice: Bool { VoiceEngine.saved == .local && LocalVoiceMode.saved == .builtin }
 
-    /// A live (Realtime) conversation can start: the OpenAI key on this iPhone or the voice bridge.
-    /// Without one, voice is dictation into the message field, turn by turn.
-    var canTalkLive: Bool { usesChatGPTSubscription || VoiceDirect.apiKey(in: storage) != nil || bridge != nil || rehearsing }
+    /// The remote voice server of the person's own, when that engine is chosen and an address is saved.
+    private var localServer: LocalVoice? { VoiceEngine.saved == .local && !onDevice ? LocalVoice.saved : nil }
 
-    var usesChatGPTSubscription: Bool { hasSubscriptionBridge && ModelKeys.selectedProvider(in: storage) == .chatgpt && ChatGPTAccount.isSignedIn(storage: storage) }
+    private var qwenEngine: Bool { VoiceEngine.saved == .qwen }
+
+    /// Voice can start: the chosen live engine (the OpenAI key on this iPhone, the Mac's voice bridge,
+    /// a remote local server, or the built-in service), or dictation into the chat with whichever model Poki uses.
+    var canTalk: Bool {
+        if onDevice { return true }
+        if qwenEngine { return QwenSettings.isConfigured || VoiceDirect.canDictate(in: storage) }
+        if VoiceEngine.saved == .local { return LocalVoice.saved != nil || VoiceDirect.canDictate(in: storage) }
+        return usesChatGPTSubscription || VoiceDirect.apiKey(in: storage) != nil || bridge != nil || VoiceDirect.canDictate(in: storage)
+    }
+
+    /// A live (Realtime) conversation can start: the chosen engine is set up. Without one, voice is
+    /// dictation into the message field, turn by turn.
+    var canTalkLive: Bool {
+        if onDevice { return true }
+        if qwenEngine { return QwenSettings.isConfigured || rehearsing }
+        if VoiceEngine.saved == .local { return LocalVoice.saved != nil }
+        return usesChatGPTSubscription || VoiceDirect.apiKey(in: storage) != nil || bridge != nil || rehearsing
+    }
+
+    /// ChatGPT's own live voice is the OpenAI engine's: another engine never switches to it.
+    var usesChatGPTSubscription: Bool { VoiceEngine.saved == .openAI && hasSubscriptionBridge && ModelKeys.selectedProvider(in: storage) == .chatgpt && ChatGPTAccount.isSignedIn(storage: storage) }
 
     /// Talk with Poki was asked for with no live voice (no OpenAI key, no voice bridge), from the message
     /// field's button, Poki's profile or `poki://voice`: the message field says what is missing, with
@@ -762,6 +819,21 @@ final class VoiceModel {
 
     /// How voice runs now, for the settings screen.
     var route: String {
+        if onDevice {
+            if LocalVoiceBackend.saved == .configured {
+                return AppLocalization.text(LocalizedStringResource("On This iPhone · \(OnDeviceSettings.configuredModelName)"))
+            }
+            return AppLocalization.text(LocalizedStringResource("On This iPhone · \(LocalVoiceBackend.saved.title)"))
+        }
+        if VoiceEngine.saved == .local {
+            guard let local = LocalVoice.saved else { return AppLocalization.text(LocalizedStringResource("Local Server, no address")) }
+            return AppLocalization.text(LocalizedStringResource("Local Server at \(local.display)"))
+        }
+        if qwenEngine {
+            return QwenSettings.isConfigured
+                ? AppLocalization.text(LocalizedStringResource("Qwen Realtime · \(QwenSettings.model)"))
+                : AppLocalization.text(LocalizedStringResource("Qwen Realtime, not set up"))
+        }
         if case .custom = VoiceDirect.account(in: storage) { return AppLocalization.text(LocalizedStringResource("\(VoiceDirect.settingsAccount(in: storage).name(in: storage)), straight from this iPhone")) }
         if VoiceDirect.apiKey(in: storage) != nil { return AppLocalization.text(LocalizedStringResource("Your OpenAI key, straight from this iPhone")) }
         if let bridge { return AppLocalization.text(LocalizedStringResource("Voice bridge at \(bridge.display)")) }
@@ -786,6 +858,23 @@ final class VoiceModel {
         VoiceBridge.setSaved(nil, in: storage)
     }
 
+    /// Keeps the voice server of the person's own. A talk already on another engine is left alone: the
+    /// choice takes effect the next time a conversation starts.
+    func setLocal(_ text: String) -> Bool {
+        guard let local = LocalVoice(text) else { return false }
+        LocalVoice.saved = local
+        return true
+    }
+
+    /// Takes the remote local voice server's address off this iPhone, ending a conversation that uses it.
+    /// The built-in service has no address to remove and an active conversation stays untouched.
+    func removeLocal() {
+        guard !onDevice else { return }
+        if VoiceEngine.saved == .local, isLive || isConnecting { stop() }
+        LocalVoice.saved = nil
+        LocalVoice.name = ""
+    }
+
     /// `poki://voice` can come from any web page, message or app, so it only shows the Voice tab. A link
     /// never changes the voice bridge and never turns on the microphone: the person enters the address
     /// and taps Talk to Poki in the app.
@@ -807,11 +896,22 @@ final class VoiceModel {
     }
     #endif
 
-    /// The app's connection: OpenAI's Realtime API, or TalkRehearsal when a simulator build asked for it.
+    /// The app's connection: OpenAI's Realtime API, the voice server of the person's own when that
+    /// engine is chosen, or TalkRehearsal when a simulator build asked for it. The engine is read now,
+    /// not when the app started, so a changed setting applies to the next conversation.
     static let connection: @MainActor (@escaping @MainActor ([String: Any]) -> Void, @escaping @MainActor (String) -> Void) -> VoiceConnection = { onEvent, onClosed in
         #if DEBUG && targetEnvironment(simulator)
         if TalkRehearsal.asked { return TalkRehearsal(onEvent: onEvent, onClosed: onClosed) }
         #endif
+        if VoiceEngine.saved == .local, LocalVoiceMode.saved == .builtin {
+            return InProcessVoiceLink(onEvent: onEvent, onClosed: onClosed)
+        }
+        if VoiceEngine.saved == .local, let local = LocalVoice.saved {
+            return LocalVoiceLink(local: local, onEvent: onEvent, onClosed: onClosed)
+        }
+        if VoiceEngine.saved == .qwen {
+            return QwenVoiceLink(onEvent: onEvent, onClosed: onClosed)
+        }
         return VoiceLink(onEvent: onEvent, onClosed: onClosed)
     }
 
@@ -883,7 +983,14 @@ final class VoiceModel {
             }
             return true
         }
-        let context = microphone ? await recentAppAudio() : nil
+        // The chosen engine is read now, not when the app started: a changed setting applies to the
+        // next conversation. The remote server, Qwen and the built-in voices bring their own server;
+        // only OpenAI's Realtime uses the key, the Mac bridge or the ChatGPT sign-in.
+        let engine = VoiceEngine.saved
+        let onDeviceEngine = engine == .local && LocalVoiceMode.saved == .builtin
+        let local = engine == .local && !onDeviceEngine ? LocalVoice.saved : nil
+        let qwen = engine == .qwen
+        let context = microphone && engine == .openAI ? await recentAppAudio() : nil
         guard number == session else { return nil }
         if cancelClaimedSessionIfNeeded() { return nil }
         appAudio = context
@@ -891,7 +998,29 @@ final class VoiceModel {
         let key = VoiceDirect.apiKey(for: account, storage: storage)
         let wantsSubscription = usesChatGPTSubscription && microphone && !rehearsing
         let subscription = wantsSubscription && appAudio == nil
-        if !subscription, key == nil, bridge == nil, !rehearsing {
+        if qwen, !QwenSettings.isConfigured, !rehearsing {
+            if VoiceDirect.canDictate(in: storage), microphone, appAudio == nil {
+                await startDictation(session: number)
+                guard number == session else { return nil }
+                if cancelClaimedSessionIfNeeded() { return nil }
+            } else {
+                appAudio = nil
+                setLost(VoiceError.qwenNotConfigured.words, session: number)
+            }
+            return number
+        }
+        if engine == .local, !onDeviceEngine, local == nil {
+            if VoiceDirect.canDictate(in: storage), microphone, appAudio == nil {
+                await startDictation(session: number)
+                guard number == session else { return nil }
+                if cancelClaimedSessionIfNeeded() { return nil }
+            } else {
+                appAudio = nil
+                setLost(VoiceError.localAddress.words, session: number)
+            }
+            return number
+        }
+        if engine == .openAI, !subscription, key == nil, bridge == nil, !rehearsing {
             if VoiceDirect.canDictate(in: storage), microphone, appAudio == nil {
                 await startDictation(session: number)
                 guard number == session else { return nil }
@@ -905,6 +1034,9 @@ final class VoiceModel {
         let bridge = self.bridge
         func configuration() async throws -> VoiceBridge.Token {
             if rehearsing { return Self.rehearsalToken }
+            if onDeviceEngine { return OnDeviceSettings.token() }
+            if let local { return try await local.token(voice: LocalVoice.name.isEmpty ? nil : LocalVoice.name) }
+            if qwen { return try QwenSettings.token() }
             if subscription {
                 usesCodexLive = true
                 try await codex.prepare(onEvent: { [weak self] method, params in
@@ -984,7 +1116,7 @@ final class VoiceModel {
             }
         }
         do {
-            let openingLink = captureOpening && microphone ? makeLink(attempt: 1, direct: false) : nil
+            let openingLink = captureOpening && microphone && engine == .openAI ? makeLink(attempt: 1, direct: false) : nil
             if let openingLink {
                 let captureStarted = time.now()
                 holdingMicrophone = true
@@ -1016,7 +1148,7 @@ final class VoiceModel {
             do {
                 let first = openingLink ?? makeLink(attempt: 1, direct: false)
                 try await connect(first, token, direct: false)
-            } catch VoiceError.noPath {
+            } catch VoiceError.noPath where engine == .openAI {
                 // No path opened: once more, off VPN interfaces (Poki's loopback, a proxy
                 // app) and with a fresh key, before telling the owner.
                 guard number == session else { return nil }
@@ -1069,7 +1201,7 @@ final class VoiceModel {
                 return nil
             }
             log.add("voice", "could not connect: \(error.localizedDescription)")
-            if startOpeningDictation() {
+            if engine == .openAI, startOpeningDictation() {
                 // Return control to Shortcuts so the owner can run Poki Anytime again.
                 if !waitsForOpeningDictation { await openingDictation?.value }
                 return number
@@ -2590,6 +2722,8 @@ final class VoiceModel {
     /// A function_call_output carries text only, so the screenshot behind it follows as an image in a
     /// user message. Only the latest stays: the one before is deleted, as it no longer shows the screen.
     private func show(_ image: String, on link: VoiceConnection) {
+        // The built-in and Qwen engines speak; they have no conversation that takes an image.
+        guard !onDevice, VoiceEngine.saved != .qwen else { return }
         if let old = screenItem { link.send(["type": "conversation.item.delete", "item_id": old, "event_id": "delete-\(old)"]) }
         let id = "screen-\(UUID().uuidString.prefix(8).lowercased())"
         let item: [String: Any] = ["id": id, "type": "message", "role": "user", "content": [["type": "input_image", "image_url": image]]]

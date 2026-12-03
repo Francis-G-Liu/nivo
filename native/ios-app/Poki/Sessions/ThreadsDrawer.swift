@@ -24,8 +24,9 @@ import UIKit
 /// drag back toward the leading side closes it. iOS has no drawer of its own on iPhone, so this one is
 /// drawn; what is inside it is a system List.
 ///
-/// A drag opens it only while the chat itself is in front (`enabled`): with a page pushed over the
-/// chat, the leading edge belongs to the system's swipe back. Open, a sideways drag anywhere closes it.
+/// A drag opens it only while the chat itself is in front (`enabled`): the other dock pages do not
+/// open the drawer, and over a pushed child the leading edge belongs to the system's swipe back.
+/// Open, a sideways drag anywhere closes it.
 ///
 /// Reduce Motion: nothing slides; the conversations fade in over the chat where they rest.
 struct ThreadsDrawer<Drawer: View>: ViewModifier {
@@ -188,6 +189,9 @@ struct ThreadsDrawer<Drawer: View>: ViewModifier {
         DragGesture(minimumDistance: 16, coordinateSpace: .global)
             .updating($dragging) { _, state, _ in state = true }
             .onChanged { value in
+                // Only the chat hands its leading edge to the drawer; on the other pages the edge
+                // belongs to their own content, so a drag that lands there must not move the drawer.
+                guard enabled || isOpen else { return }
                 let dx = value.translation.width
                 if dragStart == nil {
                     // A mostly sideways drag in the drawer's direction; an up or down one belongs to the scroll view.

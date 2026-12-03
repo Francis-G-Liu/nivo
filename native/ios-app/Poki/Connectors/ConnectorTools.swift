@@ -2,6 +2,7 @@ import Foundation
 import PiSwiftAgent
 import PiSwiftAI
 import PiSwiftMCP
+import UIKit
 
 /// The connectors' tools as pi tools for the chat's loop. Each account's tools carry its own prefix
 /// ("notion__search", "notion2__search" for a second account), so the model can tell accounts apart,
@@ -91,7 +92,7 @@ enum ConnectorTools {
             }
             do {
                 let result = try await MCPSessions.shared.call(toolName, arguments: params, account: account, connector: connector, signal: signal)
-                let blocks = resolveMcpResultContent(result)
+                let blocks = bounded(resolveMcpResultContent(result))
                 let line = "\(connector.id) \(toolName): \(result.isError ? "error" : "ok")"
                 await MainActor.run { AppLog.shared.add("connector", line) }
                 return AgentToolResult(content: blocks.isEmpty ? [.text(TextContent(text: "Done."))] : blocks, isError: result.isError)
@@ -101,6 +102,58 @@ enum ConnectorTools {
                 return AgentToolResult(content: [.text(TextContent(text: "\(title) could not be reached: \(words)"))], isError: true)
             }
         }
+    }
+
+    /// A connector's server is outside Poki: its answer is bounded as 0.4.x's Agents bounded one, so
+    /// one call cannot flood the chat or the model. At most 64 KiB of text and 200 parts reach the
+    /// model; the first picture arrives as JPEG whatever the server sent, later ones as a note.
+    nonisolated static func bounded(_ blocks: [ContentBlock]) -> [ContentBlock] {
+        let maxText = 64 * 1024
+        let maxParts = 200
+        let maxImage = 6 * 1024 * 1024
+        var out: [ContentBlock] = []
+        var room = maxText
+        var keptImage = false
+        for block in blocks {
+            guard out.count < maxParts else {
+                out.append(.text(TextContent(text: "[more content omitted]")))
+                break
+            }
+            switch block {
+            case .text(let content):
+                guard room > 0 else { continue }
+                let bytes = content.text.utf8
+                if bytes.count > room {
+                    out.append(.text(TextContent(text: String(decoding: bytes.prefix(room), as: UTF8.self) + "\n[truncated]")))
+                    room = 0
+                } else {
+                    room -= bytes.count
+                    out.append(block)
+                }
+            case .image(let content):
+                guard !keptImage, let data = Data(base64Encoded: content.data) else {
+                    out.append(.text(TextContent(text: "[image omitted]")))
+                    continue
+                }
+                guard let picture = jpeg(from: data, mimeType: content.mimeType), picture.count <= maxImage else {
+                    out.append(.text(TextContent(text: "[image omitted: too large]")))
+                    continue
+                }
+                keptImage = true
+                out.append(.image(ImageContent(data: picture.base64EncodedString(), mimeType: "image/jpeg")))
+            default:
+                out.append(block)
+            }
+        }
+        return out
+    }
+
+    /// Tool pictures reach the model as JPEG, whatever the server sent.
+    nonisolated private static func jpeg(from data: Data, mimeType: String) -> Data? {
+        let type = mimeType.lowercased()
+        if type == "image/jpeg" || type == "image/jpg" { return data }
+        guard let image = UIImage(data: data) else { return nil }
+        return image.jpegData(compressionQuality: 0.8)
     }
 
     /// `prefix__tool`, within the 64 characters providers allow, made of letters, digits, _ and -.

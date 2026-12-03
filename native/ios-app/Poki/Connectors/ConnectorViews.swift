@@ -402,9 +402,7 @@ struct AddCustomConnectorView: View {
     @State private var found: ConnectorProbe?
     @State private var probe: ConnectorProbe?
 
-    private var url: URL? {
-        URL(string: address.trimmingCharacters(in: .whitespaces)).flatMap { $0.scheme == "https" && $0.host != nil ? $0 : nil }
-    }
+    private var url: URL? { ConnectorAddress.url(address) }
 
     var body: some View {
         NavigationStack {
@@ -433,7 +431,7 @@ struct AddCustomConnectorView: View {
                 } footer: {
                     Group {
                         // Verbatim, so the example address is not a link.
-                        Text(verbatim: AppLocalization.text(LocalizedStringResource("The HTTPS address where the server takes MCP requests, for example https://mcp.example.com/mcp.")))
+                        Text(verbatim: AppLocalization.text(LocalizedStringResource("The address where the server takes MCP requests, for example https://mcp.example.com/mcp. A server on your local network may use http.")))
                     }
                     .settingsFooter()
                 }
@@ -517,6 +515,14 @@ struct AddCustomConnectorView: View {
             found = result
         } catch let error as ConnectorProbe.Failure {
             failure = error.words
+            // A server that wants a sign-in but does not describe it may still take a token Poki
+            // sends. Step 2 opens with what the check found, where Access Token can be chosen.
+            if error == .noSignInSettings || error == .noProvider {
+                var partial = ConnectorProbe()
+                partial.needsSignIn = true
+                partial.transport = ConnectorProbe.transport(for: url)
+                found = partial
+            }
         } catch {
             failure = error.localizedDescription
         }
@@ -564,7 +570,7 @@ private struct ConnectorChoice: View {
 
 /// The second step: how Poki signs in, which OAuth client it uses, request headers and the transport.
 struct CustomConnectorDetails: View {
-    enum SignIn: Hashable { case now, whenNeeded, none }
+    enum SignIn: Hashable { case now, whenNeeded, none, token }
     enum Client: Hashable { case automatic, own }
 
     let name: String
@@ -573,6 +579,7 @@ struct CustomConnectorDetails: View {
     var finish: () -> Void
 
     @State private var signIn: SignIn = .now
+    @State private var token = ""
     @State private var client: Client = .automatic
     @State private var clientID = ""
     @State private var clientSecret = ""
@@ -607,13 +614,20 @@ struct CustomConnectorDetails: View {
                                 chosen: signIn == .whenNeeded) { signIn = .whenNeeded }
                 ConnectorChoice(title: "No Sign-In", about: "For servers with open access, or ones that take an API key in a request header instead.",
                                 detected: detectedSignIn == .none, chosen: signIn == .none) { signIn = .none }
+                ConnectorChoice(title: "Access Token", about: "A token the server takes as a bearer token, sent with every request. Poki keeps it in the keychain.",
+                                chosen: signIn == .token) { signIn = .token }
+                if signIn == .token {
+                    SecureField(AppLocalization.text("Token"), text: $token)
+                        .textContentType(.password)
+                        .accessibilityIdentifier("customConnector.token")
+                }
             } header: {
                 Group {
                     SettingsHeader("Sign-In")
                 }
                 .settingsHeader()
             }
-            if signIn != .none {
+            if signIn == .now || signIn == .whenNeeded {
                 Section {
                     ConnectorChoice(title: "Register Automatically", about: "Poki registers itself with the server’s sign-in as you connect. Works with most servers.",
                                     detected: detectedClient == .automatic, chosen: client == .automatic) { client = .automatic }
@@ -694,7 +708,8 @@ struct CustomConnectorDetails: View {
         .safeAreaInset(edge: .bottom) {
             StartButtons(primary: "Connect", action: { Task { await connect() } }, primaryID: "customConnector.connect")
                 .disabled(working || transport == .sseLegacy
-                          || (signIn != .none && client == .own && clientID.trimmingCharacters(in: .whitespaces).isEmpty))
+                          || (signIn == .token && token.trimmingCharacters(in: .whitespaces).isEmpty)
+                          || ((signIn == .now || signIn == .whenNeeded) && client == .own && clientID.trimmingCharacters(in: .whitespaces).isEmpty))
         }
     }
 
@@ -702,15 +717,20 @@ struct CustomConnectorDetails: View {
         working = true
         problem = nil
         defer { working = false }
+        let sign: MCPConnector.Sign = switch signIn {
+        case .none: .none
+        case .token: .token
+        case .now, .whenNeeded: .oauth
+        }
         var connector = MCPConnector(id: "custom-" + UUID().uuidString.prefix(8).lowercased(), name: name, url: address,
-                                     sign: signIn == .none ? .none : .oauth, symbol: "puzzlepiece.extension", custom: true)
+                                     sign: sign, symbol: "puzzlepiece.extension", custom: true)
         connector.signInWhenNeeded = signIn == .whenNeeded
         connector.registration = probe.registration
         connector.transport = transport
         connector.iconURL = URL(string: address).flatMap(ConnectorIconCache.address(for:))
         let kept = headers.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty && !$0.value.isEmpty }
         connector.headerNames = kept.isEmpty ? nil : kept.map { $0.name.trimmingCharacters(in: .whitespaces) }
-        if signIn != .none, client == .own, !clientID.trimmingCharacters(in: .whitespaces).isEmpty {
+        if signIn == .now || signIn == .whenNeeded, client == .own, !clientID.trimmingCharacters(in: .whitespaces).isEmpty {
             connector.clientID = clientID.trimmingCharacters(in: .whitespaces)
             if !clientSecret.isEmpty { MCPCredentials.save(clientSecret: clientSecret, for: connector.id) }
         }
@@ -718,7 +738,7 @@ struct CustomConnectorDetails: View {
         MCPConnectors.shared.addCustom(connector)
         if signIn == .whenNeeded { finish(); return }
         do {
-            _ = try await MCPSignIn.add(connector)
+            _ = try await MCPSignIn.add(connector, token: signIn == .token ? token.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
             finish()
         } catch MCPConnectorError.cancelled {
             finish()

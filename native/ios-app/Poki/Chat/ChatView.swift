@@ -32,6 +32,8 @@ struct ChatView: View {
     var openVoiceKey: () -> Void = {}
     /// Opens the conversations (the drawer on iPhone); nil where the list is always beside the chat.
     var openThreads: (() -> Void)? = nil
+    /// A mark on the dock under the message field: the page it names slides to the front.
+    var openPage: (HomeRoute) -> Void = { _ in }
     /// Opens External Agents, from the home page's hint.
     var openAgents: () -> Void = {}
     /// Opens Updates, from the home page's hint.
@@ -202,46 +204,57 @@ struct ChatView: View {
             }
         }
         .bottomBar(softEdge: true) {
-            if !bare { VStack(spacing: 8) {
-                asks
-                if chat.waitingForSplitView {
-                    Label(ActivityWords.local("Waiting for Split View"), systemImage: "rectangle.split.2x1")
-                        .font(.allo(.footnote)).foregroundStyle(.secondary)
-                }
-                if !busy, let question = chat.countedScrollQuestion {
-                    if scrollReplyQuestion == question {
-                        HStack {
-                            Label("Replying to Poki", systemImage: "arrowshape.turn.up.left")
-                            Spacer()
-                            Button("New message") { scrollReplyQuestion = nil }
-                        }
-                        .font(.allo(.footnote))
-                    } else {
-                        Button {
-                            scrollReplyQuestion = question
-                            writing = true
-                        } label: {
-                            Label("Reply to Poki", systemImage: "arrowshape.turn.up.left")
-                                .font(.allo(.footnote))
-                        }
-                        .accessibilityIdentifier("chat.counted-scroll.reply")
+            if !bare { VStack(spacing: 0) {
+                VStack(spacing: 8) {
+                    asks
+                    if chat.waitingForSplitView {
+                        Label(ActivityWords.local("Waiting for Split View"), systemImage: "rectangle.split.2x1")
+                            .font(.allo(.footnote)).foregroundStyle(.secondary)
                     }
+                    if !busy, let question = chat.countedScrollQuestion {
+                        if scrollReplyQuestion == question {
+                            HStack {
+                                Label("Replying to Poki", systemImage: "arrowshape.turn.up.left")
+                                Spacer()
+                                Button("New message") { scrollReplyQuestion = nil }
+                            }
+                            .font(.allo(.footnote))
+                        } else {
+                            Button {
+                                scrollReplyQuestion = question
+                                writing = true
+                            } label: {
+                                Label("Reply to Poki", systemImage: "arrowshape.turn.up.left")
+                                    .font(.allo(.footnote))
+                            }
+                            .accessibilityIdentifier("chat.counted-scroll.reply")
+                        }
+                    }
+                    ComposerInputView(input: draft, focused: $writing, adding: $adding,
+                                      settingsPresented: $composerSettingsPresented, running: busy,
+                                      answering: chat.waitingQuestion?.other == true,
+                                      waitingForAnswer: chat.waitingQuestion != nil,
+                                      progress: progress, restarts: restarts, conversationID: chat.sessionID,
+                                      send: { text, attachments in
+                                          let reply = scrollReplyQuestion == chat.countedScrollQuestion ? scrollReplyQuestion : nil
+                                          scrollReplyQuestion = nil
+                                          chat.send(text, attachments: attachments, replyingTo: reply)
+                                      }, stop: chat.stop, openVoice: openVoice, openChatGPTSignIn: openChatGPTSignIn, openVoiceKey: openVoiceKey,
+                                      openModel: openModel, noticeHeight: max(120, pageHeight * 0.6))
+                        .logStartupAppearance(.composer)
                 }
-                ComposerInputView(input: draft, focused: $writing, adding: $adding,
-                                  settingsPresented: $composerSettingsPresented, running: busy,
-                                  answering: chat.waitingQuestion?.other == true,
-                                  waitingForAnswer: chat.waitingQuestion != nil,
-                                  progress: progress, restarts: restarts, conversationID: chat.sessionID,
-                                  send: { text, attachments in
-                                      let reply = scrollReplyQuestion == chat.countedScrollQuestion ? scrollReplyQuestion : nil
-                                      scrollReplyQuestion = nil
-                                      chat.send(text, attachments: attachments, replyingTo: reply)
-                                  }, stop: chat.stop, openVoice: openVoice, openChatGPTSignIn: openChatGPTSignIn, openVoiceKey: openVoiceKey,
-                                  openModel: openModel, noticeHeight: max(120, pageHeight * 0.6))
-                    .logStartupAppearance(.composer)
+                .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
+                .frame(maxWidth: 720)
+                // The app opens here, so the dock's way into the other pages is here too: under the
+                // message field, as tab bars sit, and out of the way while you type.
+                if writing == false {
+                    HomeDock(selected: .chat, select: openPage)
+                        .frame(maxWidth: 720)
+                        .transition(.opacity)
+                }
             }
-            .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
-            .frame(maxWidth: 720) }
+            .frame(maxWidth: 720)
+            .animation(.snappy(duration: 0.2), value: writing) }
         }
         .background { HomeBackdrop(home: home, working: busy, frozen: bare) }
         .overlayPreferenceValue(PicturePlaceKey.self) { anchors in
@@ -1511,6 +1524,15 @@ struct ComposerInputView: View {
 
     /// Talk with Poki with no voice key (or Live Voice off): what it is missing, and where to add it.
     private func postVoiceKeyNotice() {
+        // Qwen has its own account page; the OpenAI wording would send the owner to the wrong place.
+        if VoiceEngine.saved == .qwen, !QwenSettings.isConfigured {
+            notices.post(Notice(id: Self.voiceKeyNotice, style: .warning,
+                                title: AppLocalization.text(LocalizedStringResource("Qwen Is Not Set Up")),
+                                message: AppLocalization.text(LocalizedStringResource("Talk with Poki uses Qwen Realtime. Add your API key and workspace in Settings. Dictate works without it.")),
+                                actionTitle: AppLocalization.text(LocalizedStringResource("Set Up Qwen"))),
+                         action: { needsKey = false; openVoiceKey() }, onDismiss: { needsKey = false })
+            return
+        }
         let off = ModelKeys.hasKey(.openai) && VoiceDirect.account == nil
         notices.post(Notice(id: Self.voiceKeyNotice, style: .warning,
                             title: AppLocalization.text(off ? LocalizedStringResource("Live Voice Is Off") : LocalizedStringResource("No Voice Key Set Up")),

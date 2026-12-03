@@ -18,6 +18,7 @@ struct ModelSettingsView: View {
     var opensVoiceKey = false
     @State private var enteringVoiceKey = false
     @State private var showingLiveVoice = false
+    @State private var editingQwen = false
     @State private var openedForVoice = false
 
     var body: some View {
@@ -29,11 +30,15 @@ struct ModelSettingsView: View {
         .navigationTitle(AppLocalization.text("Models"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $enteringVoiceKey) { KeyEntry(provider: .openai).outsideStartFlow() }
+        .sheet(isPresented: $editingQwen) { QwenAccountEditor().outsideStartFlow() }
         .navigationDestination(isPresented: $showingLiveVoice) { ModelTickList(use: .voice, provider: .account(.openai)) }
         .task {
             guard opensVoiceKey, !openedForVoice else { return }
             openedForVoice = true
-            if !ModelKeys.hasKey(.openai) { enteringVoiceKey = true } else if VoiceDirect.account == nil { showingLiveVoice = true }
+            // With the Qwen engine the voice key is Qwen's own, not OpenAI's.
+            if VoiceEngine.saved == .qwen {
+                if !QwenSettings.isConfigured { editingQwen = true }
+            } else if !ModelKeys.hasKey(.openai) { enteringVoiceKey = true } else if VoiceDirect.account == nil { showingLiveVoice = true }
         }
     }
 }
@@ -78,6 +83,11 @@ struct ModelSettingsSections: View {
                 NavigationLink { CustomProviderDetail(id: custom.id) } label: {
                     CustomAccountRow(provider: custom)
                 }
+            }
+            // Qwen is a voice account only, so it is not one of the chat providers above.
+            if QwenSettings.isConfigured {
+                NavigationLink { QwenAccountDetail() } label: { QwenAccountRow() }
+                    .accessibilityIdentifier("models.provider.qwen")
             }
             // The sheet and the redraw hang on this one row: on the sections they would repeat per row.
             Button("Add Provider", systemImage: "plus") { adding = true }
@@ -397,6 +407,8 @@ struct AddAccount: View {
     @State private var signingIn = false
     @State private var addingCustom = false
     @State private var addedCustom = false
+    @State private var addingQwen = false
+    @State private var addedQwen = false
 
     var body: some View {
         NavigationStack {
@@ -424,6 +436,31 @@ struct AddAccount: View {
                     }
                     .settingsFooter()
                 }
+                // Qwen is a voice account only, so it stands apart from the chat providers above.
+                Section {
+                    Button { addingQwen = true } label: {
+                        HStack(spacing: 12) {
+                            QwenTile()
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: AppLocalization.text(LocalizedStringResource("Qwen Realtime"))).foregroundStyle(Color(.label))
+                                Text(verbatim: AppLocalization.text(LocalizedStringResource("API key, workspace and region · Live voice only")))
+                                    .font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
+                            }
+                            Spacer()
+                            if QwenSettings.isConfigured { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                        }
+                    }
+                } header: {
+                    Group {
+                        Text("Realtime Voice").textCase(nil)
+                    }
+                    .settingsHeader()
+                } footer: {
+                    Group {
+                        Text("Qwen3.8-Omni-Flash-Realtime at Alibaba Cloud, straight from this iPhone. It talks and runs Poki's phone tools; it is not a text chat model.")
+                    }
+                    .settingsFooter()
+                }
             }
             .listStyle(.insetGrouped)
             .navigationTitle(AppLocalization.text("Add Provider"))
@@ -432,6 +469,7 @@ struct AddAccount: View {
             .sheet(item: $editing, onDismiss: { if editing == nil { dismiss() } }) { provider in KeyEntry(provider: provider).outsideStartFlow() }
             .sheet(isPresented: $signingIn, onDismiss: { if ChatGPTAccount.signedIn { dismiss() } }) { ChatGPTSignIn().outsideStartFlow() }
             .sheet(isPresented: $addingCustom, onDismiss: { if addedCustom { dismiss() } }) { CustomProviderEditor(id: nil) { addedCustom = true }.outsideStartFlow() }
+            .sheet(isPresented: $addingQwen, onDismiss: { if addedQwen { dismiss() } }) { QwenAccountEditor { addedQwen = true }.outsideStartFlow() }
         }
     }
 

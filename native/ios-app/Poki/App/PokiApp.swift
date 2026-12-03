@@ -22,6 +22,9 @@ struct PokiApp: App {
         // Settings an update, a reinstall or a re-sign lost come back from the Keychain, before anything
         // reads them; from here on every change is mirrored there.
         SettingsVault.restore()
+        // A voice server entered before the built-in and Qwen engines existed becomes the remote mode
+        // of the local engine, so that choice keeps working.
+        LocalVoiceMode.migrate()
         AppLocalization.publish()
         SettingsVault.watch()
         // Install history lock observers before any local or external agent can query the store.
@@ -106,9 +109,49 @@ extension EnvironmentValues {
     @Entry var inDuoSplitView = false
 }
 
-/// The chat is the app (ESP-326): it opens on Poki's conversation. The conversations slide in from the
-/// leading edge in narrow windows and stand beside the chat when both columns fit. An outside agent's
-/// session, the voice page and a setup step push over the chat. Poki's profile opens from the bear.
+/// A dock page, a conversation or child pushed over it, or the legacy Home dashboard.
+/// The six dock pages are peers — chat, feed, library, ideas, tasks and spaces — one tab each.
+/// Everything else (an outside agent's session, the voice page, a setup step, the feed's reader) is a
+/// genuine child and pushes over the page it belongs to.
+enum HomeRoute: Hashable {
+    case chat, session(String), voice, setup
+    case home, tasks, ideas, library, spaces, feed
+    case feedStory(String)
+
+    /// The six pages on the dock, in the dock's order. One tab each.
+    static let dockPages: [HomeRoute] = [.chat, .feed, .library, .ideas, .tasks, .spaces]
+
+    var isDockPage: Bool { Self.dockPages.contains(self) }
+
+    /// The tab a route lives in: a dock page itself, or the page a pushed child belongs to. A
+    /// conversation, the voice page and a setup step open over the chat; a story opens over the feed.
+    static func tab(owning route: HomeRoute) -> HomeRoute {
+        switch route {
+        case .feedStory: return .feed
+        case .session, .voice, .setup, .home: return .chat
+        default: return route.isDockPage ? route : .chat
+        }
+    }
+
+    /// The page a `poki://` link names, when it names one of Home's.
+    init?(link host: String?) {
+        switch host {
+        case "home": self = .home
+        case "tasks": self = .tasks
+        case "ideas": self = .ideas
+        case "library": self = .library
+        case "spaces": self = .spaces
+        case "feed": self = .feed
+        default: return nil
+        }
+    }
+}
+
+/// The chat is the app (ESP-326): it opens on Poki's conversation. The six dock pages are tabs, each
+/// keeping its own stack, so switching pages is immediate and a page returns as it was left. The
+/// conversations slide in from the leading edge in narrow windows and stand beside the chat when both
+/// columns fit. An outside agent's session, the voice page and a setup step push over the chat.
+/// Poki's profile opens from the bear.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(ChatModel.self) private var chat
@@ -125,10 +168,13 @@ struct RootView: View {
     private static let minimumDuoSidebarWidth: CGFloat = 280
     private static let minimumChatWidth: CGFloat = 375
 
-    /// What is pushed over the chat in a narrow window.
-    @State private var home = NavigationPath()
-    /// The right-hand column when both columns fit.
-    @State private var wide: HomeRoute = .chat
+    /// Each tab's stack in a narrow window. What was pushed over a tab stays there while another tab is
+    /// in front, as a system tab keeps its own history.
+    @State private var narrowPaths: [HomeRoute: NavigationPath] = [:]
+    /// The tab in front. Shared by both layouts, so a window that changes size keeps its page.
+    @State private var page: HomeRoute = .chat
+    /// Each tab's stack in the right-hand column of a wide window.
+    @State private var widePaths: [HomeRoute: NavigationPath] = [:]
     @State private var threadsOpen = false
     @State private var detailsOpen = false
     @State private var signingInForVoice = false
@@ -164,15 +210,74 @@ struct RootView: View {
     @State private var sceneHasBeenActive = false
     private var glassDeferred: Bool { !firstFrameDisplayed || !sceneHasBeenActive }
 
-    enum HomeRoute: Hashable { case chat, session(String), voice, setup }
-
+    /// Shows a page or a child of one. A dock page comes to the front at its root; anything else
+    /// pushes over the tab it belongs to, so the back button returns to that page.
     private func show(_ route: HomeRoute) {
         // Ordinary navigation must not replay a previously selected search result.
         searchNavigation = ConversationSearchNavigation()
         if threadsOpen { withAnimation(ThreadsDrawerMotion.settle) { threadsOpen = false } }
-        wide = route
-        home = route == .chat ? NavigationPath() : NavigationPath([route])
+        let tab = HomeRoute.tab(owning: route)
+        if route.isDockPage {
+            narrowPaths[tab] = NavigationPath()
+            widePaths[tab] = NavigationPath()
+        } else {
+            narrowPaths[tab] = NavigationPath([route])
+            widePaths[tab] = NavigationPath([route])
+        }
+        select(tab)
     }
+
+    /// Brings a tab to the front. A tab switch is immediate, as Apple's tab bars are: the page that
+    /// arrives is already at rest and keeps its own stack.
+    private func select(_ route: HomeRoute) {
+        guard route.isDockPage else { return }
+        page = route
+    }
+
+    /// A mark on the dock: its page comes to the front with whatever was pushed over it. Tapping the
+    /// mark of the page already in front returns that page to its root, the usual one-tap way back.
+    private func dockSelect(_ route: HomeRoute) {
+        detailsOpen = false
+        if route == page {
+            narrowPaths[route] = NavigationPath()
+            widePaths[route] = NavigationPath()
+        } else {
+            select(route)
+        }
+    }
+
+    /// A conversation from Home's lists: Poki's own chat comes to the front, an outside agent's
+    /// session opens over it. Home opens the conversation itself, not a preview in Settings.
+    private func openConversation(_ id: String) {
+        guard let session = sessionStore.session(id) else { return }
+        detailsOpen = false
+        if session.kind == .poki {
+            if session.id != chat.sessionID { chat.restore(session) }
+            show(.chat)
+        } else {
+            show(.session(id))
+        }
+    }
+
+    /// Starts a task from Home: a new conversation with this sentence, sent, with Poki prepared as it
+    /// is for a typed task. A task already under way is never cut off; Home says so and keeps its
+    /// buttons disabled.
+    private func runFromHome(_ text: String) {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, homeCanRun else { return }
+        chat.newConversation()
+        model.prepareForTask()
+        chat.send(clean)
+        show(.chat)
+    }
+
+    /// Settings from Home: Poki's profile, at Memory when asked.
+    private func openSettings(toMemory: Bool) {
+        openDetails(toMemory ? [SettingsRoute.memory] : [])
+    }
+
+    /// Home's pages and its prompt: no other task is under way, Poki's or an outside agent's.
+    private var homeCanRun: Bool { !chat.running && ChatModel.delegatedBusy == nil }
 
     private func consumeSearchJump(_ requestID: UUID) {
         searchNavigation.consume(requestID)
@@ -203,7 +308,8 @@ struct RootView: View {
                 openDetails([DetailsRoute.connection, step])
             } else {
                 if threadsOpen { withAnimation(ThreadsDrawerMotion.settle) { threadsOpen = false } }
-                home.append(step)
+                select(.chat)
+                narrowPaths[.chat, default: NavigationPath()].append(step)
             }
         case .setup: openDetails([DetailsRoute.connection])
         case .model: openDetails([DetailsRoute.model])
@@ -225,6 +331,7 @@ struct RootView: View {
             onSearchJumpApplied: consumeSearchJump,
             openVoiceKey: { openDetails([DetailsRoute.voiceKey]) },
             openThreads: split ? nil : { withAnimation(ThreadsDrawerMotion.settle) { threadsOpen = true } },
+            openPage: { dockSelect($0) },
             openAgents: { fix(.agents, split: split) },
             openUpdates: { fix(.updates, split: split) },
             sessionStore: sessionStore,
@@ -255,6 +362,114 @@ struct RootView: View {
                         sessionStore: sessionStore)
         case .setup:
             SetupChecklist().toolbar(.visible, for: .navigationBar)
+        case .home:
+            HomeDashboardView(
+                run: runFromHome,
+                openSession: { openConversation($0) },
+                openSessions: split ? nil : { withAnimation(ThreadsDrawerMotion.settle) { threadsOpen = true } },
+                openSettings: { openSettings(toMemory: $0) }
+            )
+            .homeDock(selected: .home, select: dockSelect)
+        case .tasks:
+            TasksPage(canRun: homeCanRun, run: runFromHome, isActive: page == .tasks)
+                .homeDock(selected: .tasks, select: dockSelect)
+        case .ideas:
+            IdeasPage(canRun: homeCanRun, run: runFromHome, isActive: page == .ideas)
+                .homeDock(selected: .ideas, select: dockSelect)
+        case .library:
+            LibraryPage(canRun: homeCanRun, run: runFromHome, openSession: { openConversation($0) })
+                .homeDock(selected: .library, select: dockSelect)
+        case .spaces:
+            SpacesPage(canRun: homeCanRun, run: runFromHome, isActive: page == .spaces)
+                .homeDock(selected: .spaces, select: dockSelect)
+        case .feed:
+            FeedPage(canRun: homeCanRun, run: runFromHome,
+                     openModel: { openDetails([DetailsRoute.model]) },
+                     isActive: page == .feed)
+                .homeDock(selected: .feed, select: dockSelect)
+        case .feedStory(let id):
+            FeedReaderView(storyID: id, canRun: homeCanRun, run: runFromHome)
+        }
+    }
+
+    /// The six dock pages as standard tabs. Each keeps its own navigation stack and stays mounted, so
+    /// its scroll, filters, draft and pushed child survive a switch. Changing tabs is immediate, as
+    /// Apple's tab bars are; a page's own children push with the system's transition.
+    private func pages(split: Bool) -> some View {
+        ZStack {
+            ForEach(HomeRoute.dockPages, id: \.self) { route in
+                NavigationStack(path: path(route, split: split)) {
+                    destination(route, split: split)
+                        .navigationDestination(for: HomeRoute.self) { destination($0, split: split) }
+                        .navigationDestination(for: SetupStep.self) {
+                            SetupStepPage(step: $0).toolbar(.visible, for: .navigationBar)
+                        }
+                        // The chat draws its own floating top bar; every other page uses the system
+                        // bar, whose leading button opens the conversations.
+                        .toolbar(route == .chat ? .hidden : .visible, for: .navigationBar)
+                        .toolbar {
+                            if route != .chat, !split {
+                                // The leading item carries the page's title beside the conversations
+                                // button, so the system draws them as one Liquid Glass capsule, as
+                                // Calendar's month sits beside its back chevron. The centered
+                                // navigation title is removed below while this layout is in use.
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button { withAnimation(ThreadsDrawerMotion.settle) { threadsOpen = true } } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "line.3.horizontal")
+                                            // The feed leads with its own large title in the page, so
+                                            // its capsule stays a circle rather than saying the name
+                                            // twice.
+                                            if route != .feed {
+                                                Text(verbatim: AppLocalization.text(dockTitle(route)))
+                                                    .font(.headline)
+                                                    .foregroundStyle(Color(.label))
+                                            }
+                                        }
+                                        .accessibilityShowsLargeContentViewer {
+                                            Label("Conversations", systemImage: "line.3.horizontal")
+                                        }
+                                    }
+                                    .accessibilityLabel(Text("Conversations"))
+                                    .accessibilityValue(Text(verbatim: AppLocalization.text(dockTitle(route))))
+                                    .accessibilityIdentifier("page.threads")
+                                }
+                            }
+                        }
+                        // The title lives in the leading glass capsule in the narrow layout; the
+                        // wide layout keeps the standard centered title with the list beside it.
+                        .toolbar(removing: route != .chat && !split ? .title : nil)
+                }
+                // Only the page in front takes taps and accessibility; the rest keep their state out of
+                // sight. Nothing animates between tabs: the content is simply there.
+                .opacity(page == route ? 1 : 0)
+                .allowsHitTesting(page == route)
+                .accessibilityHidden(page != route)
+                .zIndex(page == route ? 1 : 0)
+            }
+        }
+        .accessibilityIdentifier("home.pager")
+    }
+
+    /// The name a dock page carries in its top bar. It is the same catalog key the page itself gives
+    /// `navigationTitle`, so the glass capsule and the page agree in every language.
+    private func dockTitle(_ route: HomeRoute) -> LocalizedStringResource {
+        switch route {
+        case .feed: return LocalizedStringResource("Feed")
+        case .library: return LocalizedStringResource("Library")
+        case .ideas: return LocalizedStringResource("Ideas")
+        case .tasks: return LocalizedStringResource("Tasks")
+        case .spaces: return LocalizedStringResource("Spaces")
+        default: return LocalizedStringResource("Chat")
+        }
+    }
+
+    /// The stack the page at `route` pushes its children onto in this layout.
+    private func path(_ route: HomeRoute, split: Bool) -> Binding<NavigationPath> {
+        Binding {
+            split ? widePaths[route] ?? NavigationPath() : narrowPaths[route] ?? NavigationPath()
+        } set: { next in
+            if split { widePaths[route] = next } else { narrowPaths[route] = next }
         }
     }
 
@@ -266,18 +481,14 @@ struct RootView: View {
                 NavigationStack { sessions }
                     .frame(width: sidebarWidth)
                 Divider().ignoresSafeArea()
-                NavigationStack {
-                    destination(wide, split: true).id(wide)
-                        .navigationDestination(for: SetupStep.self) { SetupStepPage(step: $0).toolbar(.visible, for: .navigationBar) }
-                }
+                pages(split: true)
             }
         } else {
-            NavigationStack(path: $home) {
-                chatPage(split: false)
-                    .navigationDestination(for: HomeRoute.self) { destination($0, split: false) }
-                    .navigationDestination(for: SetupStep.self) { SetupStepPage(step: $0).toolbar(.visible, for: .navigationBar) }
-            }
-            .threadsDrawer(isOpen: $threadsOpen, enabled: home.isEmpty) { sessions }
+            pages(split: false)
+                // The leading edge belongs to the drawer on the chat, where there is no page to its
+                // leading side.
+                .threadsDrawer(isOpen: $threadsOpen,
+                               enabled: page == .chat && (narrowPaths[.chat]?.isEmpty ?? true)) { sessions }
         }
     }
 
@@ -484,6 +695,9 @@ struct RootView: View {
             if let removed { leave(removed.id) }
         }
         .task {
+            // 0.4.x kept its Agents (external MCP servers) in `mcp.servers`; 0.5.x keeps them as
+            // Connectors. Moved once, then the old list is gone.
+            LegacyMCPMigration.runIfNeeded()
             #if DEBUG
             // Development builds: `-pokiVoiceLink "poki://voice?…"` at launch starts a silent test run.
             if let link = UserDefaults.standard.string(forKey: "pokiVoiceLink"), let url = URL(string: link), url.host() == "voice" {
@@ -517,7 +731,18 @@ struct RootView: View {
         if case .showSetup(let step) = opening {
             detailsOpen = false
             threadsOpen = false
-            if showsSidebar { openDetails([DetailsRoute.connection, step]) } else { home = NavigationPath([step]) }
+            if showsSidebar {
+                openDetails([DetailsRoute.connection, step])
+            } else {
+                // The step opens over the chat, where its result is shown.
+                select(.chat)
+                narrowPaths[.chat] = NavigationPath([step])
+            }
+        } else if let route = HomeRoute(link: url.host()) {
+            // poki://home, and its pages: the dock pages come to the front; the legacy Home dashboard
+            // pushes over the chat, since it no longer has a button of its own.
+            detailsOpen = false
+            show(route)
         } else if url.host() == "setup", !url.absoluteString.contains("relay=") {
             openDetails([DetailsRoute.connection])
         } else if url.host() == "reconnect" {
@@ -592,8 +817,8 @@ struct RootView: View {
     /// as it is: the owner is in it.
     private func leave(_ id: String) {
         chat.conversationLeft(id)
-        if wide == .session(id) { wide = .chat }
-        if home == NavigationPath([HomeRoute.session(id)]) { home = NavigationPath() }
+        if widePaths[.chat] == NavigationPath([HomeRoute.session(id)]) { widePaths[.chat] = NavigationPath() }
+        if narrowPaths[.chat] == NavigationPath([HomeRoute.session(id)]) { narrowPaths[.chat] = NavigationPath() }
     }
 
     /// A run from the Activity Log: Poki's own chat or an outside agent's session.
@@ -638,6 +863,23 @@ struct RootView: View {
             show(.chat)
         case "home", "threads":
             threadsOpen = true
+        case "homePage":
+            show(.home)
+        case "tasks":
+            show(.tasks)
+        case "ideas":
+            show(.ideas)
+        case "library":
+            show(.library)
+        case "spaces":
+            show(.spaces)
+        case "feed":
+            show(.feed)
+            if defaults.string(forKey: "pokiFeedDemo") == "reader",
+               let first = FeedSamples.build().stories.first {
+                narrowPaths[.feed, default: NavigationPath()].append(HomeRoute.feedStory(first.id))
+                widePaths[.feed, default: NavigationPath()].append(HomeRoute.feedStory(first.id))
+            }
         case "voice":
             show(.voice)
         case "session":
@@ -661,8 +903,12 @@ struct RootView: View {
             openDetails([DetailsRoute.approvals])
         case "health", "advanced":
             openDetails([DetailsRoute.advanced])
-        case "connect", "settings", "agents":
+        case "connect", "settings":
             openDetails([DetailsRoute.agents])
+        // 0.4.x's Agents page was Poki's connections out to external MCP servers; 0.5.x calls them
+        // Connectors. The launch name is kept for the build's scripts.
+        case "agents", "connectors":
+            openDetails([DetailsRoute.connectors])
         case "debug":
             openDetails([DetailsRoute.advanced, SettingsRoute.diagnostics])
         case "activity":

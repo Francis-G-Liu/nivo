@@ -110,7 +110,7 @@ The full release flow is in [docs/release-channels.md](docs/release-channels.md)
 When a user asks you to report a problem or request a feature, format the body to match one of the [issue forms](.github/ISSUE_TEMPLATE). `gh issue create --body` skips the forms, and the automated check labels unmatched issues `state:needs-info`.
 
 1. **Search first.** Run `gh issue list --repo Francis-G-Liu/nivo --state all --search "<key words>"`. If an existing issue covers the problem, add a comment with new evidence instead of opening a duplicate.
-2. **Pick one form.** One problem per issue. Working setups, ports, install paths, or test results with no fix requested go in [Discussions](https://github.com/Francis-G-Liu/nivo/discussions/new?category=field-reports) under Field reports.
+2. **Pick one form.** One problem per issue. Working setups, ports, install paths, or test results with no fix requested go in [Discussions](https://github.com/Francis-G-Liu/nivo/discussions/new).
 
    | Form | Use it for | Required headings, in order |
    | --- | --- | --- |

@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/Francis-G-Liu/nivo/security/advisories/new
     about: Report privately. Do not open a public issue.
   - name: Share a setup, port, or test results
-    url: https://github.com/Francis-G-Liu/nivo/discussions/new?category=field-reports
+    url: https://github.com/Francis-G-Liu/nivo/discussions/new
     about: Working setups, install paths, and test results with no fix requested go in Discussions.
   - name: Installation troubleshooting
     url: https://github.com/Francis-G-Liu/nivo/blob/main/docs/install.md#fix-common-problems

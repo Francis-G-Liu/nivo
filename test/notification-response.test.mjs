@@ -11,16 +11,16 @@ const exec = promisify(execFile);
 const fixture = fileURLToPath(new URL('./fixtures/notification-response/', import.meta.url));
 
 test('notification response completion returns to UIKit on the main thread', { skip: process.platform !== 'darwin' }, async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-notification-response-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-notification-response-'));
   try {
     const contents = join(dir, 'NotificationCheck.app', 'Contents');
     const executable = join(contents, 'MacOS', 'check');
     await mkdir(join(contents, 'MacOS'), { recursive: true });
     await writeFile(join(contents, 'Info.plist'), `<?xml version="1.0"?><plist version="1.0"><dict>
       <key>CFBundleExecutable</key><string>check</string>
-      <key>CFBundleIdentifier</key><string>test.poki.notification-response</string>
+      <key>CFBundleIdentifier</key><string>test.nivo.notification-response</string>
       </dict></plist>`);
-    const source = await readFile(new URL('../native/ios-app/Poki/Activity/ApprovalNotice.swift', import.meta.url), 'utf8');
+    const source = await readFile(new URL('../native/ios-app/Nivo/Activity/ApprovalNotice.swift', import.meta.url), 'utf8');
     const begin = source.indexOf('final class ApprovalNoticeDelegate:');
     const end = source.indexOf('\n}\n', begin) + 2;
     await writeFile(join(dir, 'Delegate.swift'), `import Foundation\nimport UserNotifications\n${source.slice(begin, end)}\n`);

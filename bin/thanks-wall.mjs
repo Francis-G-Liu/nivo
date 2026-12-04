@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repo = 'JosssphZhou/poki';
+const repo = 'Francis-G-Liu/nivo';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = ['CONTRIBUTING.md'];
 const start = '<!-- THANKS-WALL:START -->';
@@ -17,8 +17,8 @@ const end = '<!-- THANKS-WALL:END -->';
 const perLine = 5;
 const imageSize = 80;
 // Listed first, in this order; everyone else follows alphabetically.
-// ZhehanZhang was the first outside contributor.
-const pinned = ['ZhehanZhang'];
+// Francis-G-Liu was the first outside contributor.
+const pinned = ['Francis-G-Liu'];
 // Who is on the wall is decided in scripts/contributors.curated.json: everyone counted or community.
 const curated = JSON.parse(readFileSync(join(root, 'scripts/contributors.curated.json'), 'utf8'));
 const listed = new Set(Object.entries(curated).filter(([, entry]) => ['counted', 'community'].includes(entry.status)).map(([login]) => login));

@@ -16,13 +16,13 @@
 import { readFileSync } from 'node:fs';
 import { createApi } from './github-api.mjs';
 
-export const PHRASE = 'I agree to the Poki Contributor Agreement';
+export const PHRASE = 'I agree to the Nivo Contributor Agreement';
 export const STATUS_CONTEXT = 'Contributor agreement';
 export const SIGNATURES_BRANCH = 'contributor-signatures';
 export const SIGNATURES_FILE = 'signatures.json';
 export const AGREEMENT_FILE = 'CONTRIBUTOR_AGREEMENT.md';
 // Maintainers, who are not asked. Bots are never asked.
-const EXEMPT = new Set(['josssphzhou', 'zhehanzhang']);
+const EXEMPT = new Set(['francis-g-liu', 'francisgliu']);
 
 // The "Version N" line of the agreement is the only place the version lives.
 export function agreementVersion(text) {
@@ -44,8 +44,8 @@ export const hasSigned = (store, user, version) => store.signatures.some((s) => 
 
 // The bot's comment starts with a hidden line saying which agreement version it is about, whether
 // it asks or thanks, and when it was written.
-const MARKER = /^<!-- poki-contributor-agreement v(\d+) (ask|signed) (\S+) -->/;
-const marker = (version, kind, at) => `<!-- poki-contributor-agreement v${version} ${kind} ${at} -->`;
+const MARKER = /^<!-- nivo-contributor-agreement v(\d+) (ask|signed) (\S+) -->/;
+const marker = (version, kind, at) => `<!-- nivo-contributor-agreement v${version} ${kind} ${at} -->`;
 export function parseMarker(body) {
   const m = String(body || '').match(MARKER);
   return m ? { version: Number(m[1]), kind: m[2], at: m[3] } : null;
@@ -59,7 +59,7 @@ const links = (repo) => ({
 export function askBody(repo, login, version, at) {
   const { agreement } = links(repo);
   return `${marker(version, 'ask', at)}
-Thanks for the pull request, @${login}. Before it can be merged, please agree once to the [Poki Contributor Agreement](${agreement}) (version ${version}). It says you have the right to submit your contributions and that you release them under AGPL-3.0-only. It covers this pull request and all your later ones, so you will not be asked again unless the agreement changes.
+Thanks for the pull request, @${login}. Before it can be merged, please agree once to the [Nivo Contributor Agreement](${agreement}) (version ${version}). It says you have the right to submit your contributions and that you release them under AGPL-3.0-only. It covers this pull request and all your later ones, so you will not be asked again unless the agreement changes.
 
 To agree, post a new comment on this pull request from your own account with this line and nothing else:
 
@@ -69,13 +69,13 @@ ${PHRASE}
 
 **If an AI agent opened this for you**, the agreement is still yours to give. Read it, then post the comment yourself or tell your agent to.
 
-感谢你的贡献。合并前请先同意一次 [Poki 贡献者协议](${agreement})（第 ${version} 版）：你确认有权提交这些贡献，并以 AGPL-3.0-only 许可发布。只需同意一次，协议更新前不会再询问。请用你自己的账号在本 pull request 下新发一条评论，内容只写上面那一行英文原文。`;
+感谢你的贡献。合并前请先同意一次 [Nivo 贡献者协议](${agreement})（第 ${version} 版）：你确认有权提交这些贡献，并以 AGPL-3.0-only 许可发布。只需同意一次，协议更新前不会再询问。请用你自己的账号在本 pull request 下新发一条评论，内容只写上面那一行英文原文。`;
 }
 
 export function thanksBody(repo, login, version, at) {
   const { agreement, record } = links(repo);
   return `${marker(version, 'signed', at)}
-Thanks, @${login}. Your agreement to the [Poki Contributor Agreement](${agreement}) (version ${version}) is [on record](${record}) and covers your later pull requests too. 已记录你的同意，之后的 pull request 不会再询问。`;
+Thanks, @${login}. Your agreement to the [Nivo Contributor Agreement](${agreement}) (version ${version}) is [on record](${record}) and covers your later pull requests too. 已记录你的同意，之后的 pull request 不会再询问。`;
 }
 
 // The store lives on its own branch, so saving an agreement never touches main.

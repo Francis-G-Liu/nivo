@@ -1,6 +1,6 @@
 //! Lockdown pairing over USB (the Trust This Computer dance) and the records it leaves behind.
 //!
-//! The record is what Poki on the phone needs to talk to its own developer services through the
+//! The record is what Nivo on the phone needs to talk to its own developer services through the
 //! loopback, so it is saved on this computer (`paths::pairings_dir`), given to usbmuxd, and handed
 //! to the phone with [`crate::pairshare`].
 use super::{LABEL, Phone};
@@ -8,7 +8,7 @@ use crate::{Error, Progress, Reporter, Result, paths};
 use idevice::{IdeviceService, lockdown::LockdownClient, pairing_file::PairingFile, usbmuxd::UsbmuxdConnection};
 use std::{path::{Path, PathBuf}, time::Duration};
 
-pub const HOST_NAME: &str = "Poki Setup";
+pub const HOST_NAME: &str = "Nivo Setup";
 
 pub fn record_path(udid: &str) -> Result<PathBuf> {
     Ok(paths::pairings_dir()?.join(format!("{udid}.plist")))
@@ -52,17 +52,17 @@ fn read_record(path: &Path) -> Result<Option<Vec<u8>>> {
     Ok(Some(std::fs::read(path)?))
 }
 
-/// The saved record's bytes, as Poki wants them (a lockdown pairing plist, UDID included).
+/// The saved record's bytes, as Nivo wants them (a lockdown pairing plist, UDID included).
 pub fn saved_bytes(udid: &str) -> Result<Option<Vec<u8>>> {
     read_record(&record_path(udid)?)
 }
 
 // Settling on one record.
 //
-// Two records can speak for this computer: the one Poki Setup saved (`record_path`) and the one
+// Two records can speak for this computer: the one Nivo Setup saved (`record_path`) and the one
 // usbmuxd keeps (Finder on the Mac, Apple Devices on Windows). They drift apart when the phone
 // forgets one (Reset Location & Privacy, an erase, an update), when another app pairs again, or
-// when usbmuxd did not take the record Poki Setup gave it. Pairing used to check only the saved
+// when usbmuxd did not take the record Nivo Setup gave it. Pairing used to check only the saved
 // record while every service over the cable used usbmuxd's, so setup failed with "not paired"
 // at the profiles or remote pairing step right after pairing worked (#421). `settle` finds the
 // record the phone accepts, keeps it in both places, and the USB provider uses it.
@@ -197,7 +197,7 @@ pub async fn pair(phone: &Phone, reporter: &Reporter, wait: Duration) -> Result<
     }
 
     // A record this computer or usbmuxd already holds is kept when it still works: the phone then
-    // shows no dialog, and Poki keeps the identity it knows.
+    // shows no dialog, and Nivo keeps the identity it knows.
     if settle(phone).await?.is_some() {
         reporter.note("pair", "This iPhone already trusts this computer.");
         reporter.done("pair", None);
@@ -250,9 +250,9 @@ pub async fn unpair(phone: &Phone) -> Result<()> {
 
 
 /// Lets the iPhone accept this pairing over the network as well as the cable
-/// (`com.apple.mobile.wireless_lockdown` / `EnableWifiConnections`). Poki talks to the phone's
+/// (`com.apple.mobile.wireless_lockdown` / `EnableWifiConnections`). Nivo talks to the phone's
 /// own services over the loopback, which lockdown treats as a network connection: without this,
-/// the record works over USB only and Poki's connections fail with "device socket io failed".
+/// the record works over USB only and Nivo's connections fail with "device socket io failed".
 pub async fn enable_network(phone: &Phone) -> Result<()> {
     let record = saved(&phone.udid)?.ok_or_else(|| Error::device("Pair the iPhone first."))?;
     let provider = phone.provider()?;
@@ -264,12 +264,12 @@ pub async fn enable_network(phone: &Phone) -> Result<()> {
 
 // Remote pairing (RPPairing).
 //
-// Since iOS 26.4 the phone hangs up on lockdown records over the loopback Poki uses to reach its
+// Since iOS 26.4 the phone hangs up on lockdown records over the loopback Nivo uses to reach its
 // own developer services; a Remote Pairing record (the kind the phone makes for itself, or that
-// idevice_pair makes over USB) is accepted there. Poki Setup makes one over the cable, through
-// remotepairingdeviced, right after the lockdown pairing, and that is what Poki gets.
+// idevice_pair makes over USB) is accepted there. Nivo Setup makes one over the cable, through
+// remotepairingdeviced, right after the lockdown pairing, and that is what Nivo gets.
 
-/// The plist key Poki reads for the host name to send with an RPPairing record.
+/// The plist key Nivo reads for the host name to send with an RPPairing record.
 pub const SENDING_HOST_KEY: &str = "sending_host";
 
 pub fn remote_record_path(udid: &str) -> Result<PathBuf> {
@@ -282,13 +282,13 @@ pub fn is_remote_record(bytes: &[u8]) -> bool {
     idevice::remote_pairing::RpPairingFile::from_bytes(bytes).is_ok()
 }
 
-/// The saved RPPairing record for `udid`, as Poki wants it.
+/// The saved RPPairing record for `udid`, as Nivo wants it.
 pub fn saved_remote_bytes(udid: &str) -> Result<Option<Vec<u8>>> {
     read_record(&remote_record_path(udid)?)
 }
 
-/// The record to give Poki: the RPPairing record when there is one, else the lockdown record.
-pub fn for_poki(udid: &str) -> Result<Option<Vec<u8>>> {
+/// The record to give Nivo: the RPPairing record when there is one, else the lockdown record.
+pub fn for_nivo(udid: &str) -> Result<Option<Vec<u8>>> {
     Ok(match saved_remote_bytes(udid)? {
         Some(b) => Some(b),
         None => saved_bytes(udid)?,
@@ -315,7 +315,7 @@ pub async fn pair_remote(phone: &Phone, reporter: &Reporter, wait: Duration) -> 
     let provider = phone.provider()?;
     let path = remote_record_path(&phone.udid)?;
 
-    // A record that still verifies is kept: Poki may already be using it.
+    // A record that still verifies is kept: Nivo may already be using it.
     if let Some(bytes) = read_record(&path)? {
         if let Ok(mut file) = RpPairingFile::from_bytes(&bytes) {
             let ok = async {
@@ -348,7 +348,7 @@ pub async fn pair_remote(phone: &Phone, reporter: &Reporter, wait: Duration) -> 
     Ok(bytes)
 }
 
-/// Adds the `sending_host` key Poki reads, so it identifies itself by the name the record was
+/// Adds the `sending_host` key Nivo reads, so it identifies itself by the name the record was
 /// made with.
 fn with_sending_host(bytes: &[u8], host: &str) -> Result<Vec<u8>> {
     let mut dict: plist::Dictionary = plist::from_bytes(bytes).map_err(|e| Error::msg(format!("RPPairing record: {e}")))?;
@@ -380,7 +380,7 @@ mod settle_tests {
 
     #[test]
     fn a_working_saved_record_repairs_a_stale_usbmuxd_record() {
-        // #421: the phone trusts Poki Setup's record, but Apple Devices keeps one it forgot.
+        // #421: the phone trusts Nivo Setup's record, but Apple Devices keeps one it forgot.
         assert_eq!(plan(Some(true), Some(false)), Some(Plan { keep: Source::Saved, write_saved: false, write_mux: true }));
         assert_eq!(plan(Some(true), None), Some(Plan { keep: Source::Saved, write_saved: false, write_mux: true }));
         assert_eq!(plan(Some(true), Some(true)), Some(Plan { keep: Source::Saved, write_saved: false, write_mux: false }));
@@ -491,7 +491,7 @@ mod record_tests {
             ("saved", &local, || saved("TEST-UDID").is_err()), // not a real record: read, then refused
             ("saved_bytes", &local, || saved_bytes("TEST-UDID").unwrap().is_some()),
             ("saved_remote_bytes", &remote, || saved_remote_bytes("TEST-UDID").unwrap().is_some()),
-            ("for_poki", &remote, || for_poki("TEST-UDID").unwrap().is_some()),
+            ("for_nivo", &remote, || for_nivo("TEST-UDID").unwrap().is_some()),
         ];
         for (name, path, read) in reads {
             write_record(path, b"record").unwrap();
@@ -542,11 +542,11 @@ mod record_tests {
         let flag = |f: &str| assert!(std::process::Command::new("chflags").arg(f).arg(&path).status().unwrap().success());
         flag("uchg");
         let read = saved_remote_bytes("TEST-UDID");
-        let fallback = for_poki("TEST-UDID");
+        let fallback = for_nivo("TEST-UDID");
         flag("nouchg");
         let err = read.expect_err("an open record is refused").to_string();
         assert!(err.contains("could not be made private"), "{err}");
-        assert!(fallback.is_err(), "nor handed to Poki");
+        assert!(fallback.is_err(), "nor handed to Nivo");
         assert_eq!(mode(&path), 0o644, "left as it was found");
     }
 }

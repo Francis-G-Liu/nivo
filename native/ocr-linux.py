@@ -19,12 +19,12 @@ import subprocess
 import sys
 import tempfile
 
-LANGUAGES = os.environ.get('POKI_OCR_LANGS', 'chi_sim+eng')
+LANGUAGES = os.environ.get('NIVO_OCR_LANGS', 'chi_sim+eng')
 # Sparse text: a screen is a collection of labels, not a page of prose.
-PSM = os.environ.get('POKI_OCR_PSM', '11')
+PSM = os.environ.get('NIVO_OCR_PSM', '11')
 # A point-sized screenshot is small for Chinese glyphs; recognizing a doubled copy and halving the
 # boxes back is far more accurate than reading the original.
-UPSCALE = int(os.environ.get('POKI_OCR_UPSCALE', '2'))
+UPSCALE = int(os.environ.get('NIVO_OCR_UPSCALE', '2'))
 MIN_WIDTH = 700
 
 
@@ -61,7 +61,7 @@ def enlarge(path):
         big = image.resize((image.width * UPSCALE, image.height * UPSCALE), Image.LANCZOS)
         # Outside the frame directory on purpose, and named, so a killed run leaves at most one file
         # under the host's temporary directory rather than a growing set next to the screenshots.
-        handle, out = tempfile.mkstemp(prefix='poki-ocr-', suffix='.png')
+        handle, out = tempfile.mkstemp(prefix='nivo-ocr-', suffix='.png')
         os.close(handle)
         _temporary.append(out)
         big.save(out)

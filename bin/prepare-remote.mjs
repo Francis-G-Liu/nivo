@@ -23,13 +23,13 @@ const pairing = join(directory, 'pairing.plist');
 try { await stat(pairing); }
 catch (error) {
   if (error.code !== 'ENOENT') throw error;
-  try { await exec(idevice, ['--udid', id, 'remotepairing_lockdown', 'pair', 'poki-mcp', pairing], { timeout: 45000 }); }
+  try { await exec(idevice, ['--udid', id, 'remotepairing_lockdown', 'pair', 'nivo-mcp', pairing], { timeout: 45000 }); }
   catch { throw new Error('USB RemotePairing did not complete. Keep the trusted iPhone connected and unlocked.'); }
   // The upstream CLI can return exit 0 on failure. Require its actual output artifact.
   await stat(pairing);
 }
 await chmod(pairing, 0o600);
-const verification = await exec(idevice, ['--udid', id, 'remotepairing_lockdown', 'verify', pairing, 'poki-mcp'], { timeout: 30000 });
+const verification = await exec(idevice, ['--udid', id, 'remotepairing_lockdown', 'verify', pairing, 'nivo-mcp'], { timeout: 30000 });
 if (!verification.stdout.includes('the device recognizes this pairing record')) throw new Error('The iPhone did not verify the saved pairing record. Keep it trusted, unlocked, and connected over USB. Rename remote/DEVICE_ID/pairing.plist in this installation\'s private state directory, then run prepare-remote again. See docs/remote-iphone.md.');
 const configPath = join(directory, 'config.json');
 await writeFile(configPath, JSON.stringify({ id, host, port, pairing_file: pairing }), { mode: 0o600 });
@@ -44,4 +44,4 @@ configs.push({ id, name, config_path: configPath });
 const temporary = registry + '.tmp';
 await writeFile(temporary, JSON.stringify(configs), { mode: 0o600 });
 await rename(temporary, registry);
-console.log(JSON.stringify({ paired: true, device: id, next: bonjour ? 'Start Poki and call list_devices. Keep the iPhone unlocked and both devices on the same LAN; the Bonjour name must remain reachable.' : 'Start Poki and call list_devices while Wi-Fi is connected. For Tailscale, keep both devices connected and keep the daemon running when switching to cellular.' }));
+console.log(JSON.stringify({ paired: true, device: id, next: bonjour ? 'Start Nivo and call list_devices. Keep the iPhone unlocked and both devices on the same LAN; the Bonjour name must remain reachable.' : 'Start Nivo and call list_devices while Wi-Fi is connected. For Tailscale, keep both devices connected and keep the daemon running when switching to cellular.' }));

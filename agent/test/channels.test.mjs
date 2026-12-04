@@ -11,7 +11,7 @@ import { taskServices } from './fixtures/task-services.mjs';
 
 for (const channel of ['bluebubbles', 'telegram']) {
   test(`${channel} CLI carries task, progress, system prompt handling, completion and failure through local HTTP services`, { timeout: 20000 }, async t => {
-    const directory = await mkdtemp(join(tmpdir(), `poki-${channel}-e2e-`));
+    const directory = await mkdtemp(join(tmpdir(), `nivo-${channel}-e2e-`));
     const state = join(directory, 'state');
     const mcp = join(directory, 'mcp');
     const services = await taskServices(mcp);
@@ -20,9 +20,9 @@ for (const channel of ['bluebubbles', 'telegram']) {
     await writeFile(config, JSON.stringify({ device: 'synthetic-device', model: 'gpt-5.4', auth: 'api-key', serviceTier: 'fast',
       ...(channel === 'bluebubbles' ? { sender: 'allowed@example.test', chatGuid: 'any;-;allowed@example.test', context: 'Use only the synthetic fixture.' } : { allowedUsers: [101] }) }), { mode: 0o600 });
     const env = { ...process.env, IDEVICE_TOOLS: process.execPath, OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL,
-      POKI_MCP_STATE_DIR: mcp, BLUEBUBBLES_URL: api.url, BLUEBUBBLES_PASSWORD: api.password ?? 'unused',
+      NIVO_MCP_STATE_DIR: mcp, BLUEBUBBLES_URL: api.url, BLUEBUBBLES_PASSWORD: api.password ?? 'unused',
       TELEGRAM_API_URL: api.url, TELEGRAM_BOT_TOKEN: api.token ?? '123456:unused' };
-    delete env.POKI_AGENT_SERVICE_TIER;
+    delete env.NIVO_AGENT_SERVICE_TIER;
     const add = (text, allowed = true) => {
       if (channel !== 'bluebubbles') return api.add(text, allowed ? 101 : 999);
       addMessage(api, text, { sender: allowed ? 1 : 2, outgoing: 1, reaction: null });
@@ -51,8 +51,8 @@ for (const channel of ['bluebubbles', 'telegram']) {
     api.on('reply', (text, chat) => {
       try {
         if (channel === 'telegram') assert.equal(chat, '101');
-        else assert.ok(!text.startsWith('🤖 Poki：'));
-        if (expectedOpenings.includes(text)) starts.push({ replyIndex: replies.length, modelRequests: services.modelRequests.length, deviceCalls: services.deviceCalls.filter(call => call.name !== 'poki_mcp_status').length });
+        else assert.ok(!text.startsWith('🤖 Nivo：'));
+        if (expectedOpenings.includes(text)) starts.push({ replyIndex: replies.length, modelRequests: services.modelRequests.length, deviceCalls: services.deviceCalls.filter(call => call.name !== 'nivo_mcp_status').length });
         replies.push(text);
         if (text === 'Fixture ready.' || text === 'completed: Fixture ready.') {
           completedAt.push(services.modelRequests.length);
@@ -65,8 +65,8 @@ for (const channel of ['bluebubbles', 'telegram']) {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
       await exited;
       await api.close(); await services.close();
-      if (process.env.POKI_CHANNEL_EVIDENCE) {
-        const evidence = join(resolve(process.env.POKI_CHANNEL_EVIDENCE), channel);
+      if (process.env.NIVO_CHANNEL_EVIDENCE) {
+        const evidence = join(resolve(process.env.NIVO_CHANNEL_EVIDENCE), channel);
         await mkdir(evidence, { recursive: true });
         await writeFile(join(evidence, 'worker-terminal.txt'), transcript);
         await writeFile(join(evidence, 'http-and-task-evidence.json'), JSON.stringify({
@@ -102,7 +102,7 @@ for (const channel of ['bluebubbles', 'telegram']) {
     if (channel === 'bluebubbles') {
       assert.equal(records.filter(record => record.prompt === 'Fixture ready.').length, 1, 'User text identical to a consumed reply starts exactly one task');
     }
-    assert.ok(deviceNotifications.some(message => message.type === 'poki-device-call' && message.name === 'list_elements'));
+    assert.ok(deviceNotifications.some(message => message.type === 'nivo-device-call' && message.name === 'list_elements'));
     const completed = records.find(record => record.prompt === 'Read the fixture status after the synthetic sign-in.');
     assert.equal(completed.result, 'Fixture ready.');
     assert.equal(completed.metrics.toolErrors, 1, 'A locked-screen tool error is returned to the model without stopping or waiting');
@@ -119,8 +119,8 @@ for (const channel of ['bluebubbles', 'telegram']) {
       assert.ok(api.messages.some(message => message.text === 'completed: Fixture ready.'));
       assert.ok(api.messages.every(message => message.chat.id === 101));
     } else assert.ok(api.sent.every(message => message.chatGuid === 'any;-;allowed@example.test'));
-    if (process.env.POKI_CHANNEL_EVIDENCE) {
-      const evidence = join(resolve(process.env.POKI_CHANNEL_EVIDENCE), channel);
+    if (process.env.NIVO_CHANNEL_EVIDENCE) {
+      const evidence = join(resolve(process.env.NIVO_CHANNEL_EVIDENCE), channel);
       await mkdir(evidence, { recursive: true });
       await writeFile(join(evidence, 'task-records.json'), JSON.stringify(records, null, 2));
     }

@@ -6,7 +6,7 @@
 #
 # The build number is the commit count of the source commit, on main or the hotfix branch.
 # Tag: app-<VERSION>-prealpha.<count>; release: the rolling app-prealpha-latest, mirrored to the old
-# ios-prealpha-latest for Poki Setup 0.2.2 and earlier (docs/release-channels.md).
+# ios-prealpha-latest for Nivo Setup 0.2.2 and earlier (docs/release-channels.md).
 name: Pre-alpha
 run-name: ${{ github.event_name == 'workflow_dispatch' && format('Hotfix Pre-alpha {0}', inputs.version) || '' }}
 
@@ -54,7 +54,7 @@ jobs:
           BUILD="$(git rev-list --count HEAD)"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "Poki $VERSION ($BUILD) from $(git log -1 --format='%h %s')"
+          echo "Nivo $VERSION ($BUILD) from $(git log -1 --format='%h %s')"
 
       - id: build
         uses: ./.github/actions/build-ipa
@@ -66,7 +66,7 @@ jobs:
       # Kept 90 days: an alpha or beta promoted later copies this exact file (promote-alpha.yml).
       - uses: actions/upload-artifact@v4
         with:
-          name: Poki-unsigned
+          name: Nivo-unsigned
           path: out/
           if-no-files-found: error
           retention-days: 90
@@ -89,8 +89,8 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libpoki_codex_voice.a
-            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libpoki_codex_voice.a.sha256
+            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a
+            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a.sha256
           key: ${{ steps.build.outputs.codex-voice-key }}
       - if: always() && steps.build.outcome == 'success'
         uses: actions/cache/save@v4
@@ -104,7 +104,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          echo "## Poki v${{ steps.v.outputs.version }} (${{ steps.v.outputs.build }}) Pre-alpha" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Nivo v${{ steps.v.outputs.version }} (${{ steps.v.outputs.build }}) Pre-alpha" >> "$GITHUB_STEP_SUMMARY"
           echo "Rust library from cache: ${{ steps.build.outputs.rust-hit || 'false' }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Codex Voice library from cache: ${{ steps.build.outputs.codex-voice-hit || 'false' }}" >> "$GITHUB_STEP_SUMMARY"
 
@@ -133,7 +133,7 @@ jobs:
             jq -er --arg ref "refs/heads/$SOURCE_REF" 'select(.ref == $ref and .object.type == "commit") | .object.sha')"
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::hotfix branch did not resolve to a commit"; exit 1; }
           { echo "sha=$sha"; echo "version=$VERSION"; } >> "$GITHUB_OUTPUT"
-          printf '## Poki v%s Pre-alpha from %s at `%s`\n' "$VERSION" "$SOURCE_REF" "$sha" >> "$GITHUB_STEP_SUMMARY"
+          printf '## Nivo v%s Pre-alpha from %s at `%s`\n' "$VERSION" "$SOURCE_REF" "$sha" >> "$GITHUB_STEP_SUMMARY"
 
   build-hotfix:
     needs: resolve-hotfix
@@ -168,7 +168,7 @@ jobs:
           editions: external
       - uses: actions/upload-artifact@v4
         with:
-          name: Poki-unsigned
+          name: Nivo-unsigned
           path: out/
           if-no-files-found: error
           retention-days: 90
@@ -194,7 +194,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Poki-unsigned
+          name: Nivo-unsigned
           path: app
       - name: Verify and record the hotfix IPA
         working-directory: app
@@ -206,14 +206,14 @@ jobs:
           set -euo pipefail
           (cd ../source && test "$(git rev-parse HEAD)" = "$SOURCE_SHA")
           sha256sum -c SHA256SUMS
-          python3 ../pipeline/.github/scripts/verify-ipa-version.py Poki-external-unsigned.ipa "$VERSION" "$BUILD"
-          ipa_sha="$(sha256sum Poki-external-unsigned.ipa | cut -d ' ' -f 1)"
+          python3 ../pipeline/.github/scripts/verify-ipa-version.py Nivo-external-unsigned.ipa "$VERSION" "$BUILD"
+          ipa_sha="$(sha256sum Nivo-external-unsigned.ipa | cut -d ' ' -f 1)"
           jq -n --arg sha "$SOURCE_SHA" --arg version "$VERSION" --arg build "$BUILD" --arg ipa "$ipa_sha" \
-            '{sha: $sha, version: $version, build: $build, ipa_sha256: $ipa}' > "$RUNNER_TEMP/poki-hotfix-source.json"
+            '{sha: $sha, version: $version, build: $build, ipa_sha256: $ipa}' > "$RUNNER_TEMP/nivo-hotfix-source.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: Poki-hotfix-source
-          path: ${{ runner.temp }}/poki-hotfix-source.json
+          name: Nivo-hotfix-source
+          path: ${{ runner.temp }}/nivo-hotfix-source.json
           if-no-files-found: error
           retention-days: 90
           overwrite: true

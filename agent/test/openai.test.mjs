@@ -23,7 +23,7 @@ function response(res, tool = false, tier = 'default', model = 'gpt-5.4') {
 }
 
 async function exercise(t, mode) {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-openai-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-openai-test-'));
   const secret = 'sk-fake-local-protocol-test';
   const before = { ...process.env };
   const originalFetch = globalThis.fetch;
@@ -57,7 +57,7 @@ async function exercise(t, mode) {
   const base = `http://127.0.0.1:${server.address().port}`;
   process.env.OPENAI_API_KEY = secret;
   process.env.OPENAI_BASE_URL = `${base}/v1`;
-  delete process.env.POKI_AGENT_SERVICE_TIER;
+  delete process.env.NIVO_AGENT_SERVICE_TIER;
   globalThis.fetch = (url, options) => {
     assert.equal(new URL(typeof url === 'string' ? url : url.url ?? url).origin, base, 'Protocol tests must never contact a live provider');
     return originalFetch(url, options);
@@ -100,8 +100,8 @@ async function exercise(t, mode) {
     assert.ok(messages.some(message => message.params?.item?.text === 'DONE'));
     if (mode === 'chat-completions') {
       assert.equal(requests.length, 1);
-      await assert.rejects(session.session.agent.onPayload({ ...requests[0], tools: [...requests[0].tools, { type: 'web_search' }] }), /pi tools do not match Poki/);
-      await assert.rejects(session.session.agent.onPayload({ ...requests[0], input: [{ type: 'additional_tools', tools: [{ type: 'web_search' }] }] }), /pi tools do not match Poki/);
+      await assert.rejects(session.session.agent.onPayload({ ...requests[0], tools: [...requests[0].tools, { type: 'web_search' }] }), /pi tools do not match Nivo/);
+      await assert.rejects(session.session.agent.onPayload({ ...requests[0], input: [{ type: 'additional_tools', tools: [{ type: 'web_search' }] }] }), /pi tools do not match Nivo/);
     }
     if (mode === 'fast-defaults') { assert.equal(requests.length, 1); assert.equal(warnings.length, 0); assert.match(evidence, /"service_tier":"priority"/); }
     if (mode === 'default') { assert.equal(requests.length, 1); assert.equal(requests[0].service_tier, 'default'); assert.equal(warnings.length, 0); }

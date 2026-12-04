@@ -1,10 +1,10 @@
-// The Poki Gym scorecard on the runner path: GymScorecard (one file with the in-process path in the
-// app) driven through PokiCore's MCP handler, as the agent calls it, against a real WebDriverAgent
-// on the iOS Simulator. Built in CI as an executable target of the PokiCore package (the gym
+// The Nivo Gym scorecard on the runner path: GymScorecard (one file with the in-process path in the
+// app) driven through NivoCore's MCP handler, as the agent calls it, against a real WebDriverAgent
+// on the iOS Simulator. Built in CI as an executable target of the NivoCore package (the gym
 // workflow copies check/*.swift in).
 import Foundation
 #if os(macOS)
-import PokiCore
+import NivoCore
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -21,7 +21,7 @@ setvbuf(stdout, nil, _IOLBF, 0)
 }
 
 let environment = ProcessInfo.processInfo.environment
-let url = URL(string: environment["POKI_WDA_URL"] ?? "http://127.0.0.1:8100")!
+let url = URL(string: environment["NIVO_WDA_URL"] ?? "http://127.0.0.1:8100")!
 let udid = environment["UDID"] ?? "booted"
 
 struct SimulatorApps: Sendable {
@@ -83,7 +83,7 @@ final class Host: CoreHost, @unchecked Sendable {
     /// The simulator's own screenshot, as the launcher's DVT screenshot on a phone: a path to a
     /// picture that a wedged app cannot block.
     func screenshotWithoutRunner() async -> Data? {
-        let path = NSTemporaryDirectory() + "poki-gym-\(UUID().uuidString).png"
+        let path = NSTemporaryDirectory() + "nivo-gym-\(UUID().uuidString).png"
         let began = Date()
         sh(["xcrun", "simctl", "io", udid, "screenshot", path])
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -91,12 +91,12 @@ final class Host: CoreHost, @unchecked Sendable {
         print("host: simctl screenshot \(data.map { "\($0.count / 1024) KB" } ?? "nothing") in \(Int(Date().timeIntervalSince(began) * 1000)) ms")
         return data
     }
-    /// As the app's launcher: PokiCore asks once the runner stops answering; the start script brings
-    /// WebDriverAgent back (POKI_WDA_START), at most once every 20 s.
+    /// As the app's launcher: NivoCore asks once the runner stops answering; the start script brings
+    /// WebDriverAgent back (NIVO_WDA_START), at most once every 20 s.
     private let lock = NSLock()
     private var lastRestart = Date.distantPast
     func restartRunner() {
-        guard let script = environment["POKI_WDA_START"] else { return }
+        guard let script = environment["NIVO_WDA_START"] else { return }
         let due = lock.withLock { () -> Bool in
             guard Date().timeIntervalSince(lastRestart) > 20 else { return false }
             lastRestart = Date(); return true
@@ -108,14 +108,14 @@ final class Host: CoreHost, @unchecked Sendable {
 }
 
 let simulatorApps = SimulatorApps(sh(["xcrun", "simctl", "listapps", udid]))
-let core: PokiCore = {
+let core: NivoCore = {
     var config = CoreConfig(runnerURL: url)
     config.resolveInstalledApp = { simulatorApps.resolve($0) }
-    return PokiCore(config: config, host: Host())
+    return NivoCore(config: config, host: Host())
 }()
 var session: String?
 
-/// One MCP request to PokiCore's handler, exactly as the relay delivers an agent's.
+/// One MCP request to NivoCore's handler, exactly as the relay delivers an agent's.
 @MainActor func rpc(_ method: String, _ params: JSON) async -> JSON? {
     let body: JSON = ["jsonrpc": "2.0", "id": 1, "method": .string(method), "params": params]
     let reply = await core.handle(RelayRequest(id: "1", method: "POST", headers: session.map { ["mcp-session-id": $0] } ?? [:], body: body.serialized()))
@@ -141,11 +141,11 @@ var session: String?
         let pictures = (reply["result"]?["content"]?.array ?? []).filter { $0["type"]?.string == "image" }.compactMap { $0["data"]?.string.flatMap { Data(base64Encoded: $0) } }
         return (text, pictures)
     }, log: { print($0) })
-    env.pictures = environment["POKI_PICTURES"].map { URL(fileURLWithPath: $0) }
+    env.pictures = environment["NIVO_PICTURES"].map { URL(fileURLWithPath: $0) }
     env.shell = { args in await Task.detached { sh(args) }.value }
     env.udid = udid
     env.runnerBundle = environment["WDA_BUNDLE"] ?? "com.facebook.WebDriverAgentRunner.xctrunner"
-    env.canRestartRunner = environment["POKI_WDA_START"] != nil
+    env.canRestartRunner = environment["NIVO_WDA_START"] != nil
     env.rawTree = {
         guard let raw = try? await URLSession.shared.data(from: url.appendingPathComponent("source").appending(queryItems: [URLQueryItem(name: "format", value: "xml")])).0 else { return nil }
         return (try? JSON.parse(raw))?["value"]?.string
@@ -163,7 +163,7 @@ var session: String?
 
 let scorecard = await makeScorecard()
 
-_ = await rpc("initialize", ["protocolVersion": "2025-06-18", "capabilities": .object([:]), "clientInfo": ["name": "poki-gym-check", "version": "1"]])
+_ = await rpc("initialize", ["protocolVersion": "2025-06-18", "capabilities": .object([:]), "clientInfo": ["name": "nivo-gym-check", "version": "1"]])
 await scorecard.run()
 let report = await scorecard.report
 print(report)

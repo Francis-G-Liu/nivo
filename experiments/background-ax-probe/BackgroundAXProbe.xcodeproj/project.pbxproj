@@ -454,7 +454,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = DeviceProbeUITests/Bridging.h;
 				SWIFT_VERSION = 5.0;
@@ -475,7 +475,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.fixture;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.fixture;
 				PRODUCT_NAME = AXProbeFixture;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -557,7 +557,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.SimProbeUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.SimProbeUITests;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = SimProbeUITests/Bridging.h;
 				SWIFT_VERSION = 5.0;
@@ -580,7 +580,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axfixture;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axfixture;
 				PRODUCT_NAME = AXFixture;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -599,7 +599,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.SimProbeUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.SimProbeUITests;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = SimProbeUITests/Bridging.h;
 				SWIFT_VERSION = 5.0;
@@ -619,7 +619,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.ProbeUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.ProbeUITests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -640,7 +640,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.fixture;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.fixture;
 				PRODUCT_NAME = AXProbeFixture;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -662,7 +662,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axfixture;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axfixture;
 				PRODUCT_NAME = AXFixture;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -681,7 +681,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.ProbeUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.ProbeUITests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -700,7 +700,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = local.pokimcp.axprobe.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = local.nivomcp.axprobe.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = DeviceProbeUITests/Bridging.h;
 				SWIFT_VERSION = 5.0;

@@ -7,7 +7,7 @@ import * as published from '../.github/scripts/contributor-agreement.mjs';
 
 // What contributors and the branch rules see. These are written out here, not imported, so that
 // renaming one in the script fails a test.
-const PHRASE = 'I agree to the Poki Contributor Agreement';
+const PHRASE = 'I agree to the Nivo Contributor Agreement';
 const STATUS = 'Contributor agreement';
 const BRANCH = 'contributor-signatures';
 const FILE = 'signatures.json';
@@ -185,7 +185,7 @@ test('two pull requests at one commit are green only when both authors have agre
 test('the decision follows the pull request as it is now, not as the event saw it', async () => {
   const pr = pull(1, alice, 'new-head');
   const gh = fakeGitHub({ pulls: [pr] });
-  await go(gh, 'pull_request_target', { pull_request: { number: 1, user: { login: 'JosssphZhou', id: 1, type: 'User' }, head: { sha: 'old-head' } } });
+  await go(gh, 'pull_request_target', { pull_request: { number: 1, user: { login: 'Francis-G-Liu', id: 1, type: 'User' }, head: { sha: 'old-head' } } });
   assert.deepEqual(gh.statuses, { 'new-head': 'pending' });
 });
 
@@ -215,7 +215,7 @@ test('a new agreement version turns open pull requests back to waiting and asks 
 });
 
 test('maintainers and bots are not asked', async () => {
-  for (const user of [{ login: 'JosssphZhou', id: 1, type: 'User' }, { login: 'poki-repo-bot[bot]', id: 2, type: 'Bot' }]) {
+  for (const user of [{ login: 'Francis-G-Liu', id: 1, type: 'User' }, { login: 'nivo-repo-bot[bot]', id: 2, type: 'Bot' }]) {
     const pr = pull(1, user);
     const gh = fakeGitHub({ pulls: [pr] });
     await opened(gh, pr);

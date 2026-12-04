@@ -1,4 +1,4 @@
-// POKI_MCP_CALL_LOG=<path> appends one line per finished tool call, for measuring how agents use the
+// NIVO_MCP_CALL_LOG=<path> appends one line per finished tool call, for measuring how agents use the
 // tools: which tool, how long it took, its verdict when it has one, and whether it failed. Never the
 // arguments, text or images, and the session only as a hash. A failed write never fails the call.
 import { appendFile } from 'node:fs/promises';
@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 const verdictOf = result => result?._meta?.verdict ?? null;
 
 export async function withCallLog(session, tool, call) {
-  const path = process.env.POKI_MCP_CALL_LOG;
+  const path = process.env.NIVO_MCP_CALL_LOG;
   if (!path) return call();
   const started = performance.now();
   let result, error = false;

@@ -1,4 +1,4 @@
-//! Where secrets go when the host app keeps them itself. Poki on the iPhone installs a vault
+//! Where secrets go when the host app keeps them itself. Nivo on the iPhone installs a vault
 //! backed by its Keychain, so the Apple session, the signing key and the anisette identity never
 //! touch a file there. Desktop builds install none and keep using the OS keychain and the key files.
 use crate::Result;

@@ -19,13 +19,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repo = 'JosssphZhou/poki';
+const repo = 'Francis-G-Liu/nivo';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const curatedPath = join(root, 'scripts/contributors.curated.json');
 const contributing = 'CONTRIBUTING.md';
 const start = '<!-- CORE-CONTRIBUTORS:START -->';
 const end = '<!-- CORE-CONTRIBUTORS:END -->';
-const coCreatorLogin = 'ZhehanZhang';
+const coCreatorLogin = 'Francis-G-Liu';
 const coCreatorStart = '<!-- CO-CREATOR:START -->';
 const coCreatorEnd = '<!-- CO-CREATOR:END -->';
 const perRow = 3;
@@ -131,7 +131,7 @@ const link = n => `[#${n}](https://github.com/${repo}/issues/${n})`;
 function markdown(result, generated) {
   const line = r => `| [${mdName(r)}](${r.profile}) | ${r.entry?.summary ?? '(no summary yet)'} | ${(r.entry?.basis ?? []).map(n => /^#\d+$/.test(n) ? link(n.slice(1)) : n).join(' ')} | ${r.first ? day(r.first) : '-'} | ${label(r) } |`;
   const head = '| GitHub user | What they did | Basis | First contribution | Category |\n| --- | --- | --- | --- | --- |';
-  const out = [`# Poki contributors (generated ${generated})`, '', `## Counted (${result.counted.length})`, '', head, ...result.counted.map(line)];
+  const out = [`# Nivo contributors (generated ${generated})`, '', `## Counted (${result.counted.length})`, '', head, ...result.counted.map(line)];
   out.push('', `## Community, early feedback and attempts (${result.community.length})`, '', head, ...result.community.map(line));
   out.push('', `## Pending a decision, 待主控定 (${result.pending.length})`, '', '| GitHub user | Activity | Why it is not counted yet |', '| --- | --- | --- |');
   for (const r of result.pending) out.push(`| [${mdName(r)}](${r.profile}) | ${activity(r)} | ${r.entry?.note ?? 'no signal that a change followed'} |`);

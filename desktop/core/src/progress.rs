@@ -73,7 +73,7 @@ mod tests {
     #[test]
     fn terminal_handoff_and_summary_are_left_to_the_cli_result() {
         let handoff = Progress::Waiting { id: "pairing_file".into(), text: "Scan the code".into() };
-        let finished = Progress::Done { id: "all".into(), detail: Some("Poki is installed".into()) };
+        let finished = Progress::Done { id: "all".into(), detail: Some("Nivo is installed".into()) };
         assert!(stderr_line(handoff).is_none());
         assert!(stderr_line(finished).is_none());
 

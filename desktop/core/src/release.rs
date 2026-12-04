@@ -1,12 +1,12 @@
 //! Beta releases from a signed R2 catalog, with GitHub as the network-failure fallback.
-//! Poki Setup installs the external edition because a team profile cannot sign its built-in tunnel.
+//! Nivo Setup installs the external edition because a team profile cannot sign its built-in tunnel.
 use crate::{Error, Result, Reporter, paths};
 pub use crate::release_catalog::Pin;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
-pub const DEFAULT_REPO: &str = "JosssphZhou/poki";
+pub const DEFAULT_REPO: &str = "Francis-G-Liu/nivo";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -63,7 +63,7 @@ struct GhAsset {
     pin: Option<Pin>,
 }
 
-pub fn repo() -> String { std::env::var("POKI_RELEASE_REPO").unwrap_or_else(|_| DEFAULT_REPO.into()) }
+pub fn repo() -> String { std::env::var("NIVO_RELEASE_REPO").unwrap_or_else(|_| DEFAULT_REPO.into()) }
 
 /// Historical release stages retained for tags and serialized state. Clients select Beta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -139,7 +139,7 @@ impl Channel {
 }
 
 impl Channel {
-    /// The channel of an `app-*` release (Poki's tags from Nov 2026 on): `app-0.2.9-prealpha.640`
+    /// The channel of an `app-*` release (Nivo's tags from Nov 2026 on): `app-0.2.9-prealpha.640`
     /// and `app-prealpha-latest`, `app-0.2.9-alpha.640` and `app-alpha-latest`, `app-0.3.0-beta.1`,
     /// and `app-0.3.0` (Stable, or Beta while it is marked prerelease). None for any other tag.
     pub fn of_app_tag(tag: &str, prerelease: bool) -> Option<Channel> {
@@ -161,7 +161,7 @@ impl Channel {
         })
     }
 
-    /// The channel of a release of Poki itself, under either scheme (`ios-*` or `app-*`).
+    /// The channel of a release of Nivo itself, under either scheme (`ios-*` or `app-*`).
     pub fn of_app_release(tag: &str, prerelease: bool) -> Option<Channel> {
         Channel::of_tag("ios", tag, prerelease).or_else(|| Channel::of_app_tag(tag, prerelease))
     }
@@ -191,7 +191,7 @@ pub fn set_channel(_channel: Channel) -> Result<()> {
 }
 
 fn client() -> Result<reqwest::Client> {
-    Ok(reqwest::Client::builder().user_agent(format!("PokiSetup/{}", crate::VERSION)).timeout(std::time::Duration::from_secs(600)).build()?)
+    Ok(reqwest::Client::builder().user_agent(format!("NivoSetup/{}", crate::VERSION)).timeout(std::time::Duration::from_secs(600)).build()?)
 }
 
 async fn github_list() -> Result<Vec<GhRelease>> {
@@ -202,7 +202,7 @@ async fn github_list() -> Result<Vec<GhRelease>> {
         .send()
         .await?
         .error_for_status()
-        .map_err(|e| Error::msg(format!("Could not read Poki's releases from GitHub ({e}). Check the connection and try again.")))?
+        .map_err(|e| Error::msg(format!("Could not read Nivo's releases from GitHub ({e}). Check the connection and try again.")))?
         .json()
         .await?;
     list.retain(|r| !r.draft);
@@ -229,12 +229,12 @@ async fn list() -> Result<Vec<GhRelease>> {
     Ok(list)
 }
 
-/// An installable Poki release (one with the external IPA) from GitHub's answer.
+/// An installable Nivo release (one with the external IPA) from GitHub's answer.
 fn installable(r: &GhRelease) -> Option<(Channel, Release)> {
     let channel = Channel::of_app_release(&r.tag_name, r.prerelease)?;
-    let ipa = r.assets.iter().find(|a| a.name.starts_with("Poki-external-") && a.name.ends_with(".ipa"))?;
-    // Poki-external-<version>-<build>.ipa; the tag names the version too for ios-v* releases.
-    let stem = ipa.name.trim_start_matches("Poki-external-").trim_end_matches(".ipa");
+    let ipa = r.assets.iter().find(|a| a.name.starts_with("Nivo-external-") && a.name.ends_with(".ipa"))?;
+    // Nivo-external-<version>-<build>.ipa; the tag names the version too for ios-v* releases.
+    let stem = ipa.name.trim_start_matches("Nivo-external-").trim_end_matches(".ipa");
     let (version, build) = match stem.rsplit_once('-') {
         Some((v, b)) if !v.is_empty() => (v.to_string(), b.to_string()),
         _ => (r.tag_name.trim_start_matches("app-").trim_start_matches("ios-v").trim_start_matches("ios-prealpha-").trim_start_matches("ios-alpha-").trim_start_matches("ios-beta-").to_string(), String::new()),
@@ -250,13 +250,13 @@ fn installable(r: &GhRelease) -> Option<(Channel, Release)> {
             channel,
             ipa_url: ipa.browser_download_url.clone(),
             ipa_name: ipa.name.clone(),
-            signing_url: r.assets.iter().find(|a| a.name == "Poki-signing.zip").map(|a| a.browser_download_url.clone()),
+            signing_url: r.assets.iter().find(|a| a.name == "Nivo-signing.zip").map(|a| a.browser_download_url.clone()),
             sums_url: r.assets.iter().find(|a| a.name == "SHA256SUMS").map(|a| a.browser_download_url.clone()),
             notes: r.body.clone().unwrap_or_default(),
             source: r.source,
             source_notice: r.source_notice.clone(),
             ipa_pin: ipa.pin.clone(),
-            signing_pin: r.assets.iter().find(|a| a.name == "Poki-signing.zip").and_then(|a| a.pin.clone()),
+            signing_pin: r.assets.iter().find(|a| a.name == "Nivo-signing.zip").and_then(|a| a.pin.clone()),
         },
     ))
 }
@@ -302,9 +302,9 @@ pub async fn channels() -> Result<Vec<ChannelInfo>> {
     Ok(vec![ChannelInfo { id: Channel::Beta, title: "Beta", selected: true, latest: pick(&list, Channel::Beta) }])
 }
 
-/// Poki Setup's own update on the chosen channel. Any release on the channel can carry it (an
+/// Nivo Setup's own update on the chosen channel. Any release on the channel can carry it (an
 /// `ios-*` release with the desktop apps attached, or a `desktop-*` one): the asset for this
-/// platform, `PokiSetup-<version>-<build>-macos.dmg` or `PokiSetup-<version>-<build>-windows-x64-setup.exe`.
+/// platform, `NivoSetup-<version>-<build>-macos.dmg` or `NivoSetup-<version>-<build>-windows-x64-setup.exe`.
 #[derive(Debug, Clone, Serialize)]
 pub struct UpdateInfo {
     pub current: String,
@@ -330,9 +330,9 @@ fn platform_suffix() -> &'static str {
     if cfg!(target_os = "macos") { "-macos.dmg" } else { "-windows-x64-setup.exe" }
 }
 
-/// The version in a Poki Setup installer's name, for this platform.
+/// The version in a Nivo Setup installer's name, for this platform.
 fn desktop_asset_version(name: &str, suffix: &str) -> Option<String> {
-    let v = name.strip_prefix("PokiSetup-")?.strip_suffix(suffix)?;
+    let v = name.strip_prefix("NivoSetup-")?.strip_suffix(suffix)?;
     (!v.is_empty() && v.chars().next()?.is_ascii_digit()).then(|| v.to_string())
 }
 
@@ -340,7 +340,7 @@ fn release_channel(r: &GhRelease) -> Option<Channel> {
     Channel::of_tag("desktop", &r.tag_name, r.prerelease).or_else(|| Channel::of_app_release(&r.tag_name, r.prerelease))
 }
 
-/// The newest Poki Setup installer a channel offers (stepping down like Poki's own releases).
+/// The newest Nivo Setup installer a channel offers (stepping down like Nivo's own releases).
 fn pick_desktop<'a>(list: &'a [GhRelease], channel: Channel, suffix: &str) -> Option<(&'a GhRelease, &'a GhAsset, String)> {
     channel.fallbacks().find_map(|want| {
         list.iter()
@@ -370,7 +370,7 @@ pub async fn desktop_update() -> Result<UpdateInfo> {
 pub struct Installed {
     /// The downloaded installer.
     pub path: PathBuf,
-    /// The new Poki Setup is in place (or its installer is running) and starts by itself once
+    /// The new Nivo Setup is in place (or its installer is running) and starts by itself once
     /// this one quits: the app should quit now.
     pub relaunching: bool,
 }
@@ -379,7 +379,7 @@ pub struct Installed {
 pub async fn fetch_desktop_update(info: UpdateInfo, reporter: &Reporter) -> Result<PathBuf> {
     if let Some(notice) = &info.source_notice { reporter.note("update", notice); }
     let (Some(url), Some(name), true) = (info.asset_url, info.asset_name, info.newer) else {
-        return Err(Error::msg("Poki Setup is up to date."));
+        return Err(Error::msg("Nivo Setup is up to date."));
     };
     let dir = paths::cache_dir()?.join("updates");
     std::fs::create_dir_all(&dir)?;
@@ -429,11 +429,11 @@ fn sum_for(sums: &str, name: &str) -> Option<String> {
 #[cfg(target_os = "macos")]
 fn install_in_place(dmg: &std::path::Path) -> Result<()> {
     use std::process::Command;
-    // This process is Poki Setup.app/Contents/MacOS/<exe>.
+    // This process is Nivo Setup.app/Contents/MacOS/<exe>.
     let exe = std::env::current_exe()?;
     let bundle = exe.ancestors().nth(3).filter(|p| p.extension().map(|e| e == "app").unwrap_or(false))
-        .ok_or_else(|| Error::msg("Poki Setup is not running from an app bundle."))?.to_path_buf();
-    let mount = std::env::temp_dir().join(format!("poki-setup-update-{}", std::process::id()));
+        .ok_or_else(|| Error::msg("Nivo Setup is not running from an app bundle."))?.to_path_buf();
+    let mount = std::env::temp_dir().join(format!("nivo-setup-update-{}", std::process::id()));
     std::fs::create_dir_all(&mount)?;
     let st = Command::new("/usr/bin/hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint"]).arg(&mount).arg(dmg).status()?;
     if !st.success() {
@@ -450,7 +450,7 @@ fn install_in_place(dmg: &std::path::Path) -> Result<()> {
         let _ = std::fs::remove_dir_all(&old);
         if !Command::new("/usr/bin/ditto").arg(&new_app).arg(&staged).status()?.success() {
             let _ = std::fs::remove_dir_all(&staged);
-            return Err(Error::msg("Could not copy the new Poki Setup next to this one."));
+            return Err(Error::msg("Could not copy the new Nivo Setup next to this one."));
         }
         // Swap: a running app keeps its open files after its bundle is renamed.
         std::fs::rename(&bundle, &old)?;
@@ -475,7 +475,7 @@ fn install_in_place(dmg: &std::path::Path) -> Result<()> {
 }
 
 /// The new app must carry a valid signature from the same team as this one (Developer ID,
-/// notarized builds only), so a swapped download can never replace Poki Setup with something else.
+/// notarized builds only), so a swapped download can never replace Nivo Setup with something else.
 #[cfg(target_os = "macos")]
 fn verify_mac_app(app: &std::path::Path) -> Result<()> {
     use std::process::Command;
@@ -493,7 +493,7 @@ fn verify_mac_app(app: &std::path::Path) -> Result<()> {
     let theirs = team(app);
     match (mine, theirs) {
         (Some(a), Some(b)) if a == b => Ok(()),
-        (None, _) => Err(Error::msg("This Poki Setup is not signed with a Developer ID, so it does not update itself.")),
+        (None, _) => Err(Error::msg("This Nivo Setup is not signed with a Developer ID, so it does not update itself.")),
         (Some(a), b) => Err(Error::msg(format!("The update is signed by another team ({}), not {a}.", b.unwrap_or_else(|| "none".into())))),
     }
 }
@@ -525,7 +525,7 @@ enum Ident {
     Text(String),
 }
 
-/// How a version compares, SemVer-like with Poki's build numbers:
+/// How a version compares, SemVer-like with Nivo's build numbers:
 /// `0.3.0-beta.1` < `0.3.0-beta.2` < `0.3.0` < `0.3.0-700` < `0.3.1`. The numbers before the
 /// first `-` compare in order; then a pre-release suffix (any part that is not a number, like
 /// `beta.1` or `rc.2`) sorts below the plain version, and a build number (`-700`) above it.
@@ -560,8 +560,8 @@ pub async fn fetch(release: &Release, reporter: &Reporter) -> Result<(PathBuf, O
         }
         let signing = if let Some(url) = &release.signing_url {
             let pin = release.signing_pin.as_ref().ok_or_else(|| Error::msg("Signing archive integrity metadata is missing"))?;
-            let path = dir.join("Poki-signing.zip");
-            if !pin.matches(&path) { download_pinned(url, pin, &release.tag, "Poki-signing.zip", &path, reporter).await?; }
+            let path = dir.join("Nivo-signing.zip");
+            if !pin.matches(&path) { download_pinned(url, pin, &release.tag, "Nivo-signing.zip", &path, reporter).await?; }
             Some(path)
         } else { None };
         return Ok((ipa, signing));
@@ -580,7 +580,7 @@ pub async fn fetch(release: &Release, reporter: &Reporter) -> Result<(PathBuf, O
     }
     let signing = match &release.signing_url {
         Some(u) => {
-            let p = dir.join("Poki-signing.zip");
+            let p = dir.join("Nivo-signing.zip");
             if !p.is_file() {
                 download(u, &p, reporter, "release").await?;
             }
@@ -591,10 +591,10 @@ pub async fn fetch(release: &Release, reporter: &Reporter) -> Result<(PathBuf, O
     Ok((ipa, signing))
 }
 
-const RELAY_ASSET: &str = "poki-relay-worker.js";
+const RELAY_ASSET: &str = "nivo-relay-worker.js";
 
-/// Which Poki the relay has to match: the release it was installed from, or its version and build
-/// (for an IPA file picked by hand, found by the release's `Poki-external-<version>-<build>.ipa`).
+/// Which Nivo the relay has to match: the release it was installed from, or its version and build
+/// (for an IPA file picked by hand, found by the release's `Nivo-external-<version>-<build>.ipa`).
 #[derive(Debug, Clone, Default)]
 pub struct RelayFor {
     pub tag: Option<String>,
@@ -602,16 +602,16 @@ pub struct RelayFor {
     pub build: Option<String>,
 }
 
-/// The relay Worker (`poki-relay-worker.js`) of the release matching that Poki, checked against
+/// The relay Worker (`nivo-relay-worker.js`) of the release matching that Nivo, checked against
 /// the release's SHA256SUMS. Without a match (or with nothing to match), the newest one on the
-/// chosen channel, stepping down like Poki's own releases. None when no release carries one.
+/// chosen channel, stepping down like Nivo's own releases. None when no release carries one.
 pub async fn relay_worker(want: &RelayFor) -> Result<Option<(String, String, String)>> {
     let list = list().await?;
     let has = |r: &&GhRelease| r.assets.iter().any(|a| a.name == RELAY_ASSET);
     let by_tag = want.tag.as_deref().and_then(|t| list.iter().filter(has).find(|r| r.tag_name == t));
     let by_build = match (&want.version, &want.build) {
         (Some(v), Some(b)) => {
-            let ipa = format!("Poki-external-{v}-{b}.ipa");
+            let ipa = format!("Nivo-external-{v}-{b}.ipa");
             list.iter().filter(has).find(|r| r.assets.iter().any(|a| a.name == ipa))
         }
         _ => None,
@@ -717,13 +717,13 @@ mod tests {
         use crate::release_catalog::{Source, fixture::{Reply, Server, asset, public_key, release, signed}};
         let (_guard, _home) = paths::test_home();
         let server = Server::start().await;
-        let ipa_name = "Poki-external-0.4.2-700.ipa";
-        let ipa_url = server.url("/releases/700/Poki-external-0.4.2-700.ipa");
-        let zip_url = server.url("/releases/700/Poki-signing.zip");
-        let entries = vec![release("app-0.4.2-beta.700", vec![asset(ipa_name, &ipa_url, b"ipa"), asset("Poki-signing.zip", &zip_url, b"zip")])];
+        let ipa_name = "Nivo-external-0.4.2-700.ipa";
+        let ipa_url = server.url("/releases/700/Nivo-external-0.4.2-700.ipa");
+        let zip_url = server.url("/releases/700/Nivo-signing.zip");
+        let entries = vec![release("app-0.4.2-beta.700", vec![asset(ipa_name, &ipa_url, b"ipa"), asset("Nivo-signing.zip", &zip_url, b"zip")])];
         server.put("/catalog.json", Reply::Body(signed(entries)));
-        server.put("/releases/700/Poki-external-0.4.2-700.ipa", Reply::Body(b"ipa".to_vec()));
-        server.put("/releases/700/Poki-signing.zip", Reply::Body(b"zip".to_vec()));
+        server.put("/releases/700/Nivo-external-0.4.2-700.ipa", Reply::Body(b"ipa".to_vec()));
+        server.put("/releases/700/Nivo-signing.zip", Reply::Body(b"zip".to_vec()));
         let entries = crate::release_catalog::read_from(&Source { url: server.url("/catalog.json"), public_key: public_key() }).await.unwrap();
         let mut entry: GhRelease = serde_json::from_value(entries[0].clone()).unwrap();
         entry.source = ReleaseSource::R2;
@@ -732,7 +732,7 @@ mod tests {
         let (ipa, signing) = fetch(&selected, &Reporter::silent()).await.unwrap();
         assert_eq!(std::fs::read(&ipa).unwrap(), b"ipa");
         assert_eq!(std::fs::read(signing.unwrap()).unwrap(), b"zip");
-        server.put("/releases/700/Poki-external-0.4.2-700.ipa", Reply::Body(b"bad".to_vec()));
+        server.put("/releases/700/Nivo-external-0.4.2-700.ipa", Reply::Body(b"bad".to_vec()));
         let output = ipa.with_file_name("existing.ipa");
         std::fs::write(&output, b"keep this file").unwrap();
         let error = download_pinned(&ipa_url, selected.ipa_pin.as_ref().unwrap(), &selected.tag, ipa_name, &output, &Reporter::silent()).await.unwrap_err();
@@ -746,7 +746,7 @@ mod tests {
         let (_guard, _home) = paths::test_home();
         let server = Server::start().await;
         server.put("/file", Reply::Body(b"new bytes".to_vec()));
-        let mut entry = gh("app-0.4.2-beta.700", true, "", Some("Poki-external-0.4.2-700.ipa"));
+        let mut entry = gh("app-0.4.2-beta.700", true, "", Some("Nivo-external-0.4.2-700.ipa"));
         entry.assets[0].browser_download_url = server.url("/file");
         let (_, selected) = installable(&entry).unwrap();
         let dir = paths::cache_dir().unwrap().join(&selected.tag);
@@ -756,10 +756,10 @@ mod tests {
         let ipa_result = fetch(&selected, &Reporter::silent()).await;
         let dir = paths::cache_dir().unwrap().join("updates");
         std::fs::create_dir_all(&dir).unwrap();
-        let installer = dir.join("PokiSetup-0.3.0-700-macos.dmg");
+        let installer = dir.join("NivoSetup-0.3.0-700-macos.dmg");
         std::fs::write(&installer, b"existing installer").unwrap();
         let info = UpdateInfo { current: "0.2.2-1".into(), latest: Some("0.3.0-700".into()), url: None,
-            asset_url: Some(server.url("/file")), asset_name: Some("PokiSetup-0.3.0-700-macos.dmg".into()),
+            asset_url: Some(server.url("/file")), asset_name: Some("NivoSetup-0.3.0-700-macos.dmg".into()),
             newer: true, channel: Channel::Beta, sums_url: None, source: ReleaseSource::Github,
             source_notice: None, tag: Some(selected.tag), asset_pin: None };
         let desktop_result = fetch_desktop_update(info, &Reporter::silent()).await;
@@ -806,9 +806,9 @@ mod tests {
     #[test]
     fn channels_include_the_ones_above() {
         let mut list = vec![
-            gh("ios-prealpha-0.2.8-260", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.8-260.ipa")),
-            gh("ios-v0.2.7", true, "2026-11-07T05:00:00Z", Some("Poki-external-0.2.7-12.ipa")),
-            gh("ios-v0.2.6", false, "2026-11-06T05:00:00Z", Some("Poki-external-0.2.6-9.ipa")),
+            gh("ios-prealpha-0.2.8-260", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.8-260.ipa")),
+            gh("ios-v0.2.7", true, "2026-11-07T05:00:00Z", Some("Nivo-external-0.2.7-12.ipa")),
+            gh("ios-v0.2.6", false, "2026-11-06T05:00:00Z", Some("Nivo-external-0.2.6-9.ipa")),
             gh("v0.1.1", false, "2026-11-08T06:00:00Z", None),
         ];
         list.sort_by(|a, b| b.published_at.cmp(&a.published_at));
@@ -828,17 +828,17 @@ mod tests {
     fn rolling_release_wins_by_build_not_list_order() {
         // Rolling releases keep their first date; a Beta made later sits above them in the list.
         let list = vec![
-            gh("ios-beta-0.2.9-520", true, "2026-11-10T05:00:00Z", Some("Poki-external-0.2.9-520.ipa")),
-            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.9-540.ipa")),
-            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.9-530.ipa")),
+            gh("ios-beta-0.2.9-520", true, "2026-11-10T05:00:00Z", Some("Nivo-external-0.2.9-520.ipa")),
+            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.9-540.ipa")),
+            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.9-530.ipa")),
         ];
         assert_eq!(pick(&list, Channel::PreAlpha).unwrap().build, "540");
         assert_eq!(pick(&list, Channel::Alpha).unwrap().build, "530");
         assert_eq!(pick(&list, Channel::Beta).unwrap().tag, "ios-beta-0.2.9-520");
         // Same build on two channels: Pre-alpha users get their own channel's release.
         let tie = vec![
-            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.8-501.ipa")),
-            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.8-501.ipa")),
+            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.8-501.ipa")),
+            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.8-501.ipa")),
         ];
         assert_eq!(pick(&tie, Channel::PreAlpha).unwrap().tag, "ios-prealpha-latest");
         assert_eq!(pick(&tie, Channel::Alpha).unwrap().tag, "ios-alpha-latest");
@@ -859,12 +859,12 @@ mod tests {
 
     #[test]
     fn desktop_installer_found_on_any_release() {
-        let mut ios = gh("ios-prealpha-0.2.8-441", true, "2026-11-08T08:00:00Z", Some("Poki-external-0.2.8-441.ipa"));
-        ios.assets.push(GhAsset { name: "PokiSetup-0.2.1-300-macos.dmg".into(), browser_download_url: "https://x/dmg".into(), pin: None });
-        ios.assets.push(GhAsset { name: "PokiSetup-0.2.1-300-windows-x64-setup.exe".into(), browser_download_url: "https://x/exe".into(), pin: None });
+        let mut ios = gh("ios-prealpha-0.2.8-441", true, "2026-11-08T08:00:00Z", Some("Nivo-external-0.2.8-441.ipa"));
+        ios.assets.push(GhAsset { name: "NivoSetup-0.2.1-300-macos.dmg".into(), browser_download_url: "https://x/dmg".into(), pin: None });
+        ios.assets.push(GhAsset { name: "NivoSetup-0.2.1-300-windows-x64-setup.exe".into(), browser_download_url: "https://x/exe".into(), pin: None });
         let list = vec![ios];
         let (_, a, v) = pick_desktop(&list, Channel::Stable, "-macos.dmg").unwrap();
-        assert_eq!((a.name.as_str(), v.as_str()), ("PokiSetup-0.2.1-300-macos.dmg", "0.2.1-300"));
+        assert_eq!((a.name.as_str(), v.as_str()), ("NivoSetup-0.2.1-300-macos.dmg", "0.2.1-300"));
         assert_eq!(pick_desktop(&list, Channel::Beta, "-windows-x64-setup.exe").unwrap().2, "0.2.1-300");
         assert!(version_key("0.2.1-300") > version_key("0.2.1-296"));
         assert!(version_key("0.2.1-300") > version_key("0.2.0"));
@@ -910,12 +910,12 @@ mod tests {
     #[test]
     fn app_and_ios_releases_are_read_together() {
         let list = vec![
-            gh("app-0.3.0", false, "2026-11-14T05:00:00Z", Some("Poki-external-0.3.0.ipa")),
-            gh("app-0.3.0-beta.1", true, "2026-11-12T05:00:00Z", Some("Poki-external-0.3.0-beta.1.ipa")),
-            gh("app-alpha-latest", true, "2026-11-09T06:00:00Z", Some("Poki-external-0.2.9-650.ipa")),
-            gh("app-prealpha-latest", true, "2026-11-09T06:00:00Z", Some("Poki-external-0.2.9-660.ipa")),
-            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.9-650.ipa")),
-            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.9-660.ipa")),
+            gh("app-0.3.0", false, "2026-11-14T05:00:00Z", Some("Nivo-external-0.3.0.ipa")),
+            gh("app-0.3.0-beta.1", true, "2026-11-12T05:00:00Z", Some("Nivo-external-0.3.0-beta.1.ipa")),
+            gh("app-alpha-latest", true, "2026-11-09T06:00:00Z", Some("Nivo-external-0.2.9-650.ipa")),
+            gh("app-prealpha-latest", true, "2026-11-09T06:00:00Z", Some("Nivo-external-0.2.9-660.ipa")),
+            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.9-650.ipa")),
+            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.9-660.ipa")),
         ];
         let p = pick(&list, Channel::Stable).unwrap();
         assert_eq!((p.tag.as_str(), p.version.as_str(), p.build.as_str()), ("app-0.3.0", "0.3.0", ""));
@@ -926,18 +926,18 @@ mod tests {
         assert_eq!(pick(&list[4..], Channel::PreAlpha).unwrap().tag, "ios-prealpha-latest");
 
         let mut app = gh("app-alpha-latest", true, "2026-11-09T06:00:00Z", None);
-        app.assets.push(GhAsset { name: "PokiSetup-0.2.2-640-macos.dmg".into(), browser_download_url: "https://x/a".into(), pin: None });
+        app.assets.push(GhAsset { name: "NivoSetup-0.2.2-640-macos.dmg".into(), browser_download_url: "https://x/a".into(), pin: None });
         assert_eq!(pick_desktop(&[app], Channel::Alpha, "-macos.dmg").unwrap().2, "0.2.2-640");
     }
 
     #[test]
     fn stable_wins_over_its_betas_on_every_channel() {
         let list = vec![
-            gh("ios-v0.3.0-beta.2", true, "2026-11-12T05:00:00Z", Some("Poki-external-0.3.0-beta.2.ipa")),
-            gh("ios-v0.3.0-beta.1", true, "2026-11-11T05:00:00Z", Some("Poki-external-0.3.0-beta.1.ipa")),
-            gh("ios-v0.3.0", false, "2026-11-10T05:00:00Z", Some("Poki-external-0.3.0.ipa")),
-            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.3.0-700.ipa")),
-            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Poki-external-0.2.9-630.ipa")),
+            gh("ios-v0.3.0-beta.2", true, "2026-11-12T05:00:00Z", Some("Nivo-external-0.3.0-beta.2.ipa")),
+            gh("ios-v0.3.0-beta.1", true, "2026-11-11T05:00:00Z", Some("Nivo-external-0.3.0-beta.1.ipa")),
+            gh("ios-v0.3.0", false, "2026-11-10T05:00:00Z", Some("Nivo-external-0.3.0.ipa")),
+            gh("ios-alpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.3.0-700.ipa")),
+            gh("ios-prealpha-latest", true, "2026-11-08T05:00:00Z", Some("Nivo-external-0.2.9-630.ipa")),
         ];
         let p = pick(&list, Channel::Stable).unwrap();
         assert_eq!((p.tag.as_str(), p.version.as_str(), p.build.as_str()), ("ios-v0.3.0", "0.3.0", ""));
@@ -948,9 +948,9 @@ mod tests {
         assert_eq!(pick(&list, Channel::PreAlpha).unwrap().build, "700");
 
         let mut beta = gh("desktop-v0.3.0-beta.1", true, "2026-11-11T05:00:00Z", None);
-        beta.assets.push(GhAsset { name: "PokiSetup-0.3.0-beta.1-macos.dmg".into(), browser_download_url: "https://x/b".into(), pin: None });
+        beta.assets.push(GhAsset { name: "NivoSetup-0.3.0-beta.1-macos.dmg".into(), browser_download_url: "https://x/b".into(), pin: None });
         let mut stable = gh("desktop-v0.3.0", false, "2026-11-10T05:00:00Z", None);
-        stable.assets.push(GhAsset { name: "PokiSetup-0.3.0-macos.dmg".into(), browser_download_url: "https://x/s".into(), pin: None });
+        stable.assets.push(GhAsset { name: "NivoSetup-0.3.0-macos.dmg".into(), browser_download_url: "https://x/s".into(), pin: None });
         let desk = vec![beta, stable];
         assert_eq!(pick_desktop(&desk, Channel::Beta, "-macos.dmg").unwrap().2, "0.3.0");
         assert!(version_key("0.3.0") > version_key("0.3.0-beta.1"));
@@ -962,9 +962,9 @@ mod tests {
 mod update_tests {
     #[test]
     fn checksum_line_for_a_file() {
-        let sums = "aa11  PokiSetup-0.2.1-307-macos.dmg\nBB22 *PokiSetup-0.2.1-307-windows-x64-setup.exe\n";
-        assert_eq!(super::sum_for(sums, "PokiSetup-0.2.1-307-macos.dmg").as_deref(), Some("aa11"));
-        assert_eq!(super::sum_for(sums, "PokiSetup-0.2.1-307-windows-x64-setup.exe").as_deref(), Some("bb22"));
+        let sums = "aa11  NivoSetup-0.2.1-307-macos.dmg\nBB22 *NivoSetup-0.2.1-307-windows-x64-setup.exe\n";
+        assert_eq!(super::sum_for(sums, "NivoSetup-0.2.1-307-macos.dmg").as_deref(), Some("aa11"));
+        assert_eq!(super::sum_for(sums, "NivoSetup-0.2.1-307-windows-x64-setup.exe").as_deref(), Some("bb22"));
         assert_eq!(super::sum_for(sums, "other"), None);
     }
 }

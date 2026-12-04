@@ -6,15 +6,15 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createApi } from './github-api.mjs';
 
-export const MARKER = '<!-- poki-issue-template-check -->';
+export const MARKER = '<!-- nivo-issue-template-check -->';
 export const LABEL = 'state:needs-info';
-export const AREA_HEADING = 'Affected area in Poki';
+export const AREA_HEADING = 'Affected area in Nivo';
 // Dropdown answer -> area label. Answers not listed here (Other or not sure) get no area label.
 export const AREA_LABELS = new Map([
-  ['Poki iPhone app', 'area:ios-app'],
-  ['Poki MCP', 'area:mcp'],
-  ['Poki Agent, iMessage, or Telegram', 'area:agent'],
-  ['Installation or Poki Setup', 'area:install'],
+  ['Nivo iPhone app', 'area:ios-app'],
+  ['Nivo MCP', 'area:mcp'],
+  ['Nivo Agent, iMessage, or Telegram', 'area:agent'],
+  ['Installation or Nivo Setup', 'area:install'],
 ]);
 const TEMPLATE_DIR = '.github/ISSUE_TEMPLATE';
 const EXEMPT = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);

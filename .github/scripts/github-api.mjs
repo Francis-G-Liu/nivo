@@ -1,6 +1,6 @@
 // The GitHub API client shared by the scripts in this directory.
 //
-// Writes marked `bot` go out as the Poki Repo Bot GitHub App when its token is there. If GitHub
+// Writes marked `bot` go out as the Nivo Repo Bot GitHub App when its token is there. If GitHub
 // rejects that token (401: the key or token is no longer valid, 403: the app lacks a permission),
 // the same write is sent again with the workflow's own token. Everything else uses the workflow's
 // token.
@@ -31,7 +31,7 @@ export function createApi({ token, botToken = '', fetch: send = fetch, log = con
     const asBot = Boolean(bot && botToken);
     let res = await call(asBot ? botToken : token, path, method, body);
     if (asBot && (res.status === 401 || res.status === 403)) {
-      log(`Poki Repo Bot's token got ${res.status} on ${method} ${path}; using the workflow token`);
+      log(`Nivo Repo Bot's token got ${res.status} on ${method} ${path}; using the workflow token`);
       res = await call(token, path, method, body);
     }
     if (res.status === 404 && method === 'GET') return null;

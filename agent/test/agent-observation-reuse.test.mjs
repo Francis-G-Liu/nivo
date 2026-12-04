@@ -10,7 +10,7 @@ import { taskServices } from './fixtures/task-services.mjs';
 import { PhoneTask } from '../task-runner.mjs';
 
 async function scenario(t, postActionObservation) {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-reuse-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-reuse-'));
   const services = await taskServices(join(directory, 'mcp'), { route: true, postActionObservation, execution: [
     ['report_plan', { title: 'Write fixture', steps: ['Open app', 'Fill field'], currentStep: 1 }],
     ['launch_app', { bundle_id: 'org.example.channel-fixture' }],
@@ -20,8 +20,8 @@ async function scenario(t, postActionObservation) {
       details: [{ label: 'Value', value: 'Example' }], answer: { kind: 'action' } }],
   ] });
   const env = { ...process.env };
-  Object.assign(process.env, { IDEVICE_TOOLS: process.execPath, POKI_MCP_STATE_DIR: join(directory, 'mcp'),
-    OPENAI_BASE_URL: services.modelURL, OPENAI_API_KEY: 'sk-local-channel-fixture', POKI_AGENT_AUTH: 'api-key' });
+  Object.assign(process.env, { IDEVICE_TOOLS: process.execPath, NIVO_MCP_STATE_DIR: join(directory, 'mcp'),
+    OPENAI_BASE_URL: services.modelURL, OPENAI_API_KEY: 'sk-local-channel-fixture', NIVO_AGENT_AUTH: 'api-key' });
   const task = new PhoneTask('Fill the fixture field with Example', 'synthetic-device',
     { stateDirectory: join(directory, 'state'), auth: 'api-key', model: 'gpt-5.4', stepTimeout: 10 });
   t.after(async () => {

@@ -1,13 +1,13 @@
 name: Bug report
-description: Something in Poki does not work as documented (iPhone app, Poki Setup, Poki MCP, or Poki Agent).
+description: Something in Nivo does not work as documented (iPhone app, Nivo Setup, Nivo MCP, or Nivo Agent).
 labels: ["type:bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Search [existing issues](https://github.com/JosssphZhou/poki/issues?q=is%3Aissue) first. To report a vulnerability, use [private reporting](https://github.com/JosssphZhou/poki/security/advisories/new).
-        If installing Poki failed, use the **Install failure** form. If the tools work but a task in an app fails, use **Task failure**.
-        Agents filing for a user: read [AGENTS.md](https://github.com/JosssphZhou/poki/blob/main/AGENTS.md#file-an-issue).
+        Search [existing issues](https://github.com/Francis-G-Liu/nivo/issues?q=is%3Aissue) first. To report a vulnerability, use [private reporting](https://github.com/Francis-G-Liu/nivo/security/advisories/new).
+        If installing Nivo failed, use the **Install failure** form. If the tools work but a task in an app fails, use **Task failure**.
+        Agents filing for a user: read [AGENTS.md](https://github.com/Francis-G-Liu/nivo/blob/main/AGENTS.md#file-an-issue).
   - type: textarea
     id: problem
     attributes:
@@ -25,21 +25,21 @@ body:
   - type: dropdown
     id: area
     attributes:
-      label: Affected area in Poki
+      label: Affected area in Nivo
       options:
-        - Poki iPhone app
-        - Poki MCP
-        - Poki Agent, iMessage, or Telegram
-        - Installation or Poki Setup
+        - Nivo iPhone app
+        - Nivo MCP
+        - Nivo Agent, iMessage, or Telegram
+        - Installation or Nivo Setup
         - Other or not sure
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Poki version
-      description: The app version from Settings (with build and channel), or the version and commit from `poki_mcp_status`.
-      placeholder: Poki 0.2.8 (501) Alpha, or 0.1.1 f4fd51e
+      label: Nivo version
+      description: The app version from Settings (with build and channel), or the version and commit from `nivo_mcp_status`.
+      placeholder: Nivo 0.2.8 (501) Alpha, or 0.1.1 f4fd51e
     validations:
       required: true
   - type: input

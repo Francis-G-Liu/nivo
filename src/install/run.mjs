@@ -1,4 +1,4 @@
-// The install as an ordered list of steps (steps.json) that an agent, or Poki Setup's own agent,
+// The install as an ordered list of steps (steps.json) that an agent, or Nivo Setup's own agent,
 // runs end to end. Agent steps run by themselves; at a person step the installer says one sentence
 // and polls until it sees the step done. Every failure carries a code from steps.json.
 import { execFile, spawn } from 'node:child_process';
@@ -18,7 +18,7 @@ import { signingRefused, ddiRecovery } from '../ddi-failure.mjs';
 const exec = promisify(execFile);
 export const manifest = JSON.parse(readFileSync(new URL('./steps.json', import.meta.url), 'utf8'));
 const fakeBridgePath = fileURLToPath(new URL('./fake-bridge.mjs', import.meta.url));
-export const defaultStateDir = () => join(homedir(), 'Library/Application Support/PokiInstall');
+export const defaultStateDir = () => join(homedir(), 'Library/Application Support/NivoInstall');
 const cliPath = fileURLToPath(new URL('../../bin/install-iphone.mjs', import.meta.url));
 const shellQuote = text => (/^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
 // What the person pastes into a new Terminal (which starts in their home folder, not in the checkout):
@@ -27,27 +27,27 @@ export function codeCommand(state) {
   const stateArg = resolve(state) === defaultStateDir() ? '' : ` --state ${shellQuote(resolve(state))}`;
   return `node ${shellQuote(cliPath)} code${stateArg}`;
 }
-const KEYCHAIN_SERVICE = 'poki-setup-install';
-const pollMs = () => Number(process.env.POKI_INSTALL_POLL_MS ?? 2000);
-const retryMs = () => Number(process.env.POKI_INSTALL_RETRY_MS ?? 3000);
-const waitMs = () => Number(process.env.POKI_INSTALL_WAIT_MS ?? 15 * 60 * 1000);
-// Poki reads a sealed key while it is in front, every 2 s.
-const keyWaitMs = () => Number(process.env.POKI_INSTALL_KEY_WAIT_MS ?? 2 * 60 * 1000);
+const KEYCHAIN_SERVICE = 'nivo-setup-install';
+const pollMs = () => Number(process.env.NIVO_INSTALL_POLL_MS ?? 2000);
+const retryMs = () => Number(process.env.NIVO_INSTALL_RETRY_MS ?? 3000);
+const waitMs = () => Number(process.env.NIVO_INSTALL_WAIT_MS ?? 15 * 60 * 1000);
+// Nivo reads a sealed key while it is in front, every 2 s.
+const keyWaitMs = () => Number(process.env.NIVO_INSTALL_KEY_WAIT_MS ?? 2 * 60 * 1000);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-// Poki Setup windows (osascript dialogs) ask for the Apple Account and the code, so the person never
-// opens Terminal. POKI_INSTALL_DIALOGS=0, or a Mac with no screen to show them on, falls back to Terminal.
-const dialogsOn = () => process.platform === 'darwin' && process.env.POKI_INSTALL_DIALOGS !== '0';
+// Nivo Setup windows (osascript dialogs) ask for the Apple Account and the code, so the person never
+// opens Terminal. NIVO_INSTALL_DIALOGS=0, or a Mac with no screen to show them on, falls back to Terminal.
+const dialogsOn = () => process.platform === 'darwin' && process.env.NIVO_INSTALL_DIALOGS !== '0';
 const appleText = text => `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 const GAVE_UP = '\u0000gave up';
 
 class DialogUnavailable extends Error {}
 
-// One native window titled Poki Setup. Its text goes to osascript on stdin, never on a command line.
+// One native window titled Nivo Setup. Its text goes to osascript on stdin, never on a command line.
 // Returns what the person typed, null for Cancel; throws WaitTimedOut when nobody answers.
 function dialog({ message, answer = '', hidden = false, wait }) {
   const seconds = Math.max(1, Math.round(waitMs() / 1000));
   const script = [
-    `set r to display dialog ${appleText(message)} with title "Poki Setup" default answer ${appleText(answer)}${hidden ? ' with hidden answer' : ''} buttons {"Cancel", "Continue"} default button "Continue" cancel button "Cancel" with icon note giving up after ${seconds}`,
+    `set r to display dialog ${appleText(message)} with title "Nivo Setup" default answer ${appleText(answer)}${hidden ? ' with hidden answer' : ''} buttons {"Cancel", "Continue"} default button "Continue" cancel button "Cancel" with icon note giving up after ${seconds}`,
     `if gave up of r then return ${appleText(GAVE_UP)}`,
     'return text returned of r',
   ].join('\n');
@@ -113,7 +113,7 @@ function classify(step, error) {
 
 function format(event) {
   switch (event.event) {
-    case 'installer': return `Poki installer ${installerLabel(event)}`;
+    case 'installer': return `Nivo installer ${installerLabel(event)}`;
     case 'step': return `\n[${event.n}/${event.of}] ${event.title}  (${event.who})`;
     case 'progress': return `      · ${event.title}${event.detail ? `: ${event.detail}` : ''}`;
     case 'note': return `      ${event.text}`;
@@ -179,12 +179,12 @@ class Run {
 
   // Dry run: the simulated person answers the installer's own stops after a moment.
   simulatePerson(wait) {
-    const files = { apple_code: ['apple-code', '123456'], open_poki: ['open_poki', 'done'], open_poki_tell: ['open_poki', 'done'] };
+    const files = { apple_code: ['apple-code', '123456'], open_nivo: ['open_nivo', 'done'], open_nivo_tell: ['open_nivo', 'done'] };
     if (!files[wait]) return;
     setTimeout(() => {
       this.emit({ event: 'note', text: `[dry run] the simulated person finished ${wait}` });
       writeFile(join(this.inbox, files[wait][0]), files[wait][1]).catch(() => {});
-    }, Number(process.env.POKI_FAKE_DELAY_MS ?? 1500));
+    }, Number(process.env.NIVO_FAKE_DELAY_MS ?? 1500));
   }
 
   async takeInbox(name) {
@@ -196,11 +196,11 @@ class Run {
   }
 
   async startBridge(path, label, { remember = true } = {}) {
-    const env = this.opts.setupHome ? { POKI_SETUP_HOME: this.opts.setupHome } : {};
+    const env = this.opts.setupHome ? { NIVO_SETUP_HOME: this.opts.setupHome } : {};
     const { bridge, version } = await Bridge.start(path, { env, logFile: join(this.state, 'bridge.log') });
     this.bridge?.close();
     this.bridge = bridge;
-    this.record.poki_setup = version;
+    this.record.nivo_setup = version;
     // phones and diagnose read this, so they start the same helper this run did.
     if (remember) this.record.setup_bridge = path;
     return `${label} ${version}`;
@@ -208,8 +208,8 @@ class Run {
 
   async credentials() {
     if (this.opts.dryRun) return { appleId: 'tester@example.com', password: 'simulated', from: 'dry run' };
-    const appleId = process.env.POKI_APPLE_ID;
-    const password = process.env.POKI_SETUP_PASSWORD;
+    const appleId = process.env.NIVO_APPLE_ID;
+    const password = process.env.NIVO_SETUP_PASSWORD;
     if (appleId && password) return { appleId, password, from: 'environment' };
     try {
       const { stdout: attributes } = await exec('security', ['find-generic-password', '-s', KEYCHAIN_SERVICE]);
@@ -229,15 +229,15 @@ class Run {
       onNote: text => this.emit({ event: 'note', text }),
     });
     this.app = app;
-    return `Poki Setup ${app.version} (${app.build}) at ${app.app}`;
+    return `Nivo Setup ${app.version} (${app.build}) at ${app.app}`;
   }
 
   async bridge_step() {
-    if (this.opts.bridge) return this.startBridge(this.opts.bridge, 'Poki Setup bridge');
-    const detail = await this.startBridge(this.app.bridge, 'Poki Setup bridge');
+    if (this.opts.bridge) return this.startBridge(this.opts.bridge, 'Nivo Setup bridge');
+    const detail = await this.startBridge(this.app.bridge, 'Nivo Setup bridge');
     if (!this.opts.dryRun) return detail;
     const channels = await this.bridge.request('channels');
-    const offered = channels.map(c => `${c.id}: ${c.latest ? `Poki ${c.latest.version} (${c.latest.build})` : 'nothing'}`).join(', ');
+    const offered = channels.map(c => `${c.id}: ${c.latest ? `Nivo ${c.latest.version} (${c.latest.build})` : 'nothing'}`).join(', ');
     this.emit({ event: 'note', text: `The real bridge answers: ${offered}` });
     await this.startBridge(fakeBridgePath, '[dry run] simulated iPhone and Apple Account behind bridge', { remember: false });
     return `${detail}; from here on the iPhone and Apple Account are simulated`;
@@ -249,7 +249,7 @@ class Run {
     this.releaseTag = chosen?.latest?.tag;
     this.releaseIpaName = chosen?.latest?.ipa_name;
     if (chosen?.latest?.source_notice) this.emit({ event: 'note', text: chosen.latest.source_notice });
-    return `${this.opts.channel}: Poki ${chosen?.latest?.version ?? '?'} (${chosen?.latest?.build ?? '?'})`;
+    return `${this.opts.channel}: Nivo ${chosen?.latest?.version ?? '?'} (${chosen?.latest?.build ?? '?'})`;
   }
 
   async apple_account() {
@@ -310,7 +310,7 @@ class Run {
     }
   }
 
-  // Nothing to reuse: Poki Setup windows ask for the email and the password. Poki Setup keeps the
+  // Nothing to reuse: Nivo Setup windows ask for the email and the password. Nivo Setup keeps the
   // password in its own keychain item after sign-in, for renewals. Null when the windows cannot show.
   async askCredentials(lastAppleId, again) {
     if (this.opts.dryRun || !dialogsOn() || this.noDialogs) return null;
@@ -318,17 +318,17 @@ class Run {
     this.record.waiting = 'apple_dialog';
     await this.save();
     try {
-      const why = 'Poki Setup signs Poki with your Apple Account so it can run on your iPhone.';
-      const email = await dialog({ wait: 'apple_dialog', message: `${again ? 'Apple did not accept that email or password. ' : ''}${why}\n\nApple Account email:`, answer: lastAppleId ?? process.env.POKI_APPLE_ID ?? '' });
-      if (email === null || !email.trim()) throw new StepFailure('apple_credentials_missing', 'The person closed the Poki Setup window without an Apple Account.');
-      const password = await dialog({ wait: 'apple_dialog', message: `${why} Poki Setup keeps the password in this Mac's keychain to renew the signing; it is not shown or sent anywhere else.\n\nApple Account password for ${email.trim()}:`, hidden: true });
-      if (password === null || !password) throw new StepFailure('apple_credentials_missing', 'The person closed the Poki Setup window without the password.');
+      const why = 'Nivo Setup signs Nivo with your Apple Account so it can run on your iPhone.';
+      const email = await dialog({ wait: 'apple_dialog', message: `${again ? 'Apple did not accept that email or password. ' : ''}${why}\n\nApple Account email:`, answer: lastAppleId ?? process.env.NIVO_APPLE_ID ?? '' });
+      if (email === null || !email.trim()) throw new StepFailure('apple_credentials_missing', 'The person closed the Nivo Setup window without an Apple Account.');
+      const password = await dialog({ wait: 'apple_dialog', message: `${why} Nivo Setup keeps the password in this Mac's keychain to renew the signing; it is not shown or sent anywhere else.\n\nApple Account password for ${email.trim()}:`, hidden: true });
+      if (password === null || !password) throw new StepFailure('apple_credentials_missing', 'The person closed the Nivo Setup window without the password.');
       delete this.record.waiting;
-      return { appleId: email.trim(), password, from: 'Poki Setup window' };
+      return { appleId: email.trim(), password, from: 'Nivo Setup window' };
     } catch (error) {
       if (!(error instanceof DialogUnavailable)) throw error;
       this.noDialogs = true;
-      this.emit({ event: 'note', text: `Poki Setup windows cannot show here (${error.message}); asking in Terminal instead.` });
+      this.emit({ event: 'note', text: `Nivo Setup windows cannot show here (${error.message}); asking in Terminal instead.` });
       return null;
     }
   }
@@ -341,7 +341,7 @@ class Run {
     try {
       for (;;) {
         const code = await dialog({ wait: 'apple_code_dialog', message: `${again ? 'Apple did not accept that code. ' : ''}Apple sent a 6-digit verification code to ${via}.\n\nVerification code:`, hidden: true });
-        if (code === null) throw new StepFailure('apple_credentials_missing', 'The person closed the Poki Setup window without the verification code.');
+        if (code === null) throw new StepFailure('apple_credentials_missing', 'The person closed the Nivo Setup window without the verification code.');
         if (/^\d{6}$/.test(code.trim())) {
           delete this.record.waiting;
           return code.trim();
@@ -351,13 +351,13 @@ class Run {
     } catch (error) {
       if (!(error instanceof DialogUnavailable)) throw error;
       this.noDialogs = true;
-      this.emit({ event: 'note', text: `Poki Setup windows cannot show here (${error.message}); asking in Terminal instead.` });
+      this.emit({ event: 'note', text: `Nivo Setup windows cannot show here (${error.message}); asking in Terminal instead.` });
       return null;
     }
   }
 
   // A free Apple Account's team is named after its holder. run.json keeps the names only so diagnose
-  // can take them out of Poki Setup's log; the diagnostics bundle never prints them.
+  // can take them out of Nivo Setup's log; the diagnostics bundle never prints them.
   async rememberTeams() {
     const teams = await this.bridge.request('teams').catch(() => []);
     this.record.teams = teams.map(t => ({ team_id: t.team_id, name: t.name }));
@@ -388,7 +388,7 @@ class Run {
       const installed = records.find(r => r.udid === this.udid);
       if (installed && installed.profile_expires_at > Date.now() / 1000) {
         this.bundleId = installed.bundle_id;
-        return { skipped: 'Poki is already installed from this computer (pass --reinstall to sign and install again)' };
+        return { skipped: 'Nivo is already installed from this computer (pass --reinstall to sign and install again)' };
       }
     }
     const retries = {};
@@ -398,7 +398,7 @@ class Run {
         const onProgress = data => {
           if (data.job !== 'install') return;
           if (data.kind === 'waiting') {
-            // Poki Setup reminds about Trust on every install; a phone paired with this Mac needs no one.
+            // Nivo Setup reminds about Trust on every install; a phone paired with this Mac needs no one.
             if (data.id === 'pair' && this.paired) return this.emit({ event: 'note', text: data.text || manifest.waits.pair.say });
             const wait = manifest.waits[data.id] ? data.id : 'pair';
             this.emit({ event: 'wait', wait, who: manifest.waits[wait].who, say: data.text || manifest.waits[wait].say });
@@ -411,12 +411,12 @@ class Run {
         if (done.handoff?.link) this.emit({ event: 'wait', wait: 'pairing_file', who: 'phone', say: `${manifest.waits.pairing_file.say} Or open ${done.handoff.link} on the iPhone.` });
         this.installed = done.record;
         this.bundleId = done.record.bundle_id;
-        this.record.poki = `${done.record.version} (${done.record.build})`;
-        return `Poki ${done.record.version} (${done.record.build}) installed, signed for ${Math.round((done.record.profile_expires_at - Date.now() / 1000) / 86400)} days`;
+        this.record.nivo = `${done.record.version} (${done.record.build})`;
+        return `Nivo ${done.record.version} (${done.record.build}) installed, signed for ${Math.round((done.record.profile_expires_at - Date.now() / 1000) / 86400)} days`;
       } catch (error) {
         const failure = classify('install', error);
         if (!localIpa && error.kind === 'http' && this.releaseTag) {
-          this.emit({ event: 'note', text: 'Poki Setup could not download the release. Downloading and verifying a local IPA with its matching signing archive.' });
+          this.emit({ event: 'note', text: 'Nivo Setup could not download the release. Downloading and verifying a local IPA with its matching signing archive.' });
           localIpa = await downloadIpa(this.releaseTag, join(this.state, 'downloads'), this.releaseIpaName, text => this.emit({ event: 'note', text }));
           continue;
         }
@@ -429,51 +429,51 @@ class Run {
     }
   }
 
-  // Poki's hand-off files, through Poki Setup's helper or devicectl; null when neither can reach them.
+  // Nivo's hand-off files, through Nivo Setup's helper or devicectl; null when neither can reach them.
   async access() {
     if (this.containerTried) return this.container;
     this.containerTried = true;
     try {
       this.container = await containerAccess({ bridge: this.bridge, udid: this.udid, bundleId: this.bundleId });
     } catch (error) {
-      this.emit({ event: 'note', text: `Poki's files are not reachable from this Mac: ${error.message}` });
+      this.emit({ event: 'note', text: `Nivo's files are not reachable from this Mac: ${error.message}` });
       this.container = null;
     }
     if (this.container) this.record.handoff = this.container.kind;
     return this.container;
   }
 
-  // Poki writes Documents/PokiSetup/poki-hello.json each time it starts, so a new one is Poki open.
-  async open_poki() {
-    if (this.doneBefore('open_poki') && !this.opts.reinstall && !this.installed) return { skipped: 'Poki was opened on an earlier run' };
+  // Nivo writes Documents/NivoSetup/nivo-hello.json each time it starts, so a new one is Nivo open.
+  async open_nivo() {
+    if (this.doneBefore('open_nivo') && !this.opts.reinstall && !this.installed) return { skipped: 'Nivo was opened on an earlier run' };
     const access = await this.access();
     if (!access) {
-      await this.waitFor('open_poki_tell', () => this.takeInbox('open_poki'));
-      return 'the person said Poki is open';
+      await this.waitFor('open_nivo_tell', () => this.takeInbox('open_nivo'));
+      return 'the person said Nivo is open';
     }
     const before = (await readHello(access))?.at;
-    const seen = await this.waitFor('open_poki', async () => {
+    const seen = await this.waitFor('open_nivo', async () => {
       const hello = await readHello(access);
       if (hello && hello.at !== before) return hello;
       if (await access.running?.()) return { running: true };
-      return (await this.takeInbox('open_poki')) ? { told: true } : null;
+      return (await this.takeInbox('open_nivo')) ? { told: true } : null;
     });
-    if (seen.told) return 'the person said Poki is open';
-    if (seen.running) return 'Poki is running on the iPhone (a version that does not write its hello yet)';
+    if (seen.told) return 'the person said Nivo is open';
+    if (seen.running) return 'Nivo is running on the iPhone (a version that does not write its hello yet)';
     this.hello = seen;
-    return `Poki ${seen.version} (${seen.build}) is open on the iPhone`;
+    return `Nivo ${seen.version} (${seen.build}) is open on the iPhone`;
   }
 
-  // Only with --model-key: the key leaves the keychain into this process, is sealed to the key Poki
-  // made on the phone, and only the sealed file goes to the phone. Poki's hello says when it took it.
+  // Only with --model-key: the key leaves the keychain into this process, is sealed to the key Nivo
+  // made on the phone, and only the sealed file goes to the phone. Nivo's hello says when it took it.
   async model_key() {
     const provider = this.opts.modelKey;
-    if (!provider) return { skipped: 'not asked to give Poki a model key (pass --model-key openai to carry the Mac keychain item openai-api-key)' };
-    const typeIt = `ask the person to type the key in Poki: Settings > Models > Add Account`;
+    if (!provider) return { skipped: 'not asked to give Nivo a model key (pass --model-key openai to carry the Mac keychain item openai-api-key)' };
+    const typeIt = `ask the person to type the key in Nivo: Settings > Models > Add Account`;
     const access = await this.access();
-    if (!access) return { manual: true, skipped: `this Mac cannot reach Poki's files (this Poki Setup has no container commands and Xcode's devicectl is not installed); ${typeIt}` };
+    if (!access) return { manual: true, skipped: `this Mac cannot reach Nivo's files (this Nivo Setup has no container commands and Xcode's devicectl is not installed); ${typeIt}` };
     const phone = phoneKey((await readHello(access)) ?? this.hello);
-    if (!phone) return { manual: true, skipped: `this Poki takes no key from the Mac yet; ${typeIt}` };
+    if (!phone) return { manual: true, skipped: `this Nivo takes no key from the Mac yet; ${typeIt}` };
     const item = this.opts.modelKeyItem ?? `${provider}-api-key`;
     let secret = await readKeychainKey(item);
     if (!secret) throw new StepFailure('model_key_missing', `the login keychain has no key in the item ${item}`);
@@ -484,36 +484,36 @@ class Run {
     for (;;) {
       const hello = await readHello(access);
       if (hello?.imported?.key_id === phone.keyId) break;
-      if (Date.now() > deadline) throw new StepFailure('model_key_not_taken', `Poki did not take the sealed ${provider} key in ${Math.round(keyWaitMs() / 1000)} s`);
+      if (Date.now() > deadline) throw new StepFailure('model_key_not_taken', `Nivo did not take the sealed ${provider} key in ${Math.round(keyWaitMs() / 1000)} s`);
       await sleep(pollMs());
     }
-    return `the ${provider} key from the keychain item ${item} is in Poki on the iPhone, sealed to a key only that phone holds`;
+    return `the ${provider} key from the keychain item ${item} is in Nivo on the iPhone, sealed to a key only that phone holds`;
   }
 
   async loopback() {
     const tell = manifest.waits.loopback.say.replace(/ I see by myself when it works\.$/, '');
     const access = await this.access();
-    if (!access) return { manual: true, skipped: `this Mac cannot read Poki's state; tell the person: ${tell}` };
+    if (!access) return { manual: true, skipped: `this Mac cannot read Nivo's state; tell the person: ${tell}` };
     const hello = (await readHello(access)) ?? this.hello;
-    if (!hello?.loopback) return { manual: true, skipped: `this Poki does not say whether its connection answers; tell the person: ${tell}` };
-    if (hello.loopback.working) return 'Poki\'s local connection (10.7.0.1) answers';
-    // Poki's own sentence for the VPN app it found; device text is kept to one plain line.
-    const fromPoki = String(hello.loopback.say ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 400);
-    const say = fromPoki ? `${fromPoki} I see by myself when it works.` : undefined;
+    if (!hello?.loopback) return { manual: true, skipped: `this Nivo does not say whether its connection answers; tell the person: ${tell}` };
+    if (hello.loopback.working) return 'Nivo\'s local connection (10.7.0.1) answers';
+    // Nivo's own sentence for the VPN app it found; device text is kept to one plain line.
+    const fromNivo = String(hello.loopback.say ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 400);
+    const say = fromNivo ? `${fromNivo} I see by myself when it works.` : undefined;
     await this.waitFor('loopback', async () => ((await readHello(access))?.loopback?.working ? true : null), {}, say);
-    return 'Poki\'s local connection (10.7.0.1) answers';
+    return 'Nivo\'s local connection (10.7.0.1) answers';
   }
 
   async relay() {
     const token = process.env.CLOUDFLARE_API_TOKEN;
     const saved = await this.bridge.request('relay_token_saved').catch(() => false);
-    if (!token && !saved) return { skipped: 'no Cloudflare token (set CLOUDFLARE_API_TOKEN to deploy a relay); Poki and its own chat work on the phone without one, but agents on other computers cannot reach it' };
+    if (!token && !saved) return { skipped: 'no Cloudflare token (set CLOUDFLARE_API_TOKEN to deploy a relay); Nivo and its own chat work on the phone without one, but agents on other computers cannot reach it' };
     try {
       const accounts = await this.bridge.request('relay_accounts', token ? { token } : {});
-      if (accounts.length !== 1) throw new StepFailure('relay_failed', `the token sees ${accounts.length} Cloudflare accounts; deploy from Poki Setup's Relay page`);
+      if (accounts.length !== 1) throw new StepFailure('relay_failed', `the token sees ${accounts.length} Cloudflare accounts; deploy from Nivo Setup's Relay page`);
       const deployed = await this.bridge.request('relay_deploy', { ...(token ? { token } : {}), account_id: accounts[0].id });
       this.relayAddress = deployed.address;
-      if (deployed.phone_link) this.emit({ event: 'note', text: 'In Poki on the iPhone, open the relay settings and scan the QR on Poki Setup\'s Relay page, or open the relay link there.' });
+      if (deployed.phone_link) this.emit({ event: 'note', text: 'In Nivo on the iPhone, open the relay settings and scan the QR on Nivo Setup\'s Relay page, or open the relay link there.' });
       return 'relay deployed';
     } catch (error) {
       throw classify('relay', error);
@@ -532,7 +532,7 @@ class Run {
     let relay = 'skipped';
     if (this.relayAddress) relay = (await this.bridge.request('relay_check', { address: this.relayAddress }).catch(() => false)) ? 'answering' : 'not answering';
     const check = {
-      poki: record ? `${record.version} (${record.build})` : null,
+      nivo: record ? `${record.version} (${record.build})` : null,
       developer_mode: phone?.facts?.developer_mode === true,
       paired: phone?.facts?.paired_with_this_computer === true,
       ddi_mounted: ddi,
@@ -540,11 +540,11 @@ class Run {
       relay,
     };
     this.checkResult = check;
-    if (check.poki) this.record.poki = check.poki;
+    if (check.nivo) this.record.nivo = check.nivo;
     const bad = Object.entries(check).filter(([key, value]) => value === null || value === false || (key === 'relay' && value === 'not answering')).map(([key]) => key);
     if (!(record?.profile_expires_at > Date.now() / 1000)) bad.push('signing_expired');
     if (bad.length) throw new StepFailure('check_failed', `not ready: ${bad.join(', ')}`);
-    return `Poki ${check.poki}, Developer Mode on, paired, developer disk image mounted, ${check.days_left} days of signing left`;
+    return `Nivo ${check.nivo}, Developer Mode on, paired, developer disk image mounted, ${check.days_left} days of signing left`;
   }
 
   reportError(failure, retrying) {

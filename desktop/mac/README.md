@@ -1,7 +1,7 @@
-# Poki Setup for Mac
+# Nivo Setup for Mac
 
-The native macOS app: a SwiftUI shell (`Sources/PokiSetup`) over the Rust core, which runs as the
-bundled `poki-setup-bridge` helper (JSON lines over a pipe). Build on a Mac with Xcode and Rust:
+The native macOS app: a SwiftUI shell (`Sources/NivoSetup`) over the Rust core, which runs as the
+bundled `nivo-setup-bridge` helper (JSON lines over a pipe). Build on a Mac with Xcode and Rust:
 
     desktop/mac/scripts/bundle.sh universal "$PWD/dist"
 
@@ -9,17 +9,17 @@ The default build is universal. It includes arm64 and x86_64 in the app, bridge,
 tool. Use `native` only for local development on the build Mac.
 
 CI (`.github/workflows/desktop-mac.yml`) builds it, checks the core against Apple, re-signs a real
-Poki IPA and verifies it with Apple's codesign, and saves screenshots of every page. Before CI
+Nivo IPA and verifies it with Apple's codesign, and saves screenshots of every page. Before CI
 uploads an installer, it mounts the DMG and checks that every Mach-O file contains both architectures:
 
     desktop/mac/scripts/check-universal.sh dist/*.dmg
 
 ## Interface language
 
-Open **Poki Setup → Settings… → Language** (⌘,) to choose **Follow System**, **English**, or
+Open **Nivo Setup → Settings… → Language** (⌘,) to choose **Follow System**, **English**, or
 **简体中文**. The selection takes effect in the open app and is remembered on the next launch.
 
-![Language picker in Poki Setup for Mac](../../docs/images/poki-setup-mac-language.png)
+![Language picker in Nivo Setup for Mac](../../docs/images/nivo-setup-mac-language.png)
 
 ## Developer ID signing and notarization
 

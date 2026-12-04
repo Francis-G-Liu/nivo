@@ -2,7 +2,7 @@
 //! accessibility audit service (ax.rs) over the loopback and the pairing. Nothing here opens an
 //! XCTest session, so a read is not automation and should not raise the "Automation Running" banner;
 //! the tests exist to learn on a real iPhone whether that holds, how long a read takes, and whether
-//! reads keep coming while Poki is in the background.
+//! reads keep coming while Nivo is in the background.
 //!
 //! Two requests, each on a tunnel of its own (never the launcher's):
 //! - `read_once`: one read. Answers with the seconds it took, the apps on screen and the number of
@@ -668,7 +668,7 @@ struct Target {
     host_name: Option<String>,
     /// The downloaded developer disk image. After a restart the phone has unmounted it, and the
     /// accessibility audit service goes with it: a tunnel that finds it missing mounts it again,
-    /// so History does not wait for the owner to open Poki.
+    /// so History does not wait for the owner to open Nivo.
     ddi_dir: Option<String>,
 }
 
@@ -694,7 +694,7 @@ impl Target {
         let (address, pairing_file, host_name, dir) = (self.address, self.pairing_file.clone(), self.host_name.clone(), dir.to_string());
         let (tx, rx) = tokio::sync::oneshot::channel();
         std::thread::Builder::new()
-            .name("poki-history-ddi".into())
+            .name("nivo-history-ddi".into())
             .stack_size(8 << 20)
             .spawn(move || {
                 let answer = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
@@ -746,7 +746,7 @@ impl Target {
                     device = Device::open(self.address, &mut pairing, OPEN_WITHIN).await?;
                     if crate::ddi::mounted(&device) { break; }
                     if tries >= 3 {
-                        return Err(failed.unwrap_or_else(|| Failure::new("the developer disk image was installed but its services did not appear").fix("Restart the phone, then open Poki again.")));
+                        return Err(failed.unwrap_or_else(|| Failure::new("the developer disk image was installed but its services did not appear").fix("Restart the phone, then open Nivo again.")));
                     }
                     tries += 1;
                     drop(device);

@@ -7,4 +7,7 @@ build/
 .env
 .env.*
 native/launcher/target/
+native/bridge/target/
 out/
+__pycache__/
+*.pyc

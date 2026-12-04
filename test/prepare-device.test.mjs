@@ -18,7 +18,7 @@ const failures = [
 
 for (const [name, output, explanation] of failures) {
   test(`prepare-device explains ${name} instead of printing the installer panic`, async t => {
-    const dir = await mkdtemp(join(tmpdir(), 'poki-prepare-'));
+    const dir = await mkdtemp(join(tmpdir(), 'nivo-prepare-'));
     t.after(() => rm(dir, { recursive: true, force: true }));
     const image = join(dir, 'Restore');
     await mkdir(join(dir, 'bin'));
@@ -32,7 +32,7 @@ for (const [name, output, explanation] of failures) {
     assert.equal(failed.code, 1);
     assert.match(failed.stderr, explanation);
     if (name === 'Apple declining to sign the image') {
-      for (const pattern of [/Xcode 26\.6/, /iOS 27\.2/, /Update Xcode/, /iOS 27 requires Xcode 27/, /Open Xcode once/, /components/, /rerun the same command/, /Poki does not need to be reinstalled/]) assert.match(failed.stderr, pattern);
+      for (const pattern of [/Xcode 26\.6/, /iOS 27\.2/, /Update Xcode/, /iOS 27 requires Xcode 27/, /Open Xcode once/, /components/, /rerun the same command/, /Nivo does not need to be reinstalled/]) assert.match(failed.stderr, pattern);
     }
     assert.match(failed.stderr, new RegExp(image.replaceAll('/', '\\/')));
     assert.doesNotMatch(failed.stderr, /panicked|at file:/);
@@ -40,7 +40,7 @@ for (const [name, output, explanation] of failures) {
 }
 
 test('prepare-device sends the user to Finder when usbmuxd answers with no device', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-prepare-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-prepare-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(join(dir, 'bin'));
   await writeFile(join(dir, 'bin/python3'), `#!/bin/sh\necho '[]'\n`, { mode: 0o755 });

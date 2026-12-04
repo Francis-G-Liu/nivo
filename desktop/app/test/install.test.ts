@@ -46,13 +46,13 @@ test("Windows resets the install progress before an approved retry, not a declin
           return args.buttons.OkCancelCustom[approved ? 0 : 1];
         }
         assert.equal(cmd, "install");
-        history.push(args.closePoki);
-        if (!args.closePoki) throw { kind: "poki_running" };
+        history.push(args.closeNivo);
+        if (!args.closeNivo) throw { kind: "nivo_running" };
         assert.deepEqual(visibleSteps, [], "old progress must be gone before the second install starts");
         return { record: { version: "example" } };
       },
     };
-    const pending = api.installClosingPoki("fixture", "Example iPhone", false, null, null, () => {
+    const pending = api.installClosingNivo("fixture", "Example iPhone", false, null, null, () => {
       history.push("reset");
       visibleSteps = [];
     });
@@ -101,14 +101,14 @@ test("Windows localizes stock Rust install progress and recovery without losing 
     ["The developer disk image is already mounted.", /开发者磁盘映像已挂载/],
     ["R2 download was interrupted. Using GitHub.", /下载中断，改用 GitHub/],
     ["The iPhone did not accept the app's signature. Make sure this iPhone is registered on the Apple ID's team and Developer Mode is on, then try again.", /未接受 App 签名/],
-    ["The installed Poki has a different application signing identity. Keep Poki installed to preserve its data, and update it using the original signing identity on the original computer.", /请不要卸载 Poki.*原签名身份更新/],
-    ["Signing Poki for Example Team", /正在为 Example Team 签名 Poki/],
-    ["Poki 0.5.1 (456) signed for Example Team", /已为 Example Team 签名 Poki 0\.5\.1（456）/],
+    ["The installed Nivo has a different application signing identity. Keep Nivo installed to preserve its data, and update it using the original signing identity on the original computer.", /请不要卸载 Nivo.*原签名身份更新/],
+    ["Signing Nivo for Example Team", /正在为 Example Team 签名 Nivo/],
+    ["Nivo 0.5.1 (456) signed for Example Team", /已为 Example Team 签名 Nivo 0\.5\.1（456）/],
     ["Example Team (free, 7-day signing)", /Example Team（免费团队，签名有效期 7 天）/],
-    ["App ID and profile for PokiWidgets", /为 PokiWidgets 设置 App ID 和描述文件/],
-    ["Remote pairing did not finish (lockdown: InvalidHostID (0x42)). Poki can pair on the iPhone instead.", /远程配对未完成（lockdown: InvalidHostID \(0x42\)）/],
+    ["App ID and profile for NivoWidgets", /为 NivoWidgets 设置 App ID 和描述文件/],
+    ["Remote pairing did not finish (lockdown: InvalidHostID (0x42)). Nivo can pair on the iPhone instead.", /远程配对未完成（lockdown: InvalidHostID \(0x42\)）/],
     ["The iPhone refused a provisioning profile: MobileInstallation (0xe8008001). On a free team the phone must be registered on the Apple ID; sign in again.", /iPhone 拒绝了描述文件：MobileInstallation \(0xe8008001\).*请重新登录/],
-    ["The iPhone stopped answering while installing Poki (unlock the iPhone, check it for a prompt, then try again). Unplug it, plug it in again and unlock it, then try again.", /安装 Poki时，iPhone 停止响应/],
+    ["The iPhone stopped answering while installing Nivo (unlock the iPhone, check it for a prompt, then try again). Unplug it, plug it in again and unlock it, then try again.", /安装 Nivo时，iPhone 停止响应/],
   ] as const;
   for (const [english, expected] of cases) assert.match(api.failureText({ kind: "device", message: english }), expected);
   const diagnostic = "third-party reply: %s [0x42]";

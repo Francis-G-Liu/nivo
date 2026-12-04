@@ -1,4 +1,4 @@
-//! The Poki Setup window: Tauri over poki-setup-core. Commands are thin: each one calls the core
+//! The Nivo Setup window: Tauri over nivo-setup-core. Commands are thin: each one calls the core
 //! and turns its `Progress` into events the page draws.
 mod commands;
 
@@ -9,9 +9,9 @@ use tokio::sync::Mutex;
 /// What lives for the whole app: the signed-in account, a sign-in waiting for its code, the
 /// pairing hand-off server, the log stream.
 pub struct State {
-    pub signer: Mutex<Option<poki_setup_core::setup::Signer>>,
-    pub pending: Mutex<Option<poki_setup_core::apple::gsa::Pending>>,
-    pub handoff: Mutex<Option<poki_setup_core::pairshare::Server>>,
+    pub signer: Mutex<Option<nivo_setup_core::setup::Signer>>,
+    pub pending: Mutex<Option<nivo_setup_core::apple::gsa::Pending>>,
+    pub handoff: Mutex<Option<nivo_setup_core::pairshare::Server>>,
     pub logs: Mutex<Option<tokio::task::JoinHandle<()>>>,
     pub busy: Mutex<bool>,
 }
@@ -27,7 +27,7 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
-                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder { path: poki_setup_core::paths::log_dir().unwrap_or_else(|_| std::env::temp_dir()), file_name: Some("poki-setup".into()) }))
+                .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder { path: nivo_setup_core::paths::log_dir().unwrap_or_else(|_| std::env::temp_dir()), file_name: Some("nivo-setup".into()) }))
                 .target(tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout))
                 .build(),
         )
@@ -98,7 +98,7 @@ pub fn run() {
             commands::channels,
             commands::set_channel,
             commands::qr_svg,
-            commands::poki_running,
+            commands::nivo_running,
             commands::dev_state,
             commands::dev_set_prefs,
             commands::github_sign_in_start,
@@ -114,17 +114,17 @@ pub fn run() {
             commands::test_builds_delete_downloads,
         ])
         .run(tauri::generate_context!())
-        .expect("Poki Setup could not start");
+        .expect("Nivo Setup could not start");
 }
 
 fn tray(app: &tauri::App) -> tauri::Result<()> {
     use tauri::menu::{MenuBuilder, MenuItemBuilder};
     use tauri::tray::TrayIconBuilder;
-    let open = MenuItemBuilder::with_id("open", "Open Poki Setup").build(app)?;
-    let renew = MenuItemBuilder::with_id("renew", "Renew Poki now").build(app)?;
-    let quit = MenuItemBuilder::with_id("quit", "Quit Poki Setup").build(app)?;
+    let open = MenuItemBuilder::with_id("open", "Open Nivo Setup").build(app)?;
+    let renew = MenuItemBuilder::with_id("renew", "Renew Nivo now").build(app)?;
+    let quit = MenuItemBuilder::with_id("quit", "Quit Nivo Setup").build(app)?;
     let menu = MenuBuilder::new(app).item(&open).item(&renew).separator().item(&quit).build()?;
-    let mut builder = TrayIconBuilder::with_id("main").menu(&menu).tooltip("Poki Setup").show_menu_on_left_click(true);
+    let mut builder = TrayIconBuilder::with_id("main").menu(&menu).tooltip("Nivo Setup").show_menu_on_left_click(true);
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
@@ -157,11 +157,11 @@ fn show_main(app: &tauri::AppHandle) {
 /// Tells the window whenever any client (this app, the CLI) saved the account, so an open Account
 /// page shows a stored sign-in-again state without waiting for its next request.
 fn watch_account(app: tauri::AppHandle) {
-    let mut seen = poki_setup_core::apple::store::revision();
+    let mut seen = nivo_setup_core::apple::store::revision();
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            let now = poki_setup_core::apple::store::revision();
+            let now = nivo_setup_core::apple::store::revision();
             if now != seen {
                 seen = now;
                 let _ = app.emit("account-changed", ());
@@ -175,19 +175,19 @@ fn keeper_loop(app: tauri::AppHandle, state: Shared) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(30)).await;
         loop {
-            let due = poki_setup_core::keeper::due().unwrap_or_default();
+            let due = nivo_setup_core::keeper::due().unwrap_or_default();
             if !due.is_empty() {
                 let _ = app.emit("keeper", serde_json::json!({ "due": due.iter().map(|r| r.udid.clone()).collect::<Vec<_>>() }));
                 if !*state.busy.lock().await {
                     let mut guard = state.signer.lock().await;
                     if guard.is_none() {
-                        *guard = poki_setup_core::setup::Signer::open().ok();
+                        *guard = nivo_setup_core::setup::Signer::open().ok();
                     }
                     if let Some(signer) = guard.as_mut() {
                         if signer.account.password.is_some() && signer.pending().is_none() && !signer.is_rate_limited() {
                             let reporter = commands::reporter(&app, "keeper");
-                            for (udid, res) in poki_setup_core::setup::renew_due(signer, &reporter).await {
-                                if let Err(poki_setup_core::Error::NeedsCode(ref p)) = res {
+                            for (udid, res) in nivo_setup_core::setup::renew_due(signer, &reporter).await {
+                                if let Err(nivo_setup_core::Error::NeedsCode(ref p)) = res {
                                     *state.pending.lock().await = Some((**p).clone());
                                 }
                                 let _ = app.emit("keeper-result", serde_json::json!({ "udid": udid, "ok": res.is_ok(), "error": res.err().map(|e| e.to_string()) }));
@@ -226,12 +226,12 @@ mod tests {
         log::set_boxed_logger(Box::new(VecLogger(captured.clone()))).unwrap();
         log::set_max_level(log::LevelFilter::Info);
 
-        let dir = std::env::temp_dir().join(format!("poki-tauri-log-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nivo-tauri-log-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         unsafe {
-            std::env::set_var("POKI_SETUP_HOME", &dir);
-            std::env::set_var("POKI_SETUP_FILE_SECRETS", "1");
+            std::env::set_var("NIVO_SETUP_HOME", &dir);
+            std::env::set_var("NIVO_SETUP_FILE_SECRETS", "1");
         }
 
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
@@ -261,9 +261,9 @@ mod tests {
             let mut hash = [0u8; 6];
             hash.copy_from_slice(&Sha256::digest(url.as_bytes())[..6]);
             let tag: String = hash.iter().map(|b| format!("{b:02x}")).collect();
-            let ani_dir = poki_setup_core::paths::anisette_dir().unwrap();
-            let client_info = poki_setup_core::apple::anisette::CLIENT_INFO_OVERRIDE.map(|(c, _)| c.to_string());
-            let state = poki_setup_core::apple::anisette::remote::State {
+            let ani_dir = nivo_setup_core::paths::anisette_dir().unwrap();
+            let client_info = nivo_setup_core::apple::anisette::CLIENT_INFO_OVERRIDE.map(|(c, _)| c.to_string());
+            let state = nivo_setup_core::apple::anisette::remote::State {
                 keychain_identifier: vec![1u8; 16],
                 adi_pb: Some(b"provisioned-adi".to_vec()),
                 client_info,
@@ -271,7 +271,7 @@ mod tests {
             std::fs::write(ani_dir.join(format!("state-{tag}.json")), serde_json::to_vec(&state).unwrap()).unwrap();
 
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
-            let pending: poki_setup_core::apple::gsa::Pending = serde_json::from_value(serde_json::json!({
+            let pending: nivo_setup_core::apple::gsa::Pending = serde_json::from_value(serde_json::json!({
                 "apple_id": "person@example.com",
                 "password": "synthetic-secret-password",
                 "keep_password": false,
@@ -291,9 +291,9 @@ mod tests {
                 "last_sent_at": now - 120
             }))
             .unwrap();
-            poki_setup_core::apple::store::save_pending(&pending).unwrap();
+            nivo_setup_core::apple::store::save_pending(&pending).unwrap();
 
-            let mut signer = poki_setup_core::setup::Signer::open().unwrap();
+            let mut signer = nivo_setup_core::setup::Signer::open().unwrap();
             let _ = signer.resend_code().await;
         });
 

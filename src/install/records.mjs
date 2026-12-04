@@ -1,5 +1,5 @@
-// Reads Poki's chats, voice conversations and log off an iPhone over USB, read-only, and writes them
-// as one text file in time order. devicectl copies them out of Poki's app container; nothing on the
+// Reads Nivo's chats, voice conversations and log off an iPhone over USB, read-only, and writes them
+// as one text file in time order. devicectl copies them out of Nivo's app container; nothing on the
 // phone changes. Keys, pairing records and relay addresses never reach the file (redactText).
 import { execFile } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -9,8 +9,8 @@ import { promisify } from 'node:util';
 import { redactText } from './redact.mjs';
 
 const exec = promisify(execFile);
-const SESSIONS = 'Library/Application Support/Poki/Sessions';
-const LOG = 'Library/Caches/poki-log.txt';
+const SESSIONS = 'Library/Application Support/Nivo/Sessions';
+const LOG = 'Library/Caches/nivo-log.txt';
 // Swift's JSONEncoder writes a Date as seconds since 2001-01-01 (SessionStore uses .deferredToDate).
 const REFERENCE_DATE = Date.UTC(2001, 0, 1);
 
@@ -19,7 +19,7 @@ export class RecordsError extends Error {
 }
 
 async function devicectl(args, timeout = 120000) {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-records-json-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-records-json-'));
   try {
     await exec('xcrun', ['devicectl', ...args, '--quiet', '--json-output', join(dir, 'out.json')], { timeout, maxBuffer: 16 << 20 });
     return JSON.parse(await readFile(join(dir, 'out.json'), 'utf8')).result ?? {};
@@ -43,15 +43,15 @@ async function choosePhone(udid) {
   return phones[0].hardwareProperties.udid;
 }
 
-// Poki's bundle id carries the signing team (nz.zheha.poki.<team>); the extensions and Poki Setup's
+// Nivo's bundle id carries the signing team (com.francisliu.nivo.<team>); the extensions and Nivo Setup's
 // runner have longer ids or other names.
-async function findPoki(udid, bundle) {
+async function findNivo(udid, bundle) {
   if (bundle) return { bundle, version: '?' };
   const apps = (await devicectl(['device', 'info', 'apps', '--device', udid])).apps ?? [];
-  const poki = apps.filter(a => /^nz\.zheha\.poki\.[A-Z0-9]+$/.test(a.bundleIdentifier ?? '') && a.name === 'Poki');
-  if (poki.length === 0) throw new RecordsError('poki_missing', 'Poki is not installed on this iPhone (or iOS does not list it). Install it first: node bin/install-iphone.mjs run');
-  const app = poki[0];
-  return { bundle: app.bundleIdentifier, version: `${app.version ?? '?'} (${app.bundleVersion ?? '?'})`, others: poki.length - 1 };
+  const nivo = apps.filter(a => /^com\.francisliu\.nivo\.[A-Z0-9]+$/.test(a.bundleIdentifier ?? '') && a.name === 'Nivo');
+  if (nivo.length === 0) throw new RecordsError('nivo_missing', 'Nivo is not installed on this iPhone (or iOS does not list it). Install it first: node bin/install-iphone.mjs run');
+  const app = nivo[0];
+  return { bundle: app.bundleIdentifier, version: `${app.version ?? '?'} (${app.bundleVersion ?? '?'})`, others: nivo.length - 1 };
 }
 
 async function copyFrom(udid, bundle, source, destination) {
@@ -59,7 +59,7 @@ async function copyFrom(udid, bundle, source, destination) {
     await devicectl(['device', 'copy', 'from', '--device', udid, '--domain-type', 'appDataContainer', '--domain-identifier', bundle, '--source', source, '--destination', destination]);
     return true;
   } catch (error) {
-    // A Poki that never saved a chat or a log has no such file yet (devicectl: "Failed to retrieve the
+    // A Nivo that never saved a chat or a log has no such file yet (devicectl: "Failed to retrieve the
     // file node for <path> (com.apple.dt.CoreDeviceError error 7000)").
     if (/Failed to retrieve the file node|error 7000/.test(error.message)) return false;
     throw error;
@@ -89,8 +89,8 @@ function entryLine(kind) {
   switch (name) {
     case 'time': return null;
     case 'you': return `You: ${first}`;
-    case 'poki': return `Poki: ${first}`;
-    case 'request': return `${value.from ?? 'An agent'} asked Poki: ${first}`;
+    case 'nivo': return `Nivo: ${first}`;
+    case 'request': return `${value.from ?? 'An agent'} asked Nivo: ${first}`;
     case 'step': return `  · ${first}${value.ok === false ? ' (failed)' : value.ok == null ? ' (running)' : ''}`;
     case 'plan': return `  Plan: ${(first ?? []).map(s => `${s.text} [${s.state}]`).join('; ')}`;
     case 'note': {
@@ -101,7 +101,7 @@ function entryLine(kind) {
   }
 }
 
-const KIND = { poki: 'Chat with Poki', voice: 'Voice conversation', agent: 'Agent session', handoff: 'Task from an agent' };
+const KIND = { nivo: 'Chat with Nivo', voice: 'Voice conversation', agent: 'Agent session', handoff: 'Task from an agent' };
 
 export function formatSession(session) {
   const started = toDate(session.started);
@@ -129,16 +129,16 @@ export function formatSession(session) {
   return lines.join('\n');
 }
 
-// Everything copied, as one text: sessions oldest first, then Poki's own log (which keeps times of
+// Everything copied, as one text: sessions oldest first, then Nivo's own log (which keeps times of
 // day only, oldest first, and was written last on `logWritten`).
-export function formatRecords({ sessions, log, logWritten, poki, known = [], now = new Date() }) {
+export function formatRecords({ sessions, log, logWritten, nivo, known = [], now = new Date() }) {
   const sorted = [...sessions].sort((a, b) => (toDate(a.started) ?? 0) - (toDate(b.started) ?? 0));
   const parts = [
-    `Poki records, read from the iPhone over USB on ${day(now)} ${clock(now)} (Mac time zone).`,
-    `Poki ${poki.version}. ${sorted.length} conversation${sorted.length === 1 ? '' : 's'}, ${log ? log.split('\n').filter(Boolean).length : 0} log lines. Keys, pairing records, relay addresses and the phone's identifiers are removed.`,
+    `Nivo records, read from the iPhone over USB on ${day(now)} ${clock(now)} (Mac time zone).`,
+    `Nivo ${nivo.version}. ${sorted.length} conversation${sorted.length === 1 ? '' : 's'}, ${log ? log.split('\n').filter(Boolean).length : 0} log lines. Keys, pairing records, relay addresses and the phone's identifiers are removed.`,
     '',
     ...sorted.map(s => `${formatSession(s)}\n`),
-    `== Poki log${logWritten ? ` (times of day; last written ${day(logWritten)} ${clock(logWritten)})` : ''}`,
+    `== Nivo log${logWritten ? ` (times of day; last written ${day(logWritten)} ${clock(logWritten)})` : ''}`,
     log ? log.trimEnd() : '(no log on the phone)',
     '',
   ];
@@ -147,27 +147,27 @@ export function formatRecords({ sessions, log, logWritten, poki, known = [], now
 
 export async function readRecords({ udid, bundle, out, state }) {
   const phone = await choosePhone(udid);
-  const poki = await findPoki(phone, bundle);
-  const work = await mkdtemp(join(tmpdir(), 'poki-records-'));
+  const nivo = await findNivo(phone, bundle);
+  const work = await mkdtemp(join(tmpdir(), 'nivo-records-'));
   try {
     // devicectl makes the folder itself, as the phone's Sessions folder.
     const sessionsDir = join(work, 'Sessions');
-    await copyFrom(phone, poki.bundle, SESSIONS, sessionsDir);
-    const logFile = join(work, 'poki-log.txt');
-    const hasLog = await copyFrom(phone, poki.bundle, LOG, logFile);
+    await copyFrom(phone, nivo.bundle, SESSIONS, sessionsDir);
+    const logFile = join(work, 'nivo-log.txt');
+    const hasLog = await copyFrom(phone, nivo.bundle, LOG, logFile);
     const sessions = [];
     for (const file of await jsonFiles(sessionsDir)) {
       try { sessions.push(JSON.parse(await readFile(file, 'utf8'))); } catch { /* a file being written as it was copied */ }
     }
     const log = hasLog ? await readFile(logFile, 'utf8').catch(() => '') : '';
     const logWritten = hasLog ? (await stat(logFile).catch(() => null))?.mtime : undefined;
-    const text = formatRecords({ sessions, log, logWritten, poki, known: [phone, poki.bundle] });
+    const text = formatRecords({ sessions, log, logWritten, nivo, known: [phone, nivo.bundle] });
     const now = new Date();
-    const file = out ?? join(state, 'records', `poki-records-${day(now)}-${clock(now).replaceAll(':', '')}.txt`);
+    const file = out ?? join(state, 'records', `nivo-records-${day(now)}-${clock(now).replaceAll(':', '')}.txt`);
     await mkdir(join(file, '..'), { recursive: true, mode: 0o700 });
     await writeFile(file, text, { mode: 0o600 });
     await chmod(file, 0o600);
-    return { file, sessions: sessions.length, logLines: log.split('\n').filter(Boolean).length, poki };
+    return { file, sessions: sessions.length, logLines: log.split('\n').filter(Boolean).length, nivo };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

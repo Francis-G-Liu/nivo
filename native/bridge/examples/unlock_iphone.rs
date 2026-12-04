@@ -362,7 +362,7 @@ fn refused(why: &str) -> Box<dyn std::error::Error + Send + Sync> {
 async fn unlock_checked(udid: &str, pin: &str) -> Result<()> {
     let mut mux = UsbmuxdConnection::default().await?;
     let device = mux.get_device(udid).await?;
-    let provider = device.to_provider(UsbmuxdAddr::from_env_var()?, "poki-unlock-skill");
+    let provider = device.to_provider(UsbmuxdAddr::from_env_var()?, "nivo-unlock-skill");
     let proxy = CoreDeviceProxy::connect(&provider).await?;
     let port = proxy.tunnel_info().server_rsd_port;
     let mut adapter = proxy.create_software_tunnel()?.to_async_handle();
@@ -618,7 +618,7 @@ mod unlock_tests {
 async fn unlock(udid: &str, pin: &str, keypad: &Keypad) -> Result<()> {
     let mut mux = UsbmuxdConnection::default().await?;
     let device = mux.get_device(udid).await?;
-    let provider = device.to_provider(UsbmuxdAddr::from_env_var()?, "poki-unlock-skill");
+    let provider = device.to_provider(UsbmuxdAddr::from_env_var()?, "nivo-unlock-skill");
     let proxy = CoreDeviceProxy::connect(&provider).await?;
     let port = proxy.tunnel_info().server_rsd_port;
     let mut adapter = proxy.create_software_tunnel()?.to_async_handle();

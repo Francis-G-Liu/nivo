@@ -1,7 +1,7 @@
-Poki's patch to jkcoxson/idevice at commit 89702099f4d7552f704f93b4526756abda319ceb,
+Nivo's patch to jkcoxson/idevice at commit 89702099f4d7552f704f93b4526756abda319ceb,
 https://github.com/jkcoxson/idevice, MIT license (LICENSE.txt in that repository).
 It adds run_over_rsd to idevice/src/services/dvt/xctest/mod.rs, adapted from XCUITestService::run in
-the same file, so PokiLauncher can run the runner's test over an RSD tunnel it already holds.
+the same file, so NivoLauncher can run the runner's test over an RSD tunnel it already holds.
 native/launcher/fetch-idevice.sh applies it to .deps/idevice-launcher.
 
 --- a/idevice/src/services/dvt/xctest/mod.rs
@@ -14,7 +14,7 @@ native/launcher/fetch-idevice.sh applies it to .deps/idevice-launcher.
 +/// holds, for devices reached through the remote pairing service, where there is no lockdown
 +/// provider. The steps are those of [`XCUITestService::run`] from step 3 on; the caller supplies
 +/// the iOS major version and a `TestConfig` built from an installation proxy it opened itself.
-+/// (poki-remote patch.)
++/// (nivo-remote patch.)
 +pub async fn run_over_rsd<L: XCUITestListener>(
 +    handle: &mut crate::tcp::handle::AdapterHandle,
 +    handshake: &RsdHandshake,

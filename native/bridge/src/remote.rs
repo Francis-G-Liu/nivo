@@ -105,7 +105,7 @@ impl Session {
                 .map_err(|attempts| format!("Remote pairing is unreachable ({attempts}). Keep the iPhone unlocked and check its configured address or Bonjour name; for Tailscale, keep both devices connected."))?;
             socket.set_nodelay(true)?;
             let peer = socket.peer_addr()?;
-            let mut control = RemotePairingClient::new(RpPairingSocket::new(socket), "poki-mcp");
+            let mut control = RemotePairingClient::new(RpPairingSocket::new(socket), "nivo-mcp");
             let mut record = RpPairingFile::read_from_file(&config.pairing_file).await?;
             control.attempt_pair_verify().await?;
             // Never fall back to pairing or request consent during an ordinary operation.
@@ -782,7 +782,7 @@ mod tests {
         let (_phone, _) = control_listener.accept().await.unwrap();
         let data_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let control = Control {
-            client: RemotePairingClient::new(RpPairingSocket::new(client), "poki-mcp"),
+            client: RemotePairingClient::new(RpPairingSocket::new(client), "nivo-mcp"),
             peer: control_listener.local_addr().unwrap(),
         };
         let mut socket = control
@@ -833,12 +833,12 @@ mod tests {
         let mut session = Session {
             transport: Transport::Remote(Config {
                 id: "fixture".into(),
-                host: "poki-test-missing.local".into(),
+                host: "nivo-test-missing.local".into(),
                 port: 1,
                 pairing_file: "/not-real".into(),
             }),
             control: Some(Control {
-                client: RemotePairingClient::new(RpPairingSocket::new(client), "poki-mcp"),
+                client: RemotePairingClient::new(RpPairingSocket::new(client), "nivo-mcp"),
                 peer: listener.local_addr().unwrap(),
             }),
             connection: Some(live),
@@ -869,11 +869,11 @@ mod tests {
         let old = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let client = TcpStream::connect(old.local_addr().unwrap()).await.unwrap();
         let (mut old_phone, _) = old.accept().await.unwrap();
-        let stale = RemotePairingClient::new(RpPairingSocket::new(client), "poki-mcp");
+        let stale = RemotePairingClient::new(RpPairingSocket::new(client), "nivo-mcp");
         let mut session = Session {
             transport: Transport::Remote(Config {
                 id: "synthetic-phone".into(),
-                host: "poki-test-missing.local".into(),
+                host: "nivo-test-missing.local".into(),
                 port: 1,
                 pairing_file: "/not-a-real-pairing-file".into(),
             }),
@@ -901,7 +901,7 @@ mod tests {
         for host in [
             "127.0.0.1",
             "fd00::1",
-            "fe80::1%poki-no-such-interface",
+            "fe80::1%nivo-no-such-interface",
             "phone.tailnet.ts.net",
             "localhost",
         ] {
@@ -917,7 +917,7 @@ mod tests {
                     pairing_file: "/not-a-real-pairing-file".into(),
                 }),
                 control: Some(Control {
-                    client: RemotePairingClient::new(RpPairingSocket::new(client), "poki-mcp"),
+                    client: RemotePairingClient::new(RpPairingSocket::new(client), "nivo-mcp"),
                     peer: old.local_addr().unwrap(),
                 }),
                 connection: Some(unplugged().await),
@@ -1353,7 +1353,7 @@ mod tests {
         session.connection.as_mut().unwrap().media = Some(media);
 
         let dir = std::env::temp_dir().join(format!(
-            "poki-idle-media-{}-{}",
+            "nivo-idle-media-{}-{}",
             std::process::id(),
             reset_now.elapsed().as_nanos()
         ));
@@ -1565,7 +1565,7 @@ mod tests {
             connection: Some(connection),
         };
         let dir = std::env::temp_dir().join(format!(
-            "poki-interrupted-input-{}-{}",
+            "nivo-interrupted-input-{}-{}",
             std::process::id(),
             now.elapsed().as_nanos()
         ));

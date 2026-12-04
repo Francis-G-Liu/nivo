@@ -91,7 +91,7 @@
     },
     {
       "name": "save_screenshot",
-      "description": "Save a full-resolution screenshot to an absolute PNG or JPEG path or directory. The file extension controls encoding. Existing files require overwrite=true; the default directory is Pictures/Poki MCP. The compatibility lossless argument does not override the extension. Optional device selects an id or name; otherwise the session selection or sole available device is used.",
+      "description": "Save a full-resolution screenshot to an absolute PNG or JPEG path or directory. The file extension controls encoding. Existing files require overwrite=true; the default directory is Pictures/Nivo MCP. The compatibility lossless argument does not override the extension. Optional device selects an id or name; otherwise the session selection or sole available device is used.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1001,7 +1001,7 @@
     },
     {
       "name": "install_app",
-      "description": "Install an application from a local path. Requires operator approval by default and valid Apple signing where applicable. When the app is one of Poki's own builds (bundle id starting nz.zheha.poki) on a physical iPhone, a running Poki is ended first, and an install that makes no progress for 90 seconds is retried once before it fails. Optional device selects an id or name; otherwise the session selection or sole available device is used.",
+      "description": "Install an application from a local path. Requires operator approval by default and valid Apple signing where applicable. When the app is one of Nivo's own builds (bundle id starting com.francisliu.nivo) on a physical iPhone, a running Nivo is ended first, and an install that makes no progress for 90 seconds is retried once before it fails. Optional device selects an id or name; otherwise the session selection or sole available device is used.",
       "inputSchema": {
         "type": "object",
         "properties": {

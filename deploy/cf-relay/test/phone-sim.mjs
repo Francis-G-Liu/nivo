@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: AGPL-3.0-only
-// Stands in for the Poki app on the relay (relay frames v1): keeps the WebSocket, answers MCP
+// Stands in for the Nivo app on the relay (relay frames v1): keeps the WebSocket, answers MCP
 // with a tiny server (initialize, tools/list, tools/call "echo"), and prints the connector URL.
 //
-//   node test/phone-sim.mjs https://poki-relay.you.workers.dev   # run as a phone until Ctrl-C
-//   node test/phone-sim.mjs https://poki-relay.you.workers.dev --check  # also act as the MCP client:
+//   node test/phone-sim.mjs https://nivo-relay.you.workers.dev   # run as a phone until Ctrl-C
+//   node test/phone-sim.mjs https://nivo-relay.you.workers.dev --check  # also act as the MCP client:
 //                                                                     # OAuth + initialize + tools/call; exit 0 or 1
 // The identity key and secret are kept in ./phone-sim.json (created on first run), so the
 // connector URL stays the same between runs. Node 22+ (global WebSocket).
@@ -17,7 +17,7 @@ const origin = (process.argv[2] ?? '').replace(/\/$/, '');
 const check = process.argv.includes('--check');
 const stateFile = process.env.PHONE_SIM_STATE ?? 'phone-sim.json';
 if (!/^https?:\/\//.test(origin)) {
-  console.error('usage: node test/phone-sim.mjs <relay origin, e.g. https://poki-relay.you.workers.dev> [--check]');
+  console.error('usage: node test/phone-sim.mjs <relay origin, e.g. https://nivo-relay.you.workers.dev> [--check]');
   process.exit(2);
 }
 
@@ -46,7 +46,7 @@ const label = base32(raw);
 const access = [createHash('sha256').update(state.secret).digest('hex')];
 const connectorUrl = `${origin}/v1/${label}/${state.secret}/mcp`;
 
-// A minimal MCP server, as PokiCore answers: application/json, one session id.
+// A minimal MCP server, as NivoCore answers: application/json, one session id.
 const session = randomBytes(8).toString('hex');
 function mcp(request) {
   if (request.method !== 'POST') return { status: request.method === 'DELETE' ? 200 : 405, headers: {}, body: '' };
@@ -81,7 +81,7 @@ function connect() {
       if (event.data === 'pong') { lastPong = Date.now(); return; }
       const frame = JSON.parse(event.data);
       if (frame.t === 'challenge') {
-        const signature = sign(null, Buffer.concat([Buffer.from(`poki-relay-v1:${label}:`), Buffer.from(frame.nonce, 'base64')]), privateKey);
+        const signature = sign(null, Buffer.concat([Buffer.from(`nivo-relay-v1:${label}:`), Buffer.from(frame.nonce, 'base64')]), privateKey);
         ws.send(JSON.stringify({ t: 'hello', v: 1, key: raw.toString('base64'), sig: signature.toString('base64'), access, app: 'phone-sim' }));
       } else if (frame.t === 'ready') {
         clearTimeout(handshake);
@@ -127,7 +127,7 @@ async function asClient() {
   const client = await (await fetch(here(as.registration_endpoint), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: clientName, redirect_uris: [redirect] }) })).json();
   expect(Boolean(client.client_id), 'dynamic client registration');
   const verifier = b64u(randomBytes(32));
-  const params = new URLSearchParams({ response_type: 'code', client_id: client.client_id, redirect_uri: redirect, code_challenge: b64u(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state: 's', resource: prm.resource, scope: 'poki' });
+  const params = new URLSearchParams({ response_type: 'code', client_id: client.client_id, redirect_uri: redirect, code_challenge: b64u(createHash('sha256').update(verifier).digest()), code_challenge_method: 'S256', state: 's', resource: prm.resource, scope: 'nivo' });
   const authorize = async allow => {
     pendingConsent = { client: clientName, allow };
     try {

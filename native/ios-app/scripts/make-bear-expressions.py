@@ -1,6 +1,6 @@
-"""Builds the bear's facial expression overlays (Bear/Model/PokiBear-expressions.usdz).
+"""Builds the bear's facial expression overlays (Bear/Model/NivoBear-expressions.usdz).
 
-Run: blender -b --python make-bear-expressions.py -- <PokiBear_r15.glb> <old PokiBear-expressions.usdz> <out.usdz>
+Run: blender -b --python make-bear-expressions.py -- <NivoBear_r15.glb> <old NivoBear-expressions.usdz> <out.usdz>
 
 The glb is the bear's source model. The old usdz supplies the thinking meshes (kept as they are); this
 script adds the meshes for done, error (sad), needs you (ask), asleep and surprised, drawn on the head's
@@ -60,7 +60,7 @@ def load_bear(glb):
     bpy.ops.import_scene.gltf(filepath=glb)
     scene = bpy.context.scene
     rig = next(o for o in scene.objects if o.type == "ARMATURE")
-    act = next(a for a in bpy.data.actions if a.name.startswith("PokiR13Timeline"))
+    act = next(a for a in bpy.data.actions if a.name.startswith("NivoR13Timeline"))
     rig.animation_data.action = act
     if act.slots:
         rig.animation_data.action_slot = act.slots[0]
@@ -82,7 +82,7 @@ def build_faces(rig, expr_coll, skin_mat):
         hit, norm, fidx, _ = bvh_head.ray_cast(Vector((x, -2.0, z)), Vector((0.0, 1.0, 0.0)))
         if hit is None:
             return Vector((x, -0.45, z)), Vector((0.0, -1.0, 0.0)), Vector((0.5, 0.5))
-        # Barycentric UV lookup on Head mesh so PokiSkin eyelid has ZERO color seam!
+        # Barycentric UV lookup on Head mesh so NivoSkin eyelid has ZERO color seam!
         poly = me_head.polygons[fidx]
         p_verts = [mw_head @ me_head.vertices[vi].co for vi in poly.vertices]
         weights = barycentric_weights_poly(p_verts, hit)
@@ -304,7 +304,7 @@ def build_faces(rig, expr_coll, skin_mat):
 def main():
     glb, old_usdz, out = sys.argv[sys.argv.index("--") + 1:][:3]
     scene, rig = load_bear(glb)
-    skin = bpy.data.materials["PokiSkin"]
+    skin = bpy.data.materials["NivoSkin"]
     bpy.ops.wm.usd_import(filepath=old_usdz)  # the thinking meshes and their materials
     # Keep only the thinking meshes from it, so that a file made by this script can be its own input.
     for ob in [o for o in bpy.data.objects if o.name.startswith("Expr_") and not o.name.startswith("Expr_Think")]:

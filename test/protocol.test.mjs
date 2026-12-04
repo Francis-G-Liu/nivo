@@ -25,7 +25,7 @@ test('fill asks for a daemon restart after native or JavaScript updates and reco
     const before = await f.call('fill', { field: 'Name', text: 'before update' });
     assert.ok(!before.isError, JSON.stringify(before));
     if (updated === 'native') {
-      const file = join(f.dir, 'build/poki-native');
+      const file = join(f.dir, 'build/nivo-native');
       const program = await readFile(file, 'utf8');
       await writeFile(file, program.replace("if(state.block===req.op)", "if(req.op==='type_text'&&'x' in req){console.error('unknown field `x`, expected one of `text`, `clear`, `submit`, `target`');process.exit(1);}\n if(state.block===req.op)"));
     } else await writeFile(join(f.dir, 'src/interaction.mjs'), currentInteraction);
@@ -59,30 +59,30 @@ test('stdio reaches the authenticated local MCP service and rejects an absent de
     assert.equal((await fetch(endpoint.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 401);
     assert.equal((await fetch(endpoint.url, { method: 'POST', headers: { Authorization: `Bearer ${endpoint.token}`, Origin: 'https://example.com', 'Content-Type': 'application/json' }, body: '{}' })).status, 403);
     assert.equal((await fetch(endpoint.url, { method: 'POST', headers: { Authorization: `Bearer ${endpoint.token}`, 'Content-Type': 'application/json' }, body: '{}' })).status, 400);
-    assert.equal(client.getServerVersion().name, 'poki-mcp');
+    assert.equal(client.getServerVersion().name, 'nivo-mcp');
     assert.equal(client.getServerVersion().version, '0.1.1');
     assert.match(client.getInstructions(), /batch_commands/);
     const httpClient = new Client({ name: 'discovery-contract', version: '1' });
     try {
-      await httpClient.connect(new StreamableHTTPClientTransport(new URL(endpoint.url), { requestInit: { headers: { Authorization: `Bearer ${endpoint.token}`, 'x-poki-mcp-session': 'discovery-contract' } } }));
+      await httpClient.connect(new StreamableHTTPClientTransport(new URL(endpoint.url), { requestInit: { headers: { Authorization: `Bearer ${endpoint.token}`, 'x-nivo-mcp-session': 'discovery-contract' } } }));
       for (const transportClient of [client, httpClient]) {
         const { tools } = await transportClient.listTools();
         t.diagnostic(`default tools/list: ${tools.length} tools, ${JSON.stringify({ tools }).length} characters`);
         assert.deepEqual(tools.map(tool => tool.name).sort(), [
-          'poki_mcp_status', 'list_devices', 'select_device', 'list_elements', 'take_screenshot',
+          'nivo_mcp_status', 'list_devices', 'select_device', 'list_elements', 'take_screenshot',
           'get_foreground_app', 'launch_app', 'open_url', 'tap', 'tap_text', 'fill', 'type_text',
           'scroll', 'swipe', 'press_key', 'go_back', 'wait_for', 'handle_alert', 'batch_commands',
           'long_press', 'double_tap', 'drag', 'hide_keyboard', 'press_button',
           'scroll_to', 'terminate_app', 'pinch', 'list_apps', 'get_clipboard',
         ].sort());
-        const status = await transportClient.callTool({ name: 'poki_mcp_status', arguments: {} });
+        const status = await transportClient.callTool({ name: 'nivo_mcp_status', arguments: {} });
         assert.ok(!status.isError);
         const statusValue = JSON.parse(status.content[0].text);
         assert.equal(typeof statusValue.devices, 'number');
         assert.equal(statusValue.total_tools, 63);
-        assert.equal(statusValue.implementation, 'Poki MCP 0.1.1');
+        assert.equal(statusValue.implementation, 'Nivo MCP 0.1.1');
         assert.equal(statusValue.commit, 'unknown', 'A packaged copy outside Git must report unknown');
-        assert.equal(statusValue.native_build, (await stat(join(f.dir, 'build/poki-native'))).mtime.toISOString());
+        assert.equal(statusValue.native_build, (await stat(join(f.dir, 'build/nivo-native'))).mtime.toISOString());
         assert.equal(value(await transportClient.callTool({ name: 'wait', arguments: { seconds: 0 } })).waited, 0);
       }
     } finally { await httpClient.close(); }
@@ -141,7 +141,7 @@ test('an all-profile HTTP service still lets each stdio client choose its own li
   const httpClient = new Client({ name: 'all-profile-contract', version: '1' });
   t.after(() => httpClient.close());
   await httpClient.connect(new StreamableHTTPClientTransport(new URL(endpoint.url), {
-    requestInit: { headers: { Authorization: `Bearer ${endpoint.token}`, 'x-poki-mcp-session': 'all-profile-contract' } },
+    requestInit: { headers: { Authorization: `Bearer ${endpoint.token}`, 'x-nivo-mcp-session': 'all-profile-contract' } },
   }));
   const full = await httpClient.listTools();
   assert.equal(full.tools.length, 63);
@@ -152,12 +152,12 @@ test('an all-profile HTTP service still lets each stdio client choose its own li
   assert.equal(value(await defaultClient.callTool({ name: 'wait', arguments: { seconds: 0 } })).waited, 0);
 });
 
-test('Poki Agent opens its own MCP with the complete catalog even when the parent uses the default profile', { timeout: 20000 }, async t => {
+test('Nivo Agent opens its own MCP with the complete catalog even when the parent uses the default profile', { timeout: 20000 }, async t => {
   const f = await fixture(t);
-  const entry = new URL('../agent/poki-client.mjs', import.meta.url).href;
+  const entry = new URL('../agent/nivo-client.mjs', import.meta.url).href;
   const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '-e', `
-    import { PokiClient } from ${JSON.stringify(entry)};
-    const client = new PokiClient();
+    import { NivoClient } from ${JSON.stringify(entry)};
+    const client = new NivoClient();
     try {
       const tools = await client.open('agent-profile-contract');
       const result = await client.call('wait', { seconds: 0 });
@@ -170,7 +170,7 @@ test('Poki Agent opens its own MCP with the complete catalog even when the paren
     assert.ok(tools.some(tool => tool.name === name), name);
   }
   assert.equal(value(result).waited, 0);
-  t.diagnostic(`PokiClient.open -> src/stdio.mjs -> local HTTP daemon: ${tools.length} tools; hidden wait executed`);
+  t.diagnostic(`NivoClient.open -> src/stdio.mjs -> local HTTP daemon: ${tools.length} tools; hidden wait executed`);
 });
 
 test('screenshot coordinates preserve HID corners and reject out-of-frame input', () => {
@@ -269,14 +269,14 @@ test('bin/call.mjs says a select_device choice lasts for that run only', { timeo
   assert.equal(chosen.status, 0);
   assert.deepEqual(JSON.parse(chosen.stdout), { selected: 'fixture-sim', name: 'Fixture Simulator' });
   assert.match(chosen.stderr, /only for this run/);
-  assert.equal(JSON.parse(call('poki_mcp_status').stdout).selected, null);
+  assert.equal(JSON.parse(call('nivo_mcp_status').stdout).selected, null);
   const absent = call('select_device', '{"device":"absent-device"}');
   assert.equal(absent.status, 1);
   assert.doesNotMatch(absent.stderr, /only for this run/);
 });
 
 test('bin/setup says what to install for a missing prerequisite', { timeout: 20000 }, async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-setup-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-setup-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const present = ['git', 'node', 'npm', 'cargo', 'rustc', 'python3', 'xcrun', 'xcodebuild', 'ffmpeg', 'ffprobe'];
   for (const [missing, install] of [['xcodebuild', /full Xcode/], ['node', /Node\.js 24/], ['cargo', /rustup\.rs/], ['ffmpeg', /brew install ffmpeg/]]) {

@@ -1,7 +1,7 @@
 #import <Foundation/Foundation.h>
 NS_ASSUME_NONNULL_BEGIN
 /// Private XCTest calls, made from Objective-C so ARC and error out-parameters follow the
-/// real method conventions (same approach as Poki's InProcess.m).
+/// real method conventions (same approach as Nivo's InProcess.m).
 @interface PBHelper : NSObject
 + (nullable NSNumber *)requestBackgroundAssertionForPID:(int)pid;
 + (nullable id)snapshotForPID:(int)pid timeout:(NSTimeInterval)seconds status:(NSString * _Nullable * _Nullable)status;

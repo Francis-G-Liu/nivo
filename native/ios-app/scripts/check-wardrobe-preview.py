@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check still outfit previews on a booted iPhone 17 Pro simulator with Debug Poki installed.
+"""Check still outfit previews on a booted iPhone 17 Pro simulator with Debug Nivo installed.
 
-Requires AXe, Pillow, and the Poki simulator helper (built from native/simulator.m).
+Requires AXe, Pillow, and the Nivo simulator helper (built from native/simulator.m).
 Use a dedicated simulator: the flow clears its outfit selection.
 """
 
@@ -14,7 +14,7 @@ from time import monotonic, sleep
 from PIL import Image
 
 
-BUNDLE = "nz.zheha.poki"
+BUNDLE = "com.francisliu.nivo"
 WIDTH, HEIGHT = 402, 874
 
 
@@ -74,11 +74,11 @@ def exercise(device, helper, output, strain):
         with Image.open(path) as image:
             return image.convert("RGB").resize((WIDTH, HEIGHT), Image.Resampling.BOX)
 
-    simctl(device, "launch", BUNDLE, "-pokiChat", "working", "-uiLanguage", "en",
-           "-AppleLanguages", "(en)", "-pokiStrain", strain)
+    simctl(device, "launch", BUNDLE, "-nivoChat", "working", "-uiLanguage", "en",
+           "-AppleLanguages", "(en)", "-nivoStrain", strain)
     tap_button("chat.header.avatar")
     control("wardrobe.pieces")
-    navigation = control("Customize Poki")
+    navigation = control("Customize Nivo")
     portrait_top = round(navigation["y"] + navigation["height"] + 8)
 
     def gold(image):
@@ -129,13 +129,13 @@ def exercise(device, helper, output, strain):
           lambda image: gold(image) <= gold(bare) + 10 and cardigan(image) <= cardigan(crown) + 10)
     tap_button("wardrobe.close")
     control("chat.header.avatar")
-    print(f"PASS ({strain}). The avatar opens Customize Poki. A preset applies both pieces, and mixed pieces still render.")
+    print(f"PASS ({strain}). The avatar opens Customize Nivo. A preset applies both pieces, and mixed pieces still render.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("device", help="dedicated, booted simulator UDID")
-    parser.add_argument("helper", type=Path, help="path to the Poki simulator executable")
+    parser.add_argument("helper", type=Path, help="path to the Nivo simulator executable")
     parser.add_argument("output", type=Path, help="directory for screenshots")
     parser.add_argument("--strain", choices=("lowPower", "hot"), default="lowPower")
     args = parser.parse_args()

@@ -22,7 +22,7 @@ class MeasureStepLatencyIsolationTests(unittest.TestCase):
                 sys.executable,
                 str(SCRIPT_PATH),
                 "--udid", "EXISTING-SIM-UDID",
-                "--target", "fix=abc=/tmp/Poki.app",
+                "--target", "fix=abc=/tmp/Nivo.app",
                 "--out", "/tmp/out",
             ],
             text=True,
@@ -35,17 +35,17 @@ class MeasureStepLatencyIsolationTests(unittest.TestCase):
     def test_run_one_refuses_unowned_simulator_without_modifying_container(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            app = root / "Poki.app"
+            app = root / "Nivo.app"
             app.mkdir()
-            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "nz.zheha.poki"}))
+            (app / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.francisliu.nivo"}))
 
             container = root / "container"
-            mem_file = container / "Library/Application Support/Poki/agent-memory.json"
+            mem_file = container / "Library/Application Support/Nivo/agent-memory.json"
             mem_file.parent.mkdir(parents=True)
-            original_mem = json.dumps({"schema": "poki.agent-memory/2", "notes": [{"id": "keep-me"}]})
+            original_mem = json.dumps({"schema": "nivo.agent-memory/2", "notes": [{"id": "keep-me"}]})
             mem_file.write_text(original_mem)
 
-            session_file = container / "Library/Application Support/Poki/Sessions/s1.json"
+            session_file = container / "Library/Application Support/Nivo/Sessions/s1.json"
             session_file.parent.mkdir(parents=True)
             session_file.write_text('{"id":"s1"}')
 

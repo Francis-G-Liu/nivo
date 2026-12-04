@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A self-hosted realtime voice server for the Poki app.
+// A self-hosted realtime voice server for the Nivo app.
 //
 //   node bin/local-voice.mjs --mock [--port 47840] [--host 0.0.0.0]
 //   LOCAL_VOICE_LLM_URL=http://127.0.0.1:11434/v1 LOCAL_VOICE_MODEL=qwen3 \
@@ -75,7 +75,7 @@ if (!mock && !qwen && !llm.url) {
 if (!mock && !qwen && !stt.url) console.error('No LOCAL_VOICE_STT_URL: hearing the user will fail. Set it before a real conversation.');
 if (!mock && !qwen && !tts.url) console.error('No LOCAL_VOICE_TTS_URL: answers will be silent. Set it before a real conversation.');
 
-// The phone says Poki's interface language (?language=zh-Hans): the one the session speaks from its first sentence.
+// The phone says Nivo's interface language (?language=zh-Hans): the one the session speaks from its first sentence.
 const languageName = code => { try { return /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code ?? '') ? new Intl.DisplayNames(['en'], { type: 'language' }).of(code) : 'English'; } catch { return 'English'; } };
 
 // One backend per conversation: the mock keeps its turn count, and a real backend keeps nothing.

@@ -8,9 +8,9 @@ const cloudflareErrors: Record<string, string> = {
   cloudflare_no_accounts: "This token doesn't have access to any Cloudflare account. Check its account scope in Cloudflare.",
   cloudflare_subdomain_taken: "Cloudflare couldn't register a workers.dev address. Choose an available address in the Cloudflare dashboard, then retry.",
   cloudflare_free_limit: "This account has reached a Workers limit or its plan doesn't support this deployment. Check your usage and plan in Cloudflare, then retry.",
-  cloudflare_network: "Poki Setup couldn't reach Cloudflare. Check your connection and try again.",
+  cloudflare_network: "Nivo Setup couldn't reach Cloudflare. Check your connection and try again.",
   cloudflare_not_ready: "The Worker was uploaded but the relay didn't answer yet. Wait a minute, then retry Deploy.",
-  cloudflare_unsupported_migration: "This version of Poki Setup can't update the existing Worker's migration. Use a compatible relay release and run deploy/cf-relay/deploy.sh to deploy manually.",
+  cloudflare_unsupported_migration: "This version of Nivo Setup can't update the existing Worker's migration. Use a compatible relay release and run deploy/cf-relay/deploy.sh to deploy manually.",
   cloudflare_invalid_token: "Cloudflare rejected the API token. Create a new token or check that you copied it correctly.",
   cloudflare_api: "Cloudflare couldn't complete the request. Try again or check the Cloudflare dashboard.",
 };
@@ -65,7 +65,7 @@ export default function Relay() {
     setAccountId("");
     setStage("start");
     setError(null);
-    setNotice("Cloudflare setup canceled in Poki Setup.");
+    setNotice("Cloudflare setup canceled in Nivo Setup.");
     reset();
   };
   const connect = async () => {
@@ -173,7 +173,7 @@ export default function Relay() {
       const tokenSaved = await api.relayTokenSaved().catch(() => null);
       setSaved(tokenSaved === true);
       if (tokenSaved === false) setNotice("No Cloudflare token is saved. Connect again to update the relay later.");
-      if (tokenSaved === null) setNotice("Poki Setup couldn't check whether a Cloudflare token is saved.");
+      if (tokenSaved === null) setNotice("Nivo Setup couldn't check whether a Cloudflare token is saved.");
     } catch (e) {
       fail("");
       setError(cloudflareErrorKind(e));
@@ -185,7 +185,7 @@ export default function Relay() {
   return (
     <>
       <h1 className="page-title">{t("Relay")}</h1>
-      <p className="page-sub">{t("Poki has no shared relay. This deploys a Worker to your own Cloudflare account, so screenshots and taps pass only through a Worker you control.")}</p>
+      <p className="page-sub">{t("Nivo has no shared relay. This deploys a Worker to your own Cloudflare account, so screenshots and taps pass only through a Worker you control.")}</p>
       {relay && (
         <Card>
           <div className="row between">
@@ -195,13 +195,13 @@ export default function Relay() {
             <Capsule kind="ghost" sm onClick={() => api.relayCheck(relay.address).then(setUp)}>{t("Check")}</Capsule>
             <Capsule kind="ghost" sm onClick={() => api.qrSvg(relay.phone_link).then(setQr)}>{t("Show QR for the phone")}</Capsule>
           </div>
-          {qr && <div className="row" style={{ marginTop: 14, alignItems: "flex-start" }}><Qr svg={qr} /><div className="grow"><p style={{ marginTop: 0 }}>{t("In Poki on the iPhone, open Connect and scan this, or type the address under Relay address.")}</p><code className="small" style={{ userSelect: "text" }}>{relay.phone_link}</code></div></div>}
+          {qr && <div className="row" style={{ marginTop: 14, alignItems: "flex-start" }}><Qr svg={qr} /><div className="grow"><p style={{ marginTop: 0 }}>{t("In Nivo on the iPhone, open Connect and scan this, or type the address under Relay address.")}</p><code className="small" style={{ userSelect: "text" }}>{relay.phone_link}</code></div></div>}
         </Card>
       )}
       {worker && (
         <Card>
           <h2>{t("Relay code")}</h2>
-          <p className="muted small">{worker.source === "built in" ? t("Built into Poki Setup") : `${t("From release")} ${worker.source}`}. {t("Poki Setup deploys the relay from the same release as the Poki on your iPhone.")}</p>
+          <p className="muted small">{worker.source === "built in" ? t("Built into Nivo Setup") : `${t("From release")} ${worker.source}`}. {t("Nivo Setup deploys the relay from the same release as the Nivo on your iPhone.")}</p>
           {worker.update_available && <p><Pill tone="warn">{t("Relay update available")}</Pill></p>}
           <div className="row">
             <Capsule kind="ghost" sm onClick={() => open(worker.download_url)}>{t("Download worker.js")}</Capsule>
@@ -229,7 +229,7 @@ export default function Relay() {
                   </select>
                 </div>
               )}
-              <p className="muted small">{t("If this account doesn't have a workers.dev address yet, Poki Setup can register one when you deploy.")}</p>
+              <p className="muted small">{t("If this account doesn't have a workers.dev address yet, Nivo Setup can register one when you deploy.")}</p>
               <div className="row wrap">
                 <Capsule onClick={deploy} disabled={busy !== null || !accountId}>{busy === "deploy" ? t("Deploying…") : t("Deploy")}</Capsule>
                 <Capsule kind="ghost" onClick={cancel} disabled={busy !== null}>{t("Cancel")}</Capsule>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build, sign, and verify the Poki Loopback Apple Shortcut."""
+"""Build, sign, and verify the Nivo Loopback Apple Shortcut."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 LEGACY_SHORTCUT_ID = "cef403d76ef04d0586d03dd69476b96e"
-EXPECTED_SHORTCUT_NAME = "Poki Loopback"
+EXPECTED_SHORTCUT_NAME = "Nivo Loopback"
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 NEUTRAL_WFVPN_PLACEHOLDER: dict[str, Any] = {
     "serverAddress": "",
@@ -52,11 +52,11 @@ SWIFT_LINK_RE = re.compile(
 )
 
 DEFAULT_FIXTURE = (
-    Path(__file__).resolve().parent / "fixtures" / "Poki Loopback.shortcut"
+    Path(__file__).resolve().parent / "fixtures" / "Nivo Loopback.shortcut"
 )
 DEFAULT_SWIFT = (
     Path(__file__).resolve().parents[1]
-    / "Poki"
+    / "Nivo"
     / "Loopback"
     / "LoopbackShortcut.swift"
 )
@@ -160,7 +160,7 @@ def decode_shortcut_bytes(raw: bytes) -> tuple[dict[str, Any], str]:
         chain = auth_pl.get("SigningCertificateChain") or []
         if not chain:
             raise ValueError("AEA1 shortcut missing SigningCertificateChain")
-        with tempfile.TemporaryDirectory(prefix="poki_shortcut_aea_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="nivo_shortcut_aea_") as tmp:
             tmp_dir = Path(tmp)
             aea_path = tmp_dir / "input.shortcut"
             cert_path = tmp_dir / "leaf.der"
@@ -510,7 +510,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     if args.sign:
-        with tempfile.TemporaryDirectory(prefix="poki_shortcut_build_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="nivo_shortcut_build_") as tmp:
             unsigned_path = Path(tmp) / f"unsigned-{output_path.name}"
             signed_tmp = Path(tmp) / output_path.name
             unsigned_path.write_bytes(plistlib.dumps(fixed, fmt=plistlib.FMT_BINARY))
@@ -608,7 +608,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_verify.set_defaults(func=cmd_verify)
 
-    p_build = sub.add_parser("build", help="Generate fixed Poki Loopback .shortcut from a source")
+    p_build = sub.add_parser("build", help="Generate fixed Nivo Loopback .shortcut from a source")
     p_build.add_argument("--source", default=LEGACY_SHORTCUT_ID)
     p_build.add_argument("--output", default=str(DEFAULT_FIXTURE))
     p_build.add_argument(

@@ -43,11 +43,11 @@ jobs:
           gh release download "$TAG" --dir artifacts
       - name: Verify files and publish the signed catalog last
         env:
-          POKI_RELEASE_SIGNING_KEY: ${{ secrets.POKI_RELEASE_SIGNING_KEY }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.POKI_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.POKI_R2_SECRET_ACCESS_KEY }}
-          POKI_R2_ENDPOINT: ${{ secrets.POKI_R2_ENDPOINT }}
-          POKI_R2_BUCKET: poki-releases
+          NIVO_RELEASE_SIGNING_KEY: ${{ secrets.NIVO_RELEASE_SIGNING_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.NIVO_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.NIVO_R2_SECRET_ACCESS_KEY }}
+          NIVO_R2_ENDPOINT: ${{ secrets.NIVO_R2_ENDPOINT }}
+          NIVO_R2_BUCKET: nivo-releases
           AWS_EC2_METADATA_DISABLED: 'true'
         run: |
           set -euo pipefail

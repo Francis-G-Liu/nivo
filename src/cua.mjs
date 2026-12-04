@@ -1,4 +1,4 @@
-// The computer-use profile (POKI_TOOL_PROFILE=cua).
+// The computer-use profile (NIVO_TOOL_PROFILE=cua).
 //
 // Modeled on how desktop computer-use tools work: one call does some actions and then reads the
 // screen once. The answer is facts only: the numbered elements of that one read (marked new when
@@ -29,7 +29,7 @@
 // Each action is reported as sent, not_sent or unknown (it may have been delivered); an unknown one is
 // never sent again by us, and nothing after a failed action is sent. Element numbers not in the latest
 // read are refused before anything is sent. Actions and the wait after them get at most
-// POKI_CUA_ACTION_CAP_MS (4000). A locked or dark phone, or Poki's own app in front, stops dispatching.
+// NIVO_CUA_ACTION_CAP_MS (4000). A locked or dark phone, or Nivo's own app in front, stops dispatching.
 import sharp from 'sharp';
 import { pause, stopped } from './work.mjs';
 import { wdaContext } from './cua-wda.mjs';
@@ -40,7 +40,7 @@ const settleAfterMs = { tap: 450, type: 250, key: 300, swipe: 600, drag: 600, bu
 const imageWidth = 300, lineLimit = 120;
 // A read waits this long for accessibility; after that the screenshot's OCR answers instead, so a
 // silent accessibility service costs seconds, not tens of seconds.
-const treeWaitMs = Number(process.env.POKI_CUA_TREE_MS) || 2500;
+const treeWaitMs = Number(process.env.NIVO_CUA_TREE_MS) || 2500;
 
 const roleName = element => String(element.type ?? element.role ?? 'Text').replace(/^XCUIElementType/, '');
 const labelOf = element => [element.label ?? element.text, element.value].filter(value => value !== undefined && value !== null && value !== '').map(String).join(' = ');
@@ -128,7 +128,7 @@ async function reply(ctx, seen, { full = false, actions = [], error } = {}) {
 
 const centre = element => { const f = box(element); return { x: f.x + f.width / 2, y: f.y + f.height / 2 }; };
 // The device time one do call may spend on its actions and the wait after them; the read has its own cap.
-const actionCapMs = Number(process.env.POKI_CUA_ACTION_CAP_MS) || 4000;
+const actionCapMs = Number(process.env.NIVO_CUA_ACTION_CAP_MS) || 4000;
 const quietMinMs = 150, quietMaxMs = 1500, stalledClockMs = 400;
 
 class NotSent extends Error {}
@@ -312,10 +312,10 @@ async function quiet(ctx, kind, budget) {
   return `${Math.round(performance.now() - started)} ms (${settled.settled ? 'quiet' : 'still moving'})`;
 }
 
-// What stops dispatching: a phone that is locked or dark, or Poki's own app in front.
+// What stops dispatching: a phone that is locked or dark, or Nivo's own app in front.
 function holdReason(memory) {
   if (memory.lastNote && /dark|locked/i.test(memory.lastNote)) return 'the phone is locked or its display is off; unlock it';
-  if (/poki/i.test(memory.lastForeground?.bundle_id ?? '')) return "Poki's own app is in front";
+  if (/nivo/i.test(memory.lastForeground?.bundle_id ?? '')) return "Nivo's own app is in front";
   return undefined;
 }
 
@@ -334,8 +334,8 @@ async function readAndReply(ctx, options) {
 }
 
 // The device the tools drive: the bridge by default, or WebDriverAgent on the phone
-// (POKI_CUA_BACKEND=wda, POKI_WDA_URL), with the same answers either way.
-const backend = ctx => process.env.POKI_CUA_BACKEND === 'wda' ? wdaContext(ctx) : ctx;
+// (NIVO_CUA_BACKEND=wda, NIVO_WDA_URL), with the same answers either way.
+const backend = ctx => process.env.NIVO_CUA_BACKEND === 'wda' ? wdaContext(ctx) : ctx;
 
 export async function look(ctx, args = {}) {
   ctx = backend(ctx);
@@ -380,5 +380,5 @@ export const definitions = [
   ['look', 'Read the screen now: the app in front, the numbered elements (role, label = value, [x,y,w,h] in screen points; + marks elements new since the last read), and a screenshot. full=true lists every element. Numbers refer to this read only.', { type: 'object', properties: { full: { type: 'boolean' } }, additionalProperties: false }, true],
   ['do', 'Run actions in order, then read the screen once and return the same facts as look, with a screenshot. Actions: {tap: n} or {tap: [x, y]}; {type: "text", ref?: n, clear?} (taps n first, then types the text as key presses; text the keyboard cannot type is pasted with your clipboard saved and put back); {key: "return"|"delete"|...}; {swipe: "up"|"down"|"left"|"right"} or {swipe: {direction, in?: n, distance?: "short"|"long"}} (direction is where the finger moves); {scroll_to: "text"} or {scroll_to: {text or ref, in?: n, direction?: "down", max_swipes?: 6}} (swipes until it is fully on screen); {long_press: n or [x, y] or {ref, ms?}}; {drag: {from: n or [x, y], to: n or [x, y], ms?}}; {pinch: {ref or x, y, scale}}; {button: "home"|"lock"}; {launch: "bundle id"} or {launch: {bundle, fresh: true}} (fresh ends the app first); {wait: ms}. Points are in the same screen points as the element frames. Each action is reported as sent, not_sent or unknown; it stops at the first action that fails and never re-sends one that may have been delivered. Several known steps can go in one call; you judge the result from the elements and the screenshot.', { type: 'object', properties: { actions: { type: 'array', items: { type: 'object' }, minItems: 0, maxItems: 20 }, full: { type: 'boolean' } }, required: ['actions'], additionalProperties: false }, false],
 ];
-export const tools = new Set(['look', 'do', 'list_apps', 'list_devices', 'select_device', 'poki_mcp_status']);
+export const tools = new Set(['look', 'do', 'list_apps', 'list_devices', 'select_device', 'nivo_mcp_status']);
 export const instructions = 'look reads the screen; do runs actions and then reads it. Both return the numbered elements and a screenshot. Use the numbers from the latest answer. Decide what happened from the elements and the picture.';

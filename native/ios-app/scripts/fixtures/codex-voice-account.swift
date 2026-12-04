@@ -36,12 +36,12 @@ var emit: Emit?
 var state = Session.missing
 var authorizationRequests = 0
 
-func poki_codex_start(_ path: UnsafePointer<CChar>, _ next: @escaping Emit) -> Bool {
+func nivo_codex_start(_ path: UnsafePointer<CChar>, _ next: @escaping Emit) -> Bool {
     emit = next
     return true
 }
 
-func poki_codex_send(_ message: UnsafePointer<CChar>) -> Bool {
+func nivo_codex_send(_ message: UnsafePointer<CChar>) -> Bool {
     let bytes = Data(String(cString: message).utf8)
     guard let body = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any],
           let name = body["method"] as? String, let id = body["id"] else { return false }

@@ -7,6 +7,6 @@ export async function checkDeviceTools() {
     await access(idevice, constants.X_OK);
     if (!(await stat(idevice)).isFile()) throw new Error('Not an executable file');
   } catch {
-    throw Object.assign(new Error('Poki cannot read the phone: idevice-tools is missing or not executable. Run ./bin/setup in this checkout, or set IDEVICE_TOOLS to the installed executable, then restart the channel.'), { code: 'device_setup' });
+    throw Object.assign(new Error('Nivo cannot read the phone: idevice-tools is missing or not executable. Run ./bin/setup in this checkout, or set IDEVICE_TOOLS to the installed executable, then restart the channel.'), { code: 'device_setup' });
   }
 }

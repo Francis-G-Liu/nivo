@@ -1,6 +1,6 @@
 [package]
-name = "poki-setup-core"
-description = "Everything Poki Setup does: the phone over USB or Wi-Fi, the Apple account, signing, keeping Poki alive, relay and MCP links, logs."
+name = "nivo-setup-core"
+description = "Everything Nivo Setup does: the phone over USB or Wi-Fi, the Apple account, signing, keeping Nivo alive, relay and MCP links, logs."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -54,7 +54,7 @@ apple-codesign.workspace = true
 idevice = { workspace = true, optional = true }
 
 [features]
-# Desktop builds: everything, as before. Poki on the iPhone (native/launcher) turns these off: it
+# Desktop builds: everything, as before. Nivo on the iPhone (native/launcher) turns these off: it
 # reaches its own phone through the launcher's idevice and keeps secrets in a Vault it installs.
 default = ["device", "os-keychain"]
 device = ["dep:idevice", "dep:qrcode", "dep:local-ip-address"]

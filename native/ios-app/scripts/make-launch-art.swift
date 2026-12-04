@@ -1,6 +1,6 @@
-// Draws the launch screen's word at 3x and its bear at 2x (see Poki/LaunchArt/README.md) and writes two PNGs.
+// Draws the launch screen's word at 3x and its bear at 2x (see Nivo/LaunchArt/README.md) and writes two PNGs.
 //   swift make-launch-art.swift <AlloRounded-Bold.ttf> <LaunchBear.png> <wordmark out.png> <bear out.png> <dark wordmark out.png>
-// The launch screen is drawn by iOS before Poki runs, so it cannot set Allo or a shadow itself: both are
+// The launch screen is drawn by iOS before Nivo runs, so it cannot set Allo or a shadow itself: both are
 // drawn here, at build time, from the design's values.
 import CoreGraphics
 import CoreText
@@ -8,12 +8,12 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// "Poki" over the light, in Allo Rounded Bold and a near-black ink: Medium read too light for a launch
+/// "Nivo" over the light, in Allo Rounded Bold and a near-black ink: Medium read too light for a launch
 /// screen's word, so it is bold again, a little looser for balance (the owner, Nov 21 2026). Black read
 /// too heavy before it (Nov 21), and ExtraBold in 0x3A3C41 read as a grey label (Nov 20). The font file
 /// passed in must be this weight.
 enum Word {
-  static let text = "Poki"
+  static let text = "Nivo"
   static let colour: UInt32 = 0x1C1D21
   /// The same word for Dark Mode: the welcome's hello draws it over the dark home page (LaunchArt.on),
   /// where the light appearance's ink all but disappears.
@@ -96,7 +96,7 @@ do {
 // The bear with its shadow baked in, the bear's bottom on the picture's bottom, at 2x: its cut-out is
 // 1024 pixels wide, fewer than the 1254 a 418-point bear has at 3x, so 3x added pixels and no detail,
 // and made it the only launch picture over 4 MiB decoded (#530). iOS draws the launch screen before
-// Poki runs, with less room than an app.
+// Nivo runs, with less room than an app.
 scale = 2
 do {
   guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: args[2]) as CFURL, nil),

@@ -34,6 +34,6 @@ Physical recording retains one ffmpeg encoder while `resumeRecordings(context, t
 
 `build_and_run` requests dSYM generation and records its actual Mach-O UUIDs. `get_crash` invokes `atos` only when a crash image has the same UUID and architecture; unmatched frames retain their original report symbols. Symbolication state is scoped to the current server session.
 
-The disposable fixture is in `bin/fixture-app`. Its bundle identifier is `local.pokimcp.fixture`; it exposes a text field, counter, gestures, slider, alert, navigation, scrolling, zoom, an intentional crash and a small Documents state file. Acceptance must check resulting UI state, file contents or video frames; a sent HID event alone is not proof of interaction success.
+The disposable fixture is in `bin/fixture-app`. Its bundle identifier is `local.nivomcp.fixture`; it exposes a text field, counter, gestures, slider, alert, navigation, scrolling, zoom, an intentional crash and a small Documents state file. Acceptance must check resulting UI state, file contents or video frames; a sent HID event alone is not proof of interaction success.
 
 Device APIs retain real platform limits. Simulator Reduce Motion and Reduce Transparency require Settings. The tested physical device supports Increase Contrast readback, while its `getlargeraccessibilitysizesenabled` action reports CoreDevice ActionError 2, not implemented. The setter uses a top-level `{enabled: boolean}` input; errors are propagated rather than reporting a successful setting change.

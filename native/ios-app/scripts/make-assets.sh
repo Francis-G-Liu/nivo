@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the asset catalogs from docs/images/poki-app-icon.png (macOS, needs swift): the app icon (a finished
+# Makes the asset catalogs from docs/images/nivo-app-icon.png (macOS, needs swift): the app icon (a finished
 # full-bleed 1024 image; iOS applies its own corner mask) and the round Bear image for the app and the Live Activity.
 # They are generated, not checked in, so the source images in docs/images stay the only copies. The icon is the
 # same picture in light and dark: it is listed again for the dark appearance, because iOS makes its own darker
@@ -7,75 +7,75 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-ICON="$ROOT/docs/images/poki-app-icon.png"
+ICON="$ROOT/docs/images/nivo-app-icon.png"
 COMPOSE="$ROOT/native/ios-runner/branding/compose.swift"
-meta='{"info":{"version":1,"author":"poki"}}'
+meta='{"info":{"version":1,"author":"nivo"}}'
 
 catalog() { rm -rf "$1"; mkdir -p "$1"; echo "$meta" > "$1/Contents.json"; }
 bear() {
   mkdir -p "$1/Bear.imageset"
   swift "$COMPOSE" "$ICON" "$1/Bear.imageset/bear@3x.png" 360 1.0
-  echo '{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"poki"}}' > "$1/Bear.imageset/Contents.json"
+  echo '{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"nivo"}}' > "$1/Bear.imageset/Contents.json"
 }
 
-APP="$HERE/Poki/Assets.xcassets"
+APP="$HERE/Nivo/Assets.xcassets"
 catalog "$APP"
 mkdir -p "$APP/AppIcon.appiconset"
 cp "$ICON" "$APP/AppIcon.appiconset/icon-1024.png"
-echo '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"},{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"poki"}}' > "$APP/AppIcon.appiconset/Contents.json"
+echo '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"},{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"nivo"}}' > "$APP/AppIcon.appiconset/Contents.json"
 mkdir -p "$APP/AccentColor.colorset"
-echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0x20","green":"0x84","blue":"0xFD","alpha":"1.000"}}}],"info":{"version":1,"author":"poki"}}' > "$APP/AccentColor.colorset/Contents.json"
+echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0x20","green":"0x84","blue":"0xFD","alpha":"1.000"}}}],"info":{"version":1,"author":"nivo"}}' > "$APP/AccentColor.colorset/Contents.json"
 bear "$APP"
 # The app icon as a picture for the app's own pages (the conversations' header), small: 64 points at 3x.
-mkdir -p "$APP/PokiIcon.imageset"
-sips -Z 192 "$ICON" --out "$APP/PokiIcon.imageset/icon@3x.png" >/dev/null
-echo '{"images":[{"filename":"icon@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"poki"}}' > "$APP/PokiIcon.imageset/Contents.json"
-# Provider logos (Poki/ProviderIcons, see its README) as vector template images.
+mkdir -p "$APP/NivoIcon.imageset"
+sips -Z 192 "$ICON" --out "$APP/NivoIcon.imageset/icon@3x.png" >/dev/null
+echo '{"images":[{"filename":"icon@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"nivo"}}' > "$APP/NivoIcon.imageset/Contents.json"
+# Provider logos (Nivo/ProviderIcons, see its README) as vector template images.
 logos() {
-  for svg in "$HERE"/Poki/ProviderIcons/*.svg; do
+  for svg in "$HERE"/Nivo/ProviderIcons/*.svg; do
     name="Provider-$(basename "$svg" .svg)"
     mkdir -p "$1/$name.imageset"
     cp "$svg" "$1/$name.imageset/logo.svg"
-    echo '{"images":[{"filename":"logo.svg","idiom":"universal"}],"info":{"version":1,"author":"poki"},"properties":{"preserves-vector-representation":true,"template-rendering-intent":"template"}}' > "$1/$name.imageset/Contents.json"
+    echo '{"images":[{"filename":"logo.svg","idiom":"universal"}],"info":{"version":1,"author":"nivo"},"properties":{"preserves-vector-representation":true,"template-rendering-intent":"template"}}' > "$1/$name.imageset/Contents.json"
   done
 }
 logos "$APP"
-# Connectors' own marks (Poki/ConnectorIcons) in their colours, as vectors: name.svg, with
+# Connectors' own marks (Nivo/ConnectorIcons) in their colours, as vectors: name.svg, with
 # name-dark.svg for Dark Mode where the company draws the mark for a dark ground.
-for svg in "$HERE"/Poki/ConnectorIcons/*.svg; do
+for svg in "$HERE"/Nivo/ConnectorIcons/*.svg; do
   base="$(basename "$svg" .svg)"
   case "$base" in *-dark) continue ;; esac
   set="$APP/Connector-$base.imageset"
   mkdir -p "$set"
   cp "$svg" "$set/mark.svg"
-  if [ -f "$HERE/Poki/ConnectorIcons/$base-dark.svg" ]; then
-    cp "$HERE/Poki/ConnectorIcons/$base-dark.svg" "$set/mark-dark.svg"
-    echo '{"images":[{"filename":"mark.svg","idiom":"universal"},{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"mark-dark.svg","idiom":"universal"}],"info":{"version":1,"author":"poki"},"properties":{"preserves-vector-representation":true,"template-rendering-intent":"original"}}' > "$set/Contents.json"
+  if [ -f "$HERE/Nivo/ConnectorIcons/$base-dark.svg" ]; then
+    cp "$HERE/Nivo/ConnectorIcons/$base-dark.svg" "$set/mark-dark.svg"
+    echo '{"images":[{"filename":"mark.svg","idiom":"universal"},{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"mark-dark.svg","idiom":"universal"}],"info":{"version":1,"author":"nivo"},"properties":{"preserves-vector-representation":true,"template-rendering-intent":"original"}}' > "$set/Contents.json"
   else
-    echo '{"images":[{"filename":"mark.svg","idiom":"universal"}],"info":{"version":1,"author":"poki"},"properties":{"preserves-vector-representation":true,"template-rendering-intent":"original"}}' > "$set/Contents.json"
+    echo '{"images":[{"filename":"mark.svg","idiom":"universal"}],"info":{"version":1,"author":"nivo"},"properties":{"preserves-vector-representation":true,"template-rendering-intent":"original"}}' > "$set/Contents.json"
   fi
 done
-# A connector whose company publishes only its full logo, as a picture: name.png in Poki/ConnectorIcons.
-for png in "$HERE"/Poki/ConnectorIcons/*.png; do
+# A connector whose company publishes only its full logo, as a picture: name.png in Nivo/ConnectorIcons.
+for png in "$HERE"/Nivo/ConnectorIcons/*.png; do
   set="$APP/Connector-$(basename "$png" .png).imageset"
   mkdir -p "$set"
   cp "$png" "$set/logo.png"
-  echo '{"images":[{"filename":"logo.png","idiom":"universal"}],"info":{"version":1,"author":"poki"}}' > "$set/Contents.json"
+  echo '{"images":[{"filename":"logo.png","idiom":"universal"}],"info":{"version":1,"author":"nivo"}}' > "$set/Contents.json"
 done
-# Proxy apps' own App Store icons (Poki/ProxyIcons, see its README) beside their names in Setup.
-for png in "$HERE"/Poki/ProxyIcons/*.png; do
+# Proxy apps' own App Store icons (Nivo/ProxyIcons, see its README) beside their names in Setup.
+for png in "$HERE"/Nivo/ProxyIcons/*.png; do
   name="Proxy-$(basename "$png" .png)"
   mkdir -p "$APP/$name.imageset"
   cp "$png" "$APP/$name.imageset/icon@3x.png"
-  echo '{"images":[{"filename":"icon@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"poki"}}' > "$APP/$name.imageset/Contents.json"
+  echo '{"images":[{"filename":"icon@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"nivo"}}' > "$APP/$name.imageset/Contents.json"
 done
-# Apps' own App Store icons (Poki/AppIcons) are not in the catalogue: the build copies the PNGs into
+# Apps' own App Store icons (Nivo/AppIcons) are not in the catalogue: the build copies the PNGs into
 # the app and AppIconStore reads them there, so a stale catalogue cannot drop one.
 
-# The Live Activity's bears (Poki/ActivityBears, see its README), one per pose, for the app's preview
+# The Live Activity's bears (Nivo/ActivityBears, see its README), one per pose, for the app's preview
 # and the widget. In a catalogue, so the Live Activity's archive names them instead of carrying them.
 bears() {
-  for png in "$HERE"/Poki/ActivityBears/*.png; do
+  for png in "$HERE"/Nivo/ActivityBears/*.png; do
     name="$(basename "$png" .png)"
     mkdir -p "$1/$name.imageset"
     # Dedicated compact assets keep the source resolution within the small presentation.
@@ -84,15 +84,15 @@ bears() {
       pixels="${spec#*:}"
       mkdir -p "$1/${name}${suffix}.imageset"
       sips -Z "$pixels" "$png" --out "$1/${name}${suffix}.imageset/bear@3x.png" >/dev/null
-      echo '{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"poki"}}' > "$1/${name}${suffix}.imageset/Contents.json"
+      echo '{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"nivo"}}' > "$1/${name}${suffix}.imageset/Contents.json"
     done
     cp "$png" "$1/$name.imageset/bear@3x.png"
-    echo '{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"poki"}}' > "$1/$name.imageset/Contents.json"
+    echo '{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"nivo"}}' > "$1/$name.imageset/Contents.json"
   done
 }
 bears "$APP"
 
-# The launch screen (Poki/LaunchArt/README.md). Layered so the worst case is still the right ground:
+# The launch screen (Nivo/LaunchArt/README.md). Layered so the worst case is still the right ground:
 # - the storyboard's own ground is a system colour, which iOS draws in the right appearance with no
 #   asset catalogue at all;
 # - over it, the paper (LaunchGround), the light and the word come from the catalogue with a Dark
@@ -101,8 +101,8 @@ bears "$APP"
 #   leaves the ground, never an older or a light picture;
 # - the bear, the same in both appearances, stays a loose PNG, at 2x.
 # The loose word, dark word and light stay for the welcome's hello and the tests.
-LAUNCH="$HERE/Poki/LaunchArt"
-LAUNCH_IMAGES="$HERE/Poki/LaunchImages"
+LAUNCH="$HERE/Nivo/LaunchArt"
+LAUNCH_IMAGES="$HERE/Nivo/LaunchImages"
 rm -rf "$LAUNCH_IMAGES"
 mkdir -p "$LAUNCH_IMAGES"
 cp "$LAUNCH/LaunchBackdrop.png" "$LAUNCH_IMAGES/LaunchBackdrop.png"
@@ -116,15 +116,15 @@ dark='"appearances":[{"appearance":"luminosity","value":"dark"}],'
 mkdir -p "$APP/LaunchBackdrop-$LAUNCH_VERSION.imageset" "$APP/LaunchWord-$LAUNCH_VERSION.imageset" "$APP/LaunchGround-$LAUNCH_VERSION.colorset"
 cp "$LAUNCH/LaunchBackdrop.png" "$APP/LaunchBackdrop-$LAUNCH_VERSION.imageset/light.png"
 cp "$LAUNCH/LaunchBackdropDark.png" "$APP/LaunchBackdrop-$LAUNCH_VERSION.imageset/dark.png"
-echo "{\"images\":[{\"filename\":\"light.png\",\"idiom\":\"universal\",\"scale\":\"1x\"},{$dark\"filename\":\"dark.png\",\"idiom\":\"universal\",\"scale\":\"1x\"}],\"info\":{\"version\":1,\"author\":\"poki\"}}" > "$APP/LaunchBackdrop-$LAUNCH_VERSION.imageset/Contents.json"
+echo "{\"images\":[{\"filename\":\"light.png\",\"idiom\":\"universal\",\"scale\":\"1x\"},{$dark\"filename\":\"dark.png\",\"idiom\":\"universal\",\"scale\":\"1x\"}],\"info\":{\"version\":1,\"author\":\"nivo\"}}" > "$APP/LaunchBackdrop-$LAUNCH_VERSION.imageset/Contents.json"
 cp "$LAUNCH_IMAGES/LaunchWordmark@3x.png" "$APP/LaunchWord-$LAUNCH_VERSION.imageset/light@3x.png"
 cp "$LAUNCH_IMAGES/LaunchWordmarkDark@3x.png" "$APP/LaunchWord-$LAUNCH_VERSION.imageset/dark@3x.png"
-echo "{\"images\":[{\"filename\":\"light@3x.png\",\"idiom\":\"universal\",\"scale\":\"3x\"},{$dark\"filename\":\"dark@3x.png\",\"idiom\":\"universal\",\"scale\":\"3x\"}],\"info\":{\"version\":1,\"author\":\"poki\"}}" > "$APP/LaunchWord-$LAUNCH_VERSION.imageset/Contents.json"
-echo "{\"colors\":[{\"idiom\":\"universal\",\"color\":{\"color-space\":\"srgb\",\"components\":{$LAUNCH_GROUND,\"alpha\":\"1.000\"}}},{$dark\"idiom\":\"universal\",\"color\":{\"color-space\":\"srgb\",\"components\":{$LAUNCH_GROUND_DARK,\"alpha\":\"1.000\"}}}],\"info\":{\"version\":1,\"author\":\"poki\"}}" > "$APP/LaunchGround-$LAUNCH_VERSION.colorset/Contents.json"
-sed "s/__V__/$LAUNCH_VERSION/g" "$LAUNCH/LaunchScreen.storyboard" > "$HERE/Poki/LaunchScreen.storyboard"
+echo "{\"images\":[{\"filename\":\"light@3x.png\",\"idiom\":\"universal\",\"scale\":\"3x\"},{$dark\"filename\":\"dark@3x.png\",\"idiom\":\"universal\",\"scale\":\"3x\"}],\"info\":{\"version\":1,\"author\":\"nivo\"}}" > "$APP/LaunchWord-$LAUNCH_VERSION.imageset/Contents.json"
+echo "{\"colors\":[{\"idiom\":\"universal\",\"color\":{\"color-space\":\"srgb\",\"components\":{$LAUNCH_GROUND,\"alpha\":\"1.000\"}}},{$dark\"idiom\":\"universal\",\"color\":{\"color-space\":\"srgb\",\"components\":{$LAUNCH_GROUND_DARK,\"alpha\":\"1.000\"}}}],\"info\":{\"version\":1,\"author\":\"nivo\"}}" > "$APP/LaunchGround-$LAUNCH_VERSION.colorset/Contents.json"
+sed "s/__V__/$LAUNCH_VERSION/g" "$LAUNCH/LaunchScreen.storyboard" > "$HERE/Nivo/LaunchScreen.storyboard"
 echo "launch pictures version $LAUNCH_VERSION"
 
-WIDGET="$HERE/PokiWidgets/Assets.xcassets"
+WIDGET="$HERE/NivoWidgets/Assets.xcassets"
 catalog "$WIDGET"
 bear "$WIDGET"
 bears "$WIDGET"

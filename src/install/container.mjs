@@ -1,5 +1,5 @@
-// Reading and writing Poki's hand-off files (Documents/PokiSetup/ in its container) from the Mac.
-// Poki Setup's helper does it over the USB pairing when it has the container commands (newer than
+// Reading and writing Nivo's hand-off files (Documents/NivoSetup/ in its container) from the Mac.
+// Nivo Setup's helper does it over the USB pairing when it has the container commands (newer than
 // 0.2.1); otherwise Xcode's devicectl does, which can open a development-signed app's container.
 // With neither, the installer falls back to asking the person.
 import { execFile } from 'node:child_process';
@@ -9,13 +9,13 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
-export const HELLO = 'poki-hello.json';
+export const HELLO = 'nivo-hello.json';
 export const SEALED_KEY = 'model-key.json';
 const missing = text => /not found|no such file|does not exist|ENOENT|kAFCObjectNotFound|ObjectNotFound|doesn.t exist/i.test(text);
 
 function viaBridge(bridge, udid) {
   return {
-    kind: 'Poki Setup',
+    kind: 'Nivo Setup',
     async read(name) {
       try {
         return Buffer.from(await bridge.request('container_read', { udid, name }), 'base64');
@@ -32,14 +32,14 @@ function viaDevicectl(udid, bundleId) {
   const base = ['devicectl', 'device', 'copy'];
   const where = ['--device', udid, '--domain-type', 'appDataContainer', '--domain-identifier', bundleId];
   const scratch = async run => {
-    const dir = await mkdtemp(join(tmpdir(), 'poki-handoff-'));
+    const dir = await mkdtemp(join(tmpdir(), 'nivo-handoff-'));
     try { return await run(dir); } finally { await rm(dir, { recursive: true, force: true }); }
   };
   return {
     kind: 'devicectl',
     read: name => scratch(async dir => {
       try {
-        await exec('xcrun', [...base, 'from', ...where, '--source', `Documents/PokiSetup/${name}`, '--destination', join(dir, name)]);
+        await exec('xcrun', [...base, 'from', ...where, '--source', `Documents/NivoSetup/${name}`, '--destination', join(dir, name)]);
       } catch (error) {
         if (missing(`${error.stderr ?? ''}${error.stdout ?? ''}${error.message}`)) return null;
         throw error;
@@ -49,9 +49,9 @@ function viaDevicectl(udid, bundleId) {
     // Only sealed or non-secret files are written, and only for the moment devicectl needs them.
     write: (name, bytes) => scratch(async dir => {
       await writeFile(join(dir, name), bytes, { mode: 0o600 });
-      await exec('xcrun', [...base, 'to', ...where, '--source', join(dir, name), '--destination', `Documents/PokiSetup/${name}`]);
+      await exec('xcrun', [...base, 'to', ...where, '--source', join(dir, name), '--destination', `Documents/NivoSetup/${name}`]);
     }),
-    // Any Poki, also one too old to write a hello: a running process from Poki's install folder.
+    // Any Nivo, also one too old to write a hello: a running process from Nivo's install folder.
     running: () => scratch(async dir => {
       const json = async (what, ...more) => {
         const out = join(dir, `${what}.json`);
@@ -87,7 +87,7 @@ export async function readHello(access) {
   if (!bytes) return null;
   try {
     const hello = JSON.parse(bytes);
-    return hello?.schema === 'poki.hello/1' ? hello : null;
+    return hello?.schema === 'nivo.hello/1' ? hello : null;
   } catch {
     return null;
   }

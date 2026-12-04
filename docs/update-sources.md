@@ -1,10 +1,10 @@
 # Update sources
 
-Poki, Poki Setup and the checkout installer use Beta. Saved preferences for other channels remain readable but no longer select previews. This change does not publish a release or change the build approval process.
+Nivo, Nivo Setup and the checkout installer use Beta. Saved preferences for other channels remain readable but no longer select previews. This change does not publish a release or change the build approval process.
 
 ## Configuration
 
-`config/release-source.json` contains the production catalog address at `https://releases.poki.bot/catalog.json` and its 32-byte Ed25519 public key encoded as hexadecimal. A build with both fields empty reports that R2 is not configured and uses GitHub. An unavailable catalog also uses GitHub, so provisioning the address alone does not mean a migration release has been published.
+`config/release-source.json` contains the production catalog address at `https://releases.nivo.bot/catalog.json` and its 32-byte Ed25519 public key encoded as hexadecimal. A build with both fields empty reports that R2 is not configured and uses GitHub. An unavailable catalog also uses GitHub, so provisioning the address alone does not mean a migration release has been published.
 
 The production catalog address and verification public key belong in this repository file so reviewers can inspect the trust configuration with the code. Rust embeds the file at build time. The Node installer reads it at runtime. Environment variables do not override either value.
 
@@ -40,10 +40,10 @@ The repository needs these Actions secrets:
 
 | Secret | Purpose |
 | --- | --- |
-| `POKI_RELEASE_SIGNING_KEY` | Ed25519 private key in PKCS#8 PEM format, matching the reviewed public key |
-| `POKI_R2_ACCESS_KEY_ID` | Dedicated R2 S3 credential with object read/write access to `poki-releases` |
-| `POKI_R2_SECRET_ACCESS_KEY` | Secret for that bucket-scoped credential |
-| `POKI_R2_ENDPOINT` | The account's HTTPS R2 S3 endpoint |
+| `NIVO_RELEASE_SIGNING_KEY` | Ed25519 private key in PKCS#8 PEM format, matching the reviewed public key |
+| `NIVO_R2_ACCESS_KEY_ID` | Dedicated R2 S3 credential with object read/write access to `nivo-releases` |
+| `NIVO_R2_SECRET_ACCESS_KEY` | Secret for that bucket-scoped credential |
+| `NIVO_R2_ENDPOINT` | The account's HTTPS R2 S3 endpoint |
 
 Do not use a developer's short-lived Wrangler OAuth token in Actions. The publisher checks the GitHub tag and release type, and matches every file against GitHub's recorded URL, size and digest. It retains previous signed entries and refuses changed bytes under an existing tag. All files are uploaded and downloaded again from the public R2 address before the catalog changes. The previous catalog is retained under `catalog-history/`; publication evidence is retained as the workflow artifact `r2-publication-evidence`.
 
@@ -65,12 +65,12 @@ A phone already running a preview cannot prove the path from an installed 0.4.0.
 
 The old app discovers the migration through GitHub. Its first hop cannot prove R2 because that binary does not know R2. After migration, verify that only Beta is offered, then exercise R2 discovery and download of an eligible higher build. Keep GitHub compatibility releases for late updaters. Verify the final app version, retained conversation, login and signing identity after reopening it.
 
-For download evidence, retain the exact signed catalog, selected tag, asset names and the workflow's public-download log. The `desktop/core/examples/update-source-probe.rs` program uses the updater without installing anything; its result reports `source`, `source_notice`, version, build and saved-file results. Run it with a fresh isolated `POKI_SETUP_HOME` so cached files cannot stand in for downloads. Retain a transport trace for the R2 host alongside the verified files. A source field alone does not prove that all bytes came from that host.
+For download evidence, retain the exact signed catalog, selected tag, asset names and the workflow's public-download log. The `desktop/core/examples/update-source-probe.rs` program uses the updater without installing anything; its result reports `source`, `source_notice`, version, build and saved-file results. Run it with a fresh isolated `NIVO_SETUP_HOME` so cached files cannot stand in for downloads. Retain a transport trace for the R2 host alongside the verified files. A source field alone does not prove that all bytes came from that host.
 
-For a safe outage test on a computer, put only the probe process behind a loopback CONNECT proxy that rejects `releases.poki.bot` with a connection failure and allows the required GitHub hosts. Keep the reviewed URL and key unchanged. Do not change system proxy settings, DNS, the bucket, its domain or the signed catalog. Run once with GitHub blocked and R2 allowed, then once with R2 blocked and GitHub allowed, using separate empty caches. Save the proxy decisions, fallback notice and download result, then close the proxy. An HTTP 403, bad signature or changed file is a different failure and must not be treated as a network fallback.
+For a safe outage test on a computer, put only the probe process behind a loopback CONNECT proxy that rejects `releases.nivo.bot` with a connection failure and allows the required GitHub hosts. Keep the reviewed URL and key unchanged. Do not change system proxy settings, DNS, the bucket, its domain or the signed catalog. Run once with GitHub blocked and R2 allowed, then once with R2 blocked and GitHub allowed, using separate empty caches. Save the proxy decisions, fallback notice and download result, then close the proxy. An HTTP 403, bad signature or changed file is a different failure and must not be treated as a network fallback.
 
 A phone outage test requires separate permission for a device-specific rule on a dedicated test network. Block only the R2 hostname for that test device, keep GitHub reachable, and remove the rule after the test. Do not disable the public bucket or alter shared network settings. Until that run occurs, a computer download probe does not prove an in-app phone update.
 
 ## Internal preview testing
 
-Pre-alpha artifacts and Alpha approval remain internal build stages. Download the artifact for the exact reviewed commit, with its matching `Poki-signing.zip`, and use Poki Setup's explicit local IPA installation flow on an authorized test phone. Reuse the existing Apple Account, team, application identifiers and signing identity; stop if they cannot be preserved. Do not publish that preview in the Beta catalog or restore a user-facing channel selector. Local installation is a preview test, not evidence of the old app's in-app update path.
+Pre-alpha artifacts and Alpha approval remain internal build stages. Download the artifact for the exact reviewed commit, with its matching `Nivo-signing.zip`, and use Nivo Setup's explicit local IPA installation flow on an authorized test phone. Reuse the existing Apple Account, team, application identifiers and signing identity; stop if they cannot be preserved. Do not publish that preview in the Beta catalog or restore a user-facing channel selector. Local installation is a preview test, not evidence of the old app's in-app update path.

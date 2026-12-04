@@ -4,29 +4,29 @@
 # not fixed up here, so ios-app.yml's check of the IPA can catch it.
 set -euo pipefail
 if [ "$#" != 5 ]; then
-  echo "Usage: package-app.sh Poki.app local|external output.ipa version build" >&2
+  echo "Usage: package-app.sh Nivo.app local|external output.ipa version build" >&2
   exit 2
 fi
 app="$1"; edition="$2"; output="$3"; version="$4"; build="$5"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/Payload"
-ditto "$app" "$stage/Payload/Poki.app"
-python3 - "$stage/Payload/Poki.app" "$edition" "$version" "$build" <<'PY'
+ditto "$app" "$stage/Payload/Nivo.app"
+python3 - "$stage/Payload/Nivo.app" "$edition" "$version" "$build" <<'PY'
 import pathlib, plistlib, sys
 app, edition, version, build = pathlib.Path(sys.argv[1]), *sys.argv[2:]
 if edition not in ('local', 'external'):
     raise SystemExit('Expected local or external connection edition')
 extensions = {p.name for p in (app / 'PlugIns').glob('*.appex')}
-expected = {'PokiWidgets.appex'} | ({'PokiTunnel.appex'} if edition == 'local' else set())
+expected = {'NivoWidgets.appex'} | ({'NivoTunnel.appex'} if edition == 'local' else set())
 if extensions != expected:
     raise SystemExit(f'Wrong extensions for {edition}: {sorted(extensions)}')
 if edition == 'local':
-    with (app / 'PlugIns/PokiTunnel.appex/Info.plist').open('rb') as f:
+    with (app / 'PlugIns/NivoTunnel.appex/Info.plist').open('rb') as f:
         extension = plistlib.load(f).get('NSExtension', {})
     if extension.get('NSExtensionPointIdentifier') != 'com.apple.networkextension.packet-tunnel':
         raise SystemExit('Missing packet-tunnel extension point')
-    if extension.get('NSExtensionPrincipalClass') != 'PokiTunnel.PacketTunnelProvider':
+    if extension.get('NSExtensionPrincipalClass') != 'NivoTunnel.PacketTunnelProvider':
         raise SystemExit('Wrong packet-tunnel entry point')
 for bundle in [app, *sorted((app / 'PlugIns').glob('*.appex'))]:
     with (bundle / 'Info.plist').open('rb') as f:

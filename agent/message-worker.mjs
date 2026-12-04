@@ -61,7 +61,7 @@ export async function runMessageWorker(channel, Source) {
   process.stdout.on('error', ignorePipeError);
   process.stderr.on('error', ignorePipeError);
   process.on('SIGHUP', stop);
-  const supervisedBy = Number(process.env.POKI_PARENT_PID ?? '');
+  const supervisedBy = Number(process.env.NIVO_PARENT_PID ?? '');
   let watchdog;
   if (Number.isInteger(supervisedBy) && supervisedBy > 0 && !values.check) {
     watchdog = setInterval(() => {

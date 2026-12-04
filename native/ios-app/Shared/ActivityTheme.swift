@@ -4,19 +4,19 @@
 // THIRD_PARTY_NOTICES.md.
 import SwiftUI
 
-/// Poki's brand colours, used by the app's screens.
+/// Nivo's brand colours, used by the app's screens.
 enum Brand {
     static let blue = Color(red: 0x20 / 255, green: 0x84 / 255, blue: 0xFD / 255)
 }
 
-/// The website's colours (poki-site, ESP-139's token table and its final boards 01 to 05): the one
+/// The website's colours (nivo-site, ESP-139's token table and its final boards 01 to 05): the one
 /// table the app's screens and the Live Activity both draw with.
 enum Site {
     /// Exact design board tokens for the Live Activity (ESP-139 board 02 and ESP-171).
     static let boardBlue = Color(hex: 0x0077FD)
     static let boardInk = Color(hex: 0x0060D8)
 
-    #if POKI_APP
+    #if NIVO_APP
     /// The system's blue in the app's screens.
     static let blue = Color(.systemBlue)
     #else
@@ -25,7 +25,7 @@ enum Site {
     static let sky = Color(hex: 0x5AA7FF)
     /// The page in dark mode (the docs site's blue); the boards draw light mode only.
     static let night = Color(hex: 0x0A2F6B)
-    #if POKI_APP
+    #if NIVO_APP
     // The app's screens use the system's own colours, light and dark (grouped backgrounds, labels,
     // separators); only the Live Activity keeps the website's palette below.
     static let ink = Color.accentColor
@@ -93,14 +93,14 @@ struct ActivityPalette {
     var done: Color
     var problem: Color
     var reason: Color
-    /// Secondary buttons (Don't Allow, Open Poki) and the answer on its way.
+    /// Secondary buttons (Don't Allow, Open Nivo) and the answer on its way.
     var buttonFill: Color
     /// The steps gone through (the one under way included), and those still to come.
     var segmentDone: Color
     /// A step with a failed action.
     var segmentFailed: Color
     var track: Color
-    /// The one main button (Allow, Done): Poki's blue with white words on the black island, a white
+    /// The one main button (Allow, Done): Nivo's blue with white words on the black island, a white
     /// capsule with blue words on the blue card.
     var primaryFill: Color
     var primaryText: Color
@@ -123,7 +123,7 @@ struct ActivityPalette {
 /// Every colour, font and size the Live Activity draws with: the website's design language (ESP-139
 /// final board 02 and ESP-171 final Dynamic Island / Lock Screen boards).
 struct ActivityTheme {
-    /// ESP-344's one rule: black, white and the system's grey, and one accent, Poki's blue. Red is
+    /// ESP-344's one rule: black, white and the system's grey, and one accent, Nivo's blue. Red is
     /// only the square in Stop, a failed step's segment and the mark of a problem. Green and yellow are gone.
     /// On the blue card everything is white.
     var lock = ActivityPalette(
@@ -172,7 +172,7 @@ struct ActivityTheme {
     var question: Font { Self.font(.rounded, .semibold, 17) }
     /// What the step under way does, and a finished run's title: 19 points, semibold.
     var step: Font { Self.font(.rounded, .semibold, 19) }
-    /// What Poki is up to on a short Lock Screen card ("Poki's asleep", "Poki's done"): the card's main
+    /// What Nivo is up to on a short Lock Screen card ("Nivo's asleep", "Nivo's done"): the card's main
     /// line, large enough to read at a glance on the Lock Screen (ESP-467).
     var status: Font { Self.font(.rounded, .bold, 24) }
     var titleTracking: CGFloat { Self.usesAllo ? -0.2 : 0 }

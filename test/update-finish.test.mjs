@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const exec = promisify(execFile);
 
 test('an installed update gives restart instructions when the old process survives', { skip: process.platform !== 'darwin' }, async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-update-finish-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-update-finish-'));
   try {
     const contents = join(dir, 'UpdateFinish.app', 'Contents');
     const resources = join(contents, 'Resources');
@@ -20,22 +20,22 @@ test('an installed update gives restart instructions when the old process surviv
     await writeFile(join(contents, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
       <plist version="1.0"><dict>
         <key>CFBundleExecutable</key><string>check</string>
-        <key>CFBundleIdentifier</key><string>test.poki.update-finish</string>
+        <key>CFBundleIdentifier</key><string>test.nivo.update-finish</string>
         <key>CFBundleDevelopmentRegion</key><string>en</string>
       </dict></plist>`);
     await exec('xcrun', ['xcstringstool', 'compile',
       fileURLToPath(new URL('../native/ios-app/Shared/Localizable.xcstrings', import.meta.url)),
       '--output-directory', resources]);
-    const source = await readFile(new URL('../native/ios-app/Poki/Signing/SelfSigner.swift', import.meta.url), 'utf8');
+    const source = await readFile(new URL('../native/ios-app/Nivo/Signing/SelfSigner.swift', import.meta.url), 'utf8');
     // Compile the real signer with platform adapters; the C bridge and iOS process are simulated.
     await writeFile(join(dir, 'SelfSigner.swift'), source.slice(0, source.indexOf('enum SignerBridge {'))
       .replace('import UIKit', 'import Observation').replace('import UserNotifications', '')
       .replace(/\bexit\(/g, 'ProcessExit.terminate('));
-    const signingViews = await readFile(new URL('../native/ios-app/Poki/Signing/SigningViews.swift', import.meta.url), 'utf8');
+    const signingViews = await readFile(new URL('../native/ios-app/Nivo/Signing/SigningViews.swift', import.meta.url), 'utf8');
     const updateStep = signingViews.match(/^enum UpdateStep: Equatable \{[\s\S]*?^\}/m)?.[0];
     assert.ok(updateStep, 'SigningViews.swift must declare UpdateStep');
     await writeFile(join(dir, 'UpdateStep.swift'), updateStep);
-    const app = await readFile(new URL('../native/ios-app/Poki/App/AppModel.swift', import.meta.url), 'utf8');
+    const app = await readFile(new URL('../native/ios-app/Nivo/App/AppModel.swift', import.meta.url), 'utf8');
     const method = (name) => {
       const begin = app.indexOf(`    func ${name}(`);
       const end = app.indexOf('\n    }', begin) + '\n    }'.length;
@@ -76,7 +76,7 @@ test('an installed update gives restart instructions when the old process surviv
       ${method('phoneTool')}
       ${method('windDownForUpdate')}
     }`);
-    await exec('swiftc', ['-parse-as-library', '-D', 'POKI_APP',
+    await exec('swiftc', ['-parse-as-library', '-D', 'NIVO_APP',
       fileURLToPath(new URL('../native/ios-app/Shared/AppLocalization.swift', import.meta.url)), join(dir, 'SelfSigner.swift'), join(dir, 'UpdateStep.swift'), join(dir, 'AppModel.swift'),
       fileURLToPath(new URL('./fixtures/update-finish/Runtime.swift', import.meta.url)),
       '-o', executable]);

@@ -36,10 +36,10 @@ pub enum Error {
     /// and try again.
     #[error("{0}")]
     CertificateLimit(crate::apple::identity::CertificateToReplace),
-    /// Poki is open on the device (in front or in the background) and the update would replace it
-    /// under it. The person decides whether Poki Setup closes it ([`crate::setup::Options::close_poki`]).
+    /// Nivo is open on the device (in front or in the background) and the update would replace it
+    /// under it. The person decides whether Nivo Setup closes it ([`crate::setup::Options::close_nivo`]).
     #[error("{0}")]
-    PokiRunning(String),
+    NivoRunning(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error("network: {0}")]
@@ -78,7 +78,7 @@ impl Error {
             Error::NeedsCode(_) => "needs_code",
             Error::Sign(_) => "sign",
             Error::CertificateLimit(_) => "certificate_limit",
-            Error::PokiRunning(_) => "poki_running",
+            Error::NivoRunning(_) => "nivo_running",
             Error::Io(_) => "io",
             Error::Http(_) => "http",
             Error::Cloudflare(e) => e.kind(),
@@ -146,10 +146,10 @@ impl From<idevice::IdeviceError> for Error {
 #[cfg(feature = "device")]
 fn usbmuxd_missing() -> String {
     if cfg!(target_os = "windows") {
-        "Poki Setup cannot reach the iPhone service. Install Apple Devices from the Microsoft Store (or iTunes from apple.com), then plug the iPhone in again.".into()
+        "Nivo Setup cannot reach the iPhone service. Install Apple Devices from the Microsoft Store (or iTunes from apple.com), then plug the iPhone in again.".into()
     } else if cfg!(target_os = "macos") {
-        "Poki Setup cannot reach usbmuxd, which macOS starts when an iPhone is plugged in. Plug the iPhone in with a data cable and unlock it.".into()
+        "Nivo Setup cannot reach usbmuxd, which macOS starts when an iPhone is plugged in. Plug the iPhone in with a data cable and unlock it.".into()
     } else {
-        "Poki Setup cannot reach usbmuxd. Install and start usbmuxd, then plug the iPhone in.".into()
+        "Nivo Setup cannot reach usbmuxd. Install and start usbmuxd, then plug the iPhone in.".into()
     }
 }

@@ -1,6 +1,6 @@
 // Developer: the GitHub sign-in, and test builds from GitHub Actions artifacts (core devbuilds).
 import { useEffect, useMemo, useState } from "react";
-import { api, buildRef, failureKind, failureText, installClosingPoki, onProgress, type DevPrefs, type DevState, type GithubSignIn, type PhoneRow, type Record_, type TestBuild, type TestBuildListing } from "../api";
+import { api, buildRef, failureKind, failureText, installClosingNivo, onProgress, type DevPrefs, type DevState, type GithubSignIn, type PhoneRow, type Record_, type TestBuild, type TestBuildListing } from "../api";
 import { t } from "../i18n";
 import { Capsule, Card, ErrorBox, INSTALL_WEIGHTS, JobBar, Pill, Toggle, useInterval, useSteps } from "../ui";
 
@@ -43,7 +43,7 @@ export function GitHubAccount({ dev, setDev, goBuilds }: { dev: DevState | null;
   return (
     <>
       <h1 className="page-title">{t("GitHub Account")}</h1>
-      <p className="page-sub">{t("Optional, for people developing Poki. Signed in, Poki Setup lists the test builds GitHub Actions makes and installs them.")}</p>
+      <p className="page-sub">{t("Optional, for people developing Nivo. Signed in, Nivo Setup lists the test builds GitHub Actions makes and installs them.")}</p>
       <ErrorBox error={error} />
       {dev?.signed_in ? (
         <Card>
@@ -70,7 +70,7 @@ export function GitHubAccount({ dev, setDev, goBuilds }: { dev: DevState | null;
               </div>
             ) : (
               <div className="row between">
-                <span className="grow muted small">{t("The GitHub sign-in runs through Poki Preview Sign-in, a GitHub app that can only read the builds and pull requests of the Poki repository.")}</span>
+                <span className="grow muted small">{t("The GitHub sign-in runs through Nivo Preview Sign-in, a GitHub app that can only read the builds and pull requests of the Nivo repository.")}</span>
                 <Capsule onClick={signIn} disabled={!dev?.can_sign_in}>{t("Sign In with GitHub")}</Capsule>
                 {dev?.cli_available && <Capsule kind="ghost" onClick={() => run(api.githubUseCli)}>{t("Use GitHub CLI")}</Capsule>}
               </div>
@@ -81,7 +81,7 @@ export function GitHubAccount({ dev, setDev, goBuilds }: { dev: DevState | null;
               <input className="grow" type="password" placeholder="github_pat_" value={token} onChange={(e) => setToken(e.target.value)} />
               <Capsule kind="ghost" disabled={!token.trim()} onClick={() => run(async () => { const d = await api.githubUseToken(token); setToken(""); return d; })}>{t("Use Token")}</Capsule>
             </div>
-            <div className="muted small" style={{ marginTop: 6 }}>{t("A fine-grained token with read access to Actions on the Poki repository is enough.")}</div>
+            <div className="muted small" style={{ marginTop: 6 }}>{t("A fine-grained token with read access to Actions on the Nivo repository is enough.")}</div>
           </Card>
         </>
       )}
@@ -141,7 +141,7 @@ export function TestBuilds({ dev, setDev }: { dev: DevState | null; setDev: (d: 
     if (!phone) { setError(t("Connect the device to install on.")); return; }
     setRunning("install"); setError(null); install.reset();
     try {
-      await installClosingPoki(phone.phone.udid, phone.facts?.name ?? t("Device"), false, ipa, b ? buildRef(b) : null, install.reset);
+      await installClosingNivo(phone.phone.udid, phone.facts?.name ?? t("Device"), false, ipa, b ? buildRef(b) : null, install.reset);
       api.records().then(setRecords);
       load();
     } catch (e) {
@@ -171,7 +171,7 @@ export function TestBuilds({ dev, setDev }: { dev: DevState | null; setDev: (d: 
         <Capsule kind="ghost" sm onClick={pickIpa} disabled={!phone || running !== null}>{t("Install IPA File…")}</Capsule>
         <Capsule kind="ghost" sm onClick={() => load(true)}>{t("Refresh")}</Capsule>
       </div>
-      <p className="page-sub">{t("Builds of Poki from GitHub Actions, newest first. Install one on a device the way Set up installs a release.")}</p>
+      <p className="page-sub">{t("Builds of Nivo from GitHub Actions, newest first. Install one on a device the way Set up installs a release.")}</p>
       <ErrorBox error={error} />
 
       <Card>
@@ -182,10 +182,10 @@ export function TestBuilds({ dev, setDev }: { dev: DevState | null; setDev: (d: 
                 {rows.map((r) => <button key={r.phone.udid} className={phone?.phone.udid === r.phone.udid ? "on" : ""} onClick={() => setChosen(r.phone.udid)}>{r.facts?.name ?? r.phone.udid.slice(0, 8)}</button>)}
               </div>
             ) : <b className="grow">{phone?.facts?.name ?? t("Device")}</b>}
-            <span className="muted small">{record?.test_build ? `${t("Test build")} ${record.test_build.run_number} ${t("from")} ${record.test_build.branch}` : record ? `Poki ${record.version} (${record.build})` : t("No Poki from this computer")}</span>
+            <span className="muted small">{record?.test_build ? `${t("Test build")} ${record.test_build.run_number} ${t("from")} ${record.test_build.branch}` : record ? `Nivo ${record.version} (${record.build})` : t("No Nivo from this computer")}</span>
           </div>
         )}
-        {running === "install" || install.steps.some((s) => s.state === "failed") ? <><div className="hair" /><JobBar steps={install.steps} running={running === "install"} weights={INSTALL_WEIGHTS} doneTitle="Poki is installed" /></> : null}
+        {running === "install" || install.steps.some((s) => s.state === "failed") ? <><div className="hair" /><JobBar steps={install.steps} running={running === "install"} weights={INSTALL_WEIGHTS} doneTitle="Nivo is installed" /></> : null}
         {running === "download" && <><div className="hair" /><JobBar steps={download.steps} running doneTitle="Downloaded" /></>}
       </Card>
 
@@ -245,10 +245,10 @@ export function TestBuilds({ dev, setDev }: { dev: DevState | null; setDev: (d: 
                 {[...rows.map((r) => ({ id: r.phone.udid, name: r.facts?.name ?? r.phone.udid })), ...records.filter((r) => !rows.some((x) => x.phone.udid === r.udid)).map((r) => ({ id: r.udid, name: r.phone_name }))].map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             )}
-            <Toggle on={prefs.close_without_asking} onChange={(v) => setPrefs({ ...prefs, close_without_asking: v })} label={t("Close Poki without asking")} />
+            <Toggle on={prefs.close_without_asking} onChange={(v) => setPrefs({ ...prefs, close_without_asking: v })} label={t("Close Nivo without asking")} />
             <Toggle on={prefs.keep_on_renew} onChange={(v) => setPrefs({ ...prefs, keep_on_renew: v })} label={t("Renewals keep the test build")} />
           </div>
-          <div className="muted small" style={{ marginTop: 8 }}>{t("Poki Setup checks GitHub every two minutes and takes new builds that match the filters.")}</div>
+          <div className="muted small" style={{ marginTop: 8 }}>{t("Nivo Setup checks GitHub every two minutes and takes new builds that match the filters.")}</div>
           <div className="row between" style={{ marginTop: 10 }}>
             <span className="muted small grow">{t("Downloaded builds")} {(dev.downloads_bytes / 1e6).toFixed(0)} MB</span>
             <Capsule kind="danger" sm disabled={!dev.downloads_bytes} onClick={async () => setDev(await api.testBuildsDeleteDownloads())}>{t("Delete downloads")}</Capsule>
@@ -272,7 +272,7 @@ export function useTestBuildSync(dev: DevState | null, setDev: (d: DevState) => 
       const account = await api.account().catch(() => null);
       if (p.auto_install && target && account?.signed_in) {
         try {
-          await installClosingPoki(target.phone.udid, target.facts?.name ?? t("Device"), false, null, buildRef(next));
+          await installClosingNivo(target.phone.udid, target.facts?.name ?? t("Device"), false, null, buildRef(next));
           notify(`${t("Installed test build")} ${next.run_number}`);
         } catch (e) { notify(`${t("Test build")} ${next.run_number} ${failureText(e)}`); }
         setDev(await api.testBuildSynced(next.run_id));

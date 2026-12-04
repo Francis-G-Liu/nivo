@@ -11,7 +11,7 @@ import { recorded, settingsPhone } from './fixtures/settings-phone.mjs';
 test('A repeated city label preserves the verified header when learning and reading a route', async t => {
   const sample = JSON.parse(await readFile(new URL('./fixtures/luma-route.json', import.meta.url), 'utf8'));
   sample.details = sample.details.slice(1).map(detail => ({ label: detail.value, value: '' }));
-  const directory = await mkdtemp(join(tmpdir(), 'poki-route-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-route-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new RouteStore(directory);
   const context = 'Read only. Do not register, sign in, send messages, or change settings.';
@@ -51,7 +51,7 @@ test('A repeated city label preserves the verified header when learning and read
 });
 
 test('Learned route search must not disguise filesystem failures as cache corruption', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-route-read-error-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-route-read-error-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   // A broken symlink gives a reliable ENOENT even when the test runs as root.
   await symlink(join(directory, 'missing-target.json'), join(directory, 'unreadable.json'));
@@ -62,7 +62,7 @@ test('Learned route search must not disguise filesystem failures as cache corrup
 test('An oversized matching task never mislabels a healthy route as a broken cache file', async t => {
   const sample = JSON.parse(await readFile(new URL('./fixtures/luma-route.json', import.meta.url), 'utf8'));
   sample.details = sample.details.slice(1).map(detail => ({ label: detail.value, value: '' }));
-  const directory = await mkdtemp(join(tmpdir(), 'poki-route-long-prompt-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-route-long-prompt-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new RouteStore(directory);
   const context = 'Read only. Do not register, sign in, send messages, or change settings.';
@@ -104,7 +104,7 @@ async function replay(store, prompt, phone) {
 }
 
 test('A demonstrated Settings route replays from the top of Settings after the free space changed', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-route-demonstration-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-route-demonstration-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const store = new RouteStore(directory), demonstration = recorded.demonstration;
   assert.ok(await store.learn({ ...demonstration, id: 'demonstration', device: 'fixture-device', verify: async () => true }), 'The demonstration compiles into a route');
@@ -115,7 +115,7 @@ test('A demonstrated Settings route replays from the top of Settings after the f
 
 test('A model run whose first batch missed a tap still teaches a route that replays from the top of Settings', async t => {
   for (const run of recorded.explorations) await t.test(run.name, async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'poki-route-exploration-'));
+    const directory = await mkdtemp(join(tmpdir(), 'nivo-route-exploration-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const store = new RouteStore(directory);
     assert.ok(await store.learn({ ...run, id: run.name, device: 'fixture-device', verify: async () => true }), 'Only the missed tap is dropped');
@@ -137,7 +137,7 @@ test('A failed step is dropped only when the screen after it is the screen it fa
     { name: 'a failed scroll that still moved the page', learned: false,
       trace: run.trace.map((entry, index) => index === scrolled - 1 ? { ...entry, error: true, result: 'The scroll could not be confirmed.' } : entry) },
   ]) await t.test(name, async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'poki-route-failed-step-'));
+    const directory = await mkdtemp(join(tmpdir(), 'nivo-route-failed-step-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const store = new RouteStore(directory);
     const route = await store.learn({ ...run, trace, id: name, device: 'fixture-device', verify: async () => true });

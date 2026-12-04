@@ -117,7 +117,7 @@ function evalWorkflowExpr(expr, context) {
 }
 
 function makeSandbox(t, { channels, changelog, ghState = {} } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'poki-promotion-gate-'));
+  const dir = mkdtempSync(join(tmpdir(), 'nivo-promotion-gate-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'bin'));
   mkdirSync(join(dir, '.github/scripts'), { recursive: true });
@@ -161,7 +161,7 @@ function makeSandbox(t, { channels, changelog, ghState = {} } = {}) {
           ...process.env,
           PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
           GH_TOKEN: 'stub-token',
-          GH_REPO: 'example/poki',
+          GH_REPO: 'example/nivo',
           GITHUB_RUN_ID: '900',
           GITHUB_OUTPUT: outputs,
           CALLS: calls,
@@ -178,7 +178,7 @@ function makeSandbox(t, { channels, changelog, ghState = {} } = {}) {
           ...process.env,
           PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
           GH_TOKEN: 'stub-token',
-          GH_REPO: 'example/poki',
+          GH_REPO: 'example/nivo',
           CALLS: calls,
           GH_STATE: JSON.stringify(ghState),
           ...env,
@@ -425,7 +425,7 @@ const stale042Changelog = [
   '## [0.4.2] Beta - 2026-11-15',
   '',
   '### Automation',
-  '- Automation watermark shows only while Poki operates your phone.',
+  '- Automation watermark shows only while Nivo operates your phone.',
   '',
   '## [0.4.1] - Unreleased',
   '',
@@ -575,7 +575,7 @@ test('promotion.py changelog rejects missing, undated, empty, and mismatched ver
     {
       name: 'beta.2 accepts exact beta.2 heading',
       args: ['changelog', '--version', '0.4.2-beta.2', '--channel', 'beta'],
-      content: '# Changelog\n\n## [0.4.2-beta.2] - 2026-11-16\n\n### Changed\n- Includes Poki Setup 0.2.4.\n',
+      content: '# Changelog\n\n## [0.4.2-beta.2] - 2026-11-16\n\n### Changed\n- Includes Nivo Setup 0.2.4.\n',
     },
     {
       name: 'stable accepts dated base heading',
@@ -659,7 +659,7 @@ test('publish-promotion checks out CHANGELOG.md into pipeline and includes the v
       '### Added',
       '- Rebuilt Live Voice with faster push-to-talk (#660).',
       '',
-      '[0.5.0-beta.1]: https://github.com/JosssphZhou/poki/releases/tag/app-0.5.0-beta.1',
+      '[0.5.0-beta.1]: https://github.com/Francis-G-Liu/nivo/releases/tag/app-0.5.0-beta.1',
       '',
     ].join('\n'),
   );
@@ -675,7 +675,7 @@ test('publish-promotion checks out CHANGELOG.md into pipeline and includes the v
   const notes = readFileSync(join(sandbox.dir, 'notes.md'), 'utf8');
   assert.match(notes, /Rebuilt Live Voice with faster push-to-talk \(#660\)\./);
   assert.doesNotMatch(notes, /^\[0\.5\.0-beta\.1\]: /m, 'trailing reference link definitions are stripped from release notes');
-  assert.match(notes, /Beta 1 of Poki 0\.5\.0/);
+  assert.match(notes, /Beta 1 of Nivo 0\.5\.0/);
 });
 
 test('repository CHANGELOG.md has a valid dated section for every release recorded in .github/channels.json', () => {

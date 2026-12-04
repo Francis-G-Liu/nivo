@@ -12,11 +12,11 @@ import { redactText } from '../src/install/redact.mjs';
 const exec = promisify(execFile);
 const cli = join(root, 'bin/install-iphone.mjs');
 const fakeBridge = join(root, 'src/install/fake-bridge.mjs');
-// The terminal path, unless a test turns the Poki Setup windows on with a fake osascript.
-const fastEnv = { POKI_INSTALL_WAIT_MS: '20000', POKI_INSTALL_POLL_MS: '20', POKI_INSTALL_RETRY_MS: '20', POKI_FAKE_DELAY_MS: '30', POKI_INSTALL_DIALOGS: '0' };
+// The terminal path, unless a test turns the Nivo Setup windows on with a fake osascript.
+const fastEnv = { NIVO_INSTALL_WAIT_MS: '20000', NIVO_INSTALL_POLL_MS: '20', NIVO_INSTALL_RETRY_MS: '20', NIVO_FAKE_DELAY_MS: '30', NIVO_INSTALL_DIALOGS: '0' };
 
 async function stateDir(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-install-test-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-install-test-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -25,7 +25,7 @@ async function stateDir(t) {
 // with the same subcommands the guide tells the agent to use.
 function runInstaller(state, { scenario = 'happy', env = {}, answer = {}, stateArgs = ['--state', state], args = [] } = {}) {
   const child = spawn(process.execPath, [cli, 'run', '--json', '--bridge', fakeBridge, ...stateArgs, ...args], {
-    env: { ...process.env, ...fastEnv, POKI_FAKE_SCENARIO: scenario, POKI_APPLE_ID: 'tester@example.com', POKI_SETUP_PASSWORD: 'correct horse', ...env },
+    env: { ...process.env, ...fastEnv, NIVO_FAKE_SCENARIO: scenario, NIVO_APPLE_ID: 'tester@example.com', NIVO_SETUP_PASSWORD: 'correct horse', ...env },
   });
   const events = [];
   let stderr = '';
@@ -47,7 +47,7 @@ test('update-only refuses configuration changes before contacting the phone', as
       const requestLog = join(state, 'requests.jsonl');
       const result = await runInstaller(state, {
         args: ['--update-only', ...args],
-        env: { POKI_FAKE_REQUEST_LOG: requestLog },
+        env: { NIVO_FAKE_REQUEST_LOG: requestLog },
       });
       assert.equal(result.code, 2, result.stderr);
       assert.deepEqual(result.events.at(-1), {
@@ -78,7 +78,7 @@ test('update-only reports guarded renewal and fresh device readback through the 
   for (const [scenario, exit, resultCode] of cases) await t.test(scenario, async t => {
     const state = await stateDir(t);
     const requestLog = join(state, 'requests.jsonl');
-    const result = await runInstaller(state, { scenario, args: ['--update-only'], env: { POKI_FAKE_REQUEST_LOG: requestLog } });
+    const result = await runInstaller(state, { scenario, args: ['--update-only'], env: { NIVO_FAKE_REQUEST_LOG: requestLog } });
     assert.equal(result.code, exit, result.stderr);
     assert.equal(result.events.at(-1).code, resultCode);
     assert.equal(result.events.at(-1).ok, exit === 0);
@@ -109,8 +109,8 @@ function typeCode(state, input, ...args) {
 }
 const personAnswers = state => ({
   apple_code: () => typeCode(state, '123456\n'),
-  open_poki: () => sub(state, 'done', 'open_poki'),
-  open_poki_tell: () => sub(state, 'done', 'open_poki'),
+  open_nivo: () => sub(state, 'done', 'open_nivo'),
+  open_nivo_tell: () => sub(state, 'done', 'open_nivo'),
 });
 
 test('runs every step in order, stops at each person step with one sentence, and continues once it is done', async t => {
@@ -118,15 +118,15 @@ test('runs every step in order, stops at each person step with one sentence, and
   const { code, events, stderr } = await runInstaller(state, { answer: personAnswers(state) });
   assert.equal(code, 0, stderr);
   const stepOrder = events.filter(e => e.event === 'step').map(e => e.step);
-  assert.deepEqual(stepOrder, ['setup_app', 'bridge', 'channel', 'apple_account', 'phone', 'install', 'open_poki', 'model_key', 'loopback', 'relay', 'check']);
+  assert.deepEqual(stepOrder, ['setup_app', 'bridge', 'channel', 'apple_account', 'phone', 'install', 'open_nivo', 'model_key', 'loopback', 'relay', 'check']);
   const waits = events.filter(e => e.event === 'wait').map(e => [e.wait, e.who]);
-  assert.deepEqual(waits, [['apple_code', 'input'], ['phone_plug', 'phone'], ['pair', 'phone'], ['devmode', 'phone'], ['open_poki', 'phone']]);
+  assert.deepEqual(waits, [['apple_code', 'input'], ['phone_plug', 'phone'], ['pair', 'phone'], ['devmode', 'phone'], ['open_nivo', 'phone']]);
   for (const wait of events.filter(e => e.event === 'wait')) assert.match(wait.say, /^[A-Z].{10,}[.:]$/s, `wait ${wait.wait} has a sentence for the person`);
   assert.ok(events.findIndex(e => e.event === 'wait' && e.wait === 'pair') < events.findIndex(e => e.event === 'done' && e.step === 'install'), 'install finishes after the Trust tap');
   const result = events.at(-1);
   assert.equal(result.event, 'result');
   assert.equal(result.ok, true);
-  assert.deepEqual(result.check, { poki: '0.2.8 (501)', developer_mode: true, paired: true, ddi_mounted: true, days_left: 7, relay: 'skipped' });
+  assert.deepEqual(result.check, { nivo: '0.2.8 (501)', developer_mode: true, paired: true, ddi_mounted: true, days_left: 7, relay: 'skipped' });
   const saved = JSON.parse(await readFile(join(state, 'run.json'), 'utf8'));
   assert.equal(saved.steps.check.status, 'ok');
   assert.doesNotMatch(JSON.stringify(events) + stderr + JSON.stringify(saved), /correct horse/, 'the Apple Account password never reaches output or state');
@@ -173,12 +173,12 @@ test('a DDI signing refusal gives Xcode recovery steps in the JSON failure resul
   assert.equal(code, 2, stderr);
   const result = events.at(-1);
   assert.equal(result.ok, false);
-  for (const pattern of [/Xcode 26\.6/, /iOS 27\.1/, /Update Xcode/, /iOS 27 requires Xcode 27/, /Open Xcode once/, /components/, /rerun the same command/, /Poki does not need to be reinstalled/]) assert.match(result.reason, pattern);
+  for (const pattern of [/Xcode 26\.6/, /iOS 27\.1/, /Update Xcode/, /iOS 27 requires Xcode 27/, /Open Xcode once/, /components/, /rerun the same command/, /Nivo does not need to be reinstalled/]) assert.match(result.reason, pattern);
 });
 
 test('a person stop that nobody answers ends with exit 3 and a rerun resumes from that step', async t => {
   const state = await stateDir(t);
-  const first = await runInstaller(state, { env: { POKI_INSTALL_WAIT_MS: '150' } });
+  const first = await runInstaller(state, { env: { NIVO_INSTALL_WAIT_MS: '150' } });
   assert.equal(first.code, 3, first.stderr);
   const { at, ...last } = first.events.at(-1);
   assert.deepEqual(last, { event: 'result', ok: false, waiting: 'apple_code', step: 'apple_account', rerun: 'node bin/install-iphone.mjs run' });
@@ -196,8 +196,8 @@ const secrets = {
   name: "Jamie's iPhone",
   anthropic: ['sk', 'ant', 'api03', 'FAKEFAKEFAKEFAKEFAKEFAKEFAKE0123456789'].join('-'),
   cloudflare: 'Zx9fakeCloudflareToken0123456789abcdefGHIJ',
-  relay: 'https://poki-relay.jamie-fake.workers.dev',
-  relayLink: 'poki://setup?relay=https%3A%2F%2Fpoki-relay.jamie-fake.workers.dev&secret=s3cr3tvalue',
+  relay: 'https://nivo-relay.jamie-fake.workers.dev',
+  relayLink: 'nivo://setup?relay=https%3A%2F%2Fnivo-relay.jamie-fake.workers.dev&secret=s3cr3tvalue',
   email: 'jamie.fake@example.com',
   wifi: '192.168.1.44',
   pairing: '<key>HostPrivateKey</key>\n<data>\nLS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVB\n</data>',
@@ -206,15 +206,15 @@ const secrets = {
 async function seedFailedRun(state) {
   await mkdir(join(state, 'setup-home/logs'), { recursive: true });
   await writeFile(join(state, 'run.json'), JSON.stringify({
-    started_at: '2026-11-08T22:00:00Z', channel: 'alpha', poki_setup: '0.2.1-319',
+    started_at: '2026-11-08T22:00:00Z', channel: 'alpha', nivo_setup: '0.2.1-319',
     steps: {
-      setup_app: { status: 'ok', detail: 'Poki Setup 0.2.1-319' },
+      setup_app: { status: 'ok', detail: 'Nivo Setup 0.2.1-319' },
       phone: { status: 'ok', detail: `${secrets.udid} ${secrets.name}` },
       install: { status: 'failed', code: 'trust_not_answered', reason: `Pairing ${secrets.udid} (${secrets.name}) timed out`, agent_fix: 'Ask the person to tap Trust and run again.' },
     },
     phones: [{ udid: secrets.udid, name: secrets.name, ios: '27.1', link: 'usb', wifi_address: secrets.wifi }],
   }));
-  await writeFile(join(state, 'setup-home/logs/poki-setup.log'), [
+  await writeFile(join(state, 'setup-home/logs/nivo-setup.log'), [
     `INFO pairing ${secrets.udid} name="${secrets.name}" serial ${secrets.serial}`,
     `INFO old style udid ${secrets.oldUdid}`,
     `DEBUG anthropic key ${secrets.anthropic}`,
@@ -258,7 +258,7 @@ test('the issue draft is only printed: it never runs gh, and it says the person 
   const { stdout } = await exec(process.execPath, [cli, 'issue', '--state', state], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
   await assert.rejects(readFile(join(state, 'gh-called')), { code: 'ENOENT' }, 'gh was not run');
   assert.match(stdout, /Show this draft to the person and submit it only after they say yes/);
-  assert.match(stdout, /gh issue create --repo JosssphZhou\/poki --template install-failure.yml|gh issue create --repo JosssphZhou\/poki --title/);
+  assert.match(stdout, /gh issue create --repo Francis-G-Liu\/nivo --template install-failure.yml|gh issue create --repo Francis-G-Liu\/nivo --title/);
   const draft = await readFile(join(state, 'issue-draft.md'), 'utf8');
   const template = await readFile(join(root, '.github/ISSUE_TEMPLATE/install-failure.yml'), 'utf8');
   const labels = [...template.matchAll(/^\s+label: (.+)$/gm)].map(m => m[1]);
@@ -268,40 +268,40 @@ test('the issue draft is only printed: it never runs gh, and it says the person 
 
 test('the agent guide documents every error code the installer can print', async () => {
   const { errors } = JSON.parse(await readFile(join(root, 'src/install/steps.json'), 'utf8'));
-  const guide = await readFile(join(root, 'skills/install-poki/SKILL.md'), 'utf8');
-  for (const code of Object.keys(errors)) assert.ok(guide.includes(`\`${code}\``), `skills/install-poki/SKILL.md explains ${code}`);
+  const guide = await readFile(join(root, 'skills/install-nivo/SKILL.md'), 'utf8');
+  for (const code of Object.keys(errors)) assert.ok(guide.includes(`\`${code}\``), `skills/install-nivo/SKILL.md explains ${code}`);
 });
 
-// A Poki Setup.app laid out as the installer puts it, whose helper is the fake bridge.
+// A Nivo Setup.app laid out as the installer puts it, whose helper is the fake bridge.
 async function fakeSetupApp(dir) {
-  const helper = join(dir, 'Poki Setup.app/Contents/MacOS/poki-setup-bridge');
-  await mkdir(join(dir, 'Poki Setup.app/Contents/MacOS'), { recursive: true });
+  const helper = join(dir, 'Nivo Setup.app/Contents/MacOS/nivo-setup-bridge');
+  await mkdir(join(dir, 'Nivo Setup.app/Contents/MacOS'), { recursive: true });
   await writeFile(helper, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(fakeBridge)}\n`);
   await chmod(helper, 0o755);
   return helper;
 }
 
 async function fakeHome(t) {
-  const home = await mkdtemp(join(tmpdir(), 'poki-install-home-'));
+  const home = await mkdtemp(join(tmpdir(), 'nivo-install-home-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   await fakeSetupApp(join(home, 'Applications'));
   return home;
 }
 
-test('phones and diagnose find the Poki Setup that run installs into ~/Applications, and a missing one is an error code, not a stack', async t => {
+test('phones and diagnose find the Nivo Setup that run installs into ~/Applications, and a missing one is an error code, not a stack', async t => {
   const state = await stateDir(t);
   const home = await fakeHome(t);
-  const empty = await mkdtemp(join(tmpdir(), 'poki-install-nopath-'));
+  const empty = await mkdtemp(join(tmpdir(), 'nivo-install-nopath-'));
   t.after(() => rm(empty, { recursive: true, force: true }));
-  const env = { ...process.env, HOME: home, PATH: empty, POKI_FAKE_UNPLUGGED_CALLS: '0' };
+  const env = { ...process.env, HOME: home, PATH: empty, NIVO_FAKE_UNPLUGGED_CALLS: '0' };
   const { stdout: phones } = await exec(process.execPath, [cli, 'phones', '--state', state], { env });
-  assert.match(phones, /00008999-000A11B22C33D44E/, 'phones lists the phone through ~/Applications/Poki Setup.app');
+  assert.match(phones, /00008999-000A11B22C33D44E/, 'phones lists the phone through ~/Applications/Nivo Setup.app');
   const { stdout: bundle } = await exec(process.execPath, [cli, 'diagnose', '--state', state], { env });
   const devices = JSON.parse(bundle).devices;
   assert.equal(devices.usbmuxd_error, undefined);
   assert.equal(devices.usbmuxd.length, 1, 'the bundle holds what usbmuxd sees');
 
-  const missing = await exec(process.execPath, [cli, 'phones', '--bridge', join(home, 'nowhere/poki-setup-bridge'), '--state', state], { env }).catch(error => error);
+  const missing = await exec(process.execPath, [cli, 'phones', '--bridge', join(home, 'nowhere/nivo-setup-bridge'), '--state', state], { env }).catch(error => error);
   assert.equal(missing.code, 2);
   assert.match(missing.stderr, /setup_app_missing/);
   assert.doesNotMatch(missing.stderr, /\n\s+at /, 'no stack trace');
@@ -309,13 +309,13 @@ test('phones and diagnose find the Poki Setup that run installs into ~/Applicati
 
 test('phones and diagnose use the helper the last run started, wherever it was', async t => {
   const state = await stateDir(t);
-  const home = await mkdtemp(join(tmpdir(), 'poki-install-home-'));
+  const home = await mkdtemp(join(tmpdir(), 'nivo-install-home-'));
   t.after(() => rm(home, { recursive: true, force: true }));
-  const elsewhere = await mkdtemp(join(tmpdir(), 'poki-install-app-'));
+  const elsewhere = await mkdtemp(join(tmpdir(), 'nivo-install-app-'));
   t.after(() => rm(elsewhere, { recursive: true, force: true }));
   const helper = await fakeSetupApp(elsewhere);
   await writeFile(join(state, 'run.json'), JSON.stringify({ steps: {}, setup_bridge: helper }));
-  const { stdout } = await exec(process.execPath, [cli, 'phones', '--state', state], { env: { ...process.env, HOME: home, POKI_FAKE_UNPLUGGED_CALLS: '0' } });
+  const { stdout } = await exec(process.execPath, [cli, 'phones', '--state', state], { env: { ...process.env, HOME: home, NIVO_FAKE_UNPLUGGED_CALLS: '0' } });
   assert.match(stdout, /00008999-000A11B22C33D44E/);
 });
 
@@ -337,7 +337,7 @@ test('the Apple code never goes on a command line: it is typed to stdin, and a c
   assert.equal((await readFile(join(state, 'inbox/apple-code'), 'utf8')).trim(), '654321');
   const manifest = await readFile(join(root, 'src/install/steps.json'), 'utf8');
   assert.doesNotMatch(manifest, /code 123456|Tell me the code/, 'the person stop does not ask for the code in chat or in arguments');
-  const guide = await readFile(join(root, 'skills/install-poki/SKILL.md'), 'utf8');
+  const guide = await readFile(join(root, 'skills/install-nivo/SKILL.md'), 'utf8');
   assert.doesNotMatch(guide, /code <digits>|pass through chat/);
 });
 
@@ -360,7 +360,7 @@ test('the Apple code command in the prompt works pasted into a new Terminal outs
   const withState = await runInstaller(state, { answer: { ...personAnswers(state), apple_code: async event => assert.equal(await pasteIntoNewTerminal(event.say, { cwd: elsewhere, env: { HOME: home } }), 0) } });
   assert.equal(withState.code, 0, withState.stderr);
   // The default state: no --state was given, so the command needs none, and finds the same folder from HOME.
-  const defaultState = join(home, 'Library/Application Support/PokiInstall');
+  const defaultState = join(home, 'Library/Application Support/NivoInstall');
   const withDefault = await runInstaller(defaultState, { stateArgs: [], env: { HOME: home }, answer: { ...personAnswers(defaultState), apple_code: async event => {
     assert.doesNotMatch(event.say, /--state/);
     assert.equal(await pasteIntoNewTerminal(event.say, { cwd: elsewhere, env: { HOME: home } }), 0);
@@ -368,46 +368,46 @@ test('the Apple code command in the prompt works pasted into a new Terminal outs
   assert.equal(withDefault.code, 0, withDefault.stderr);
 });
 
-test('the installer shows its own version and build, and diagnose and the issue draft carry the versions of the installer, Poki Setup and the installed Poki', async t => {
+test('the installer shows its own version and build, and diagnose and the issue draft carry the versions of the installer, Nivo Setup and the installed Nivo', async t => {
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-  const noGit = await mkdtemp(join(tmpdir(), 'poki-install-nogit-'));
+  const noGit = await mkdtemp(join(tmpdir(), 'nivo-install-nogit-'));
   t.after(() => rm(noGit, { recursive: true, force: true }));
-  const { stdout: version } = await exec(process.execPath, [cli, '--version'], { env: { ...process.env, PATH: noGit, POKI_BUILD_COMMIT: 'abc1234' } });
-  assert.equal(version.trim(), `Poki installer ${pkg.version} (abc1234)`, 'without git the recorded build commit is shown');
+  const { stdout: version } = await exec(process.execPath, [cli, '--version'], { env: { ...process.env, PATH: noGit, NIVO_BUILD_COMMIT: 'abc1234' } });
+  assert.equal(version.trim(), `Nivo installer ${pkg.version} (abc1234)`, 'without git the recorded build commit is shown');
   const { stdout: withGit } = await exec(process.execPath, [cli, '--version']);
-  assert.match(withGit.trim(), new RegExp(`^Poki installer ${pkg.version.replaceAll('.', '\\.')} \\([0-9a-f]{7,}\\)$`));
+  assert.match(withGit.trim(), new RegExp(`^Nivo installer ${pkg.version.replaceAll('.', '\\.')} \\([0-9a-f]{7,}\\)$`));
 
   const state = await stateDir(t);
-  const { code, events, stderr } = await runInstaller(state, { env: { POKI_BUILD_COMMIT: 'abc1234', PATH: `${noGit}:${dirname(process.execPath)}` }, answer: personAnswers(state) });
+  const { code, events, stderr } = await runInstaller(state, { env: { NIVO_BUILD_COMMIT: 'abc1234', PATH: `${noGit}:${dirname(process.execPath)}` }, answer: personAnswers(state) });
   assert.equal(code, 0, stderr);
   const { at, ...first } = events[0];
   assert.deepEqual(first, { event: 'installer', version: pkg.version, commit: 'abc1234' }, 'run starts by saying which installer it is');
 
-  const env = { ...process.env, PATH: noGit, POKI_BUILD_COMMIT: 'abc1234' };
+  const env = { ...process.env, PATH: noGit, NIVO_BUILD_COMMIT: 'abc1234' };
   const bundle = JSON.parse((await exec(process.execPath, [cli, 'diagnose', '--no-device', '--state', state], { env })).stdout);
   assert.deepEqual(bundle.installer, { version: pkg.version, commit: 'abc1234' });
-  assert.equal(bundle.poki_setup, '0.2.1 (319)');
-  assert.equal(bundle.poki, '0.2.8 (501)');
+  assert.equal(bundle.nivo_setup, '0.2.1 (319)');
+  assert.equal(bundle.nivo, '0.2.8 (501)');
   const draft = (await exec(process.execPath, [cli, 'issue', '--state', state], { env })).stdout;
-  assert.match(draft, new RegExp(`Poki Setup 0\\.2\\.1 \\(319\\)`));
-  assert.match(draft, /Poki 0\.2\.8 \(501\)/);
+  assert.match(draft, new RegExp(`Nivo Setup 0\\.2\\.1 \\(319\\)`));
+  assert.match(draft, /Nivo 0\.2\.8 \(501\)/);
   assert.match(draft, new RegExp(`installer ${pkg.version.replaceAll('.', '\\.')} \\(abc1234\\)`));
 });
 
 test('the bundle and the draft drop the Apple Account holder, the Mac name and phone names in other languages', async t => {
   const state = await stateDir(t);
   await seedFailedRun(state);
-  const bin = await mkdtemp(join(tmpdir(), 'poki-install-fakebin-'));
+  const bin = await mkdtemp(join(tmpdir(), 'nivo-install-fakebin-'));
   t.after(() => rm(bin, { recursive: true, force: true }));
   for (const [tool, answer] of [['scutil', "Quinn Fakeperson's MacBook Pro"], ['id', 'Quinn Fakeperson']]) {
     await writeFile(join(bin, tool), `#!/bin/sh\necho ${JSON.stringify(answer)}\n`);
     await chmod(join(bin, tool), 0o755);
   }
-  const log = join(state, 'setup-home/logs/poki-setup.log');
-  // Lines in the shape of Poki Setup's own log (desktop/core setup.rs, progress.rs, identity.rs).
+  const log = join(state, 'setup-home/logs/nivo-setup.log');
+  // Lines in the shape of Nivo Setup's own log (desktop/core setup.rs, progress.rs, identity.rs).
   await writeFile(log, [
     ...(await readFile(log, 'utf8')).split('\n'),
-    'INFO Signing Poki for Remy Testperson',
+    'INFO Signing Nivo for Remy Testperson',
     'INFO Remy Testperson (free, 7-day signing)',
     'INFO signed for Remy Testperson',
     'INFO development certificates machine=Quinn Fakeperson\'s MacBook Pro',
@@ -415,7 +415,7 @@ test('the bundle and the draft drop the Apple Account holder, the Mac name and p
     'INFO done pair: iPhone von Anna Beispiel · iOS 27.1',
     'INFO done pair: 李雷的iPhone · iOS 27.1',
     'INFO done pair: Studio Phone · iOS 26.0',
-    'INFO Poki 0.2.8 is on Hanako Nameless',
+    'INFO Nivo 0.2.8 is on Hanako Nameless',
     'INFO install step failed: The iPhone did not answer the Trust dialog in time.',
   ].join('\n'));
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
@@ -428,10 +428,10 @@ test('the bundle and the draft drop the Apple Account holder, the Mac name and p
   }
 });
 
-// macOS's osascript and security, faked: osascript answers each Poki Setup window the way a person would
+// macOS's osascript and security, faked: osascript answers each Nivo Setup window the way a person would
 // and logs what it was shown; security plays a login keychain with or without the installer's item.
 async function fakeMac(t, { cancel = false, keychain = null } = {}) {
-  const bin = await mkdtemp(join(tmpdir(), 'poki-install-mac-'));
+  const bin = await mkdtemp(join(tmpdir(), 'nivo-install-mac-'));
   t.after(() => rm(bin, { recursive: true, force: true }));
   const log = join(bin, 'osascript.log');
   await writeFile(join(bin, 'osascript'), `#!${process.execPath}
@@ -449,22 +449,22 @@ process.stdin.on('data', c => { script += c; }).on('end', () => {
   await writeFile(join(bin, 'security'), `#!/bin/sh\necho "$*" >> ${JSON.stringify(join(bin, 'security.log'))}\n${found}\n[ "$1" = delete-generic-password ] && exit 0\nexit 44\n`);
   for (const tool of ['osascript', 'security']) await chmod(join(bin, tool), 0o755);
   const shown = async () => (await readFile(log, 'utf8').catch(() => '')).split('\n').filter(Boolean).map(line => JSON.parse(line));
-  return { env: { PATH: `${bin}:${process.env.PATH}`, POKI_INSTALL_DIALOGS: '1', POKI_APPLE_ID: '', POKI_SETUP_PASSWORD: '' }, shown };
+  return { env: { PATH: `${bin}:${process.env.PATH}`, NIVO_INSTALL_DIALOGS: '1', NIVO_APPLE_ID: '', NIVO_SETUP_PASSWORD: '' }, shown };
 }
 
-test('with nothing to reuse, Poki Setup windows ask for the Apple Account and the code, so the person never opens Terminal', async t => {
+test('with nothing to reuse, Nivo Setup windows ask for the Apple Account and the code, so the person never opens Terminal', async t => {
   const state = await stateDir(t);
   const mac = await fakeMac(t);
-  const { code, events, stderr } = await runInstaller(state, { env: mac.env, answer: { open_poki: () => sub(state, 'done', 'open_poki') } });
+  const { code, events, stderr } = await runInstaller(state, { env: mac.env, answer: { open_nivo: () => sub(state, 'done', 'open_nivo') } });
   assert.equal(code, 0, stderr);
   const waits = events.filter(e => e.event === 'wait');
-  assert.deepEqual(waits.map(e => [e.wait, e.who]), [['apple_dialog', 'input'], ['apple_code_dialog', 'input'], ['phone_plug', 'phone'], ['pair', 'phone'], ['devmode', 'phone'], ['open_poki', 'phone']]);
+  assert.deepEqual(waits.map(e => [e.wait, e.who]), [['apple_dialog', 'input'], ['apple_code_dialog', 'input'], ['phone_plug', 'phone'], ['pair', 'phone'], ['devmode', 'phone'], ['open_nivo', 'phone']]);
   for (const wait of waits.slice(0, 2)) assert.doesNotMatch(wait.say, /Terminal|security |install-iphone/, `${wait.wait} sends the person to a window, not to Terminal`);
   const shown = await mac.shown();
   assert.equal(shown.length, 3, 'one window each for the email, the password and the code');
   for (const { argv, script } of shown) {
     assert.deepEqual(argv, [], 'the window text goes to osascript on stdin, not on its command line');
-    assert.match(script, /with title "Poki Setup"/);
+    assert.match(script, /with title "Nivo Setup"/);
   }
   assert.doesNotMatch(shown[0].script, /hidden answer/, 'the email is shown as typed');
   assert.match(shown[1].script, /hidden answer/, 'the password is hidden');
@@ -473,10 +473,10 @@ test('with nothing to reuse, Poki Setup windows ask for the Apple Account and th
   assert.match(shown[2].script, /verification code/);
   const saved = await readFile(join(state, 'run.json'), 'utf8');
   assert.doesNotMatch(JSON.stringify(events) + stderr + saved, /correct horse|123456/, 'neither the password nor the code reaches output or state');
-  assert.match(JSON.parse(saved).steps.apple_account.detail, /signed in with the password from the Poki Setup window/);
+  assert.match(JSON.parse(saved).steps.apple_account.detail, /signed in with the password from the Nivo Setup window/);
 });
 
-test('closing the Poki Setup window stops with apple_credentials_missing instead of signing in', async t => {
+test('closing the Nivo Setup window stops with apple_credentials_missing instead of signing in', async t => {
   const state = await stateDir(t);
   const mac = await fakeMac(t, { cancel: true });
   const { code, events, stderr } = await runInstaller(state, { env: mac.env });
@@ -485,14 +485,14 @@ test('closing the Poki Setup window stops with apple_credentials_missing instead
   assert.equal((await mac.shown()).length, 1, 'the window is shown once, not again and again');
 });
 
-test('a sign-in Poki Setup already keeps, or a password already in the keychain, is reused without any window', async t => {
+test('a sign-in Nivo Setup already keeps, or a password already in the keychain, is reused without any window', async t => {
   for (const [label, scenario, keychain] of [
-    ['Poki Setup is signed in', 'signed-in', null],
+    ['Nivo Setup is signed in', 'signed-in', null],
     ['the keychain item is there', 'happy', { account: 'tester@example.com', password: 'correct horse' }],
   ]) await t.test(label, async t => {
     const state = await stateDir(t);
     const mac = await fakeMac(t, { keychain });
-    const { code, events, stderr } = await runInstaller(state, { scenario, env: mac.env, answer: { open_poki: () => sub(state, 'done', 'open_poki'), apple_code_dialog: () => {} } });
+    const { code, events, stderr } = await runInstaller(state, { scenario, env: mac.env, answer: { open_nivo: () => sub(state, 'done', 'open_nivo'), apple_code_dialog: () => {} } });
     assert.equal(code, 0, stderr);
     const shown = await mac.shown();
     assert.ok(!shown.some(s => /Apple Account password/.test(s.script)), 'no window asks for the password');
@@ -504,7 +504,7 @@ test('a sign-in Poki Setup already keeps, or a password already in the keychain,
 test('a network error while signing in is retried with what the person already typed, without asking again', async t => {
   const state = await stateDir(t);
   const mac = await fakeMac(t);
-  const { code, events, stderr } = await runInstaller(state, { scenario: 'gsa-network', env: mac.env, answer: { open_poki: () => sub(state, 'done', 'open_poki') } });
+  const { code, events, stderr } = await runInstaller(state, { scenario: 'gsa-network', env: mac.env, answer: { open_nivo: () => sub(state, 'done', 'open_nivo') } });
   assert.equal(code, 0, stderr);
   const errors = events.filter(e => e.event === 'error');
   assert.deepEqual(errors.map(e => [e.code, e.retrying]), [['network', true]]);
@@ -512,40 +512,40 @@ test('a network error while signing in is retried with what the person already t
   assert.doesNotMatch(JSON.stringify(events) + stderr + await readFile(join(state, 'run.json'), 'utf8'), /correct horse/);
 });
 
-test('diagnose reads Poki Setup\'s own log where Poki Setup keeps it on macOS', async t => {
+test('diagnose reads Nivo Setup\'s own log where Nivo Setup keeps it on macOS', async t => {
   const home = await fakeHome(t);
   const state = await stateDir(t);
-  // directories::ProjectDirs::from("nz", "Poki", "Poki Setup") on macOS (desktop/core/src/paths.rs).
-  const logs = join(home, 'Library/Application Support/nz.Poki.Poki-Setup/logs');
+  // Nivo Setup's bundle id on macOS (desktop/core/src/paths.rs, Resources/Info.plist).
+  const logs = join(home, 'Library/Application Support/com.francisliu.nivo.setup/logs');
   await mkdir(logs, { recursive: true });
-  await writeFile(join(logs, 'poki-setup.log'), 'INFO install step failed: iOS refused the install.\n');
-  const env = { ...process.env, HOME: home, POKI_FAKE_UNPLUGGED_CALLS: '0' };
+  await writeFile(join(logs, 'nivo-setup.log'), 'INFO install step failed: iOS refused the install.\n');
+  const env = { ...process.env, HOME: home, NIVO_FAKE_UNPLUGGED_CALLS: '0' };
   const bundle = JSON.parse((await exec(process.execPath, [cli, 'diagnose', '--no-device', '--state', state], { env })).stdout);
-  assert.ok(bundle.poki_setup_log?.some(line => line.includes('iOS refused the install')), 'the bundle carries Poki Setup\'s log');
+  assert.ok(bundle.nivo_setup_log?.some(line => line.includes('iOS refused the install')), 'the bundle carries Nivo Setup\'s log');
 });
 
-test('diagnose drops the Apple team id and certificate ids from Poki Setup\'s log', async t => {
+test('diagnose drops the Apple team id and certificate ids from Nivo Setup\'s log', async t => {
   const home = await fakeHome(t);
   const state = await stateDir(t);
-  const setupHome = join(home, 'Library/Application Support/nz.Poki.Poki-Setup');
+  const setupHome = join(home, 'Library/Application Support/com.francisliu.nivo.setup');
   await mkdir(join(setupHome, 'logs'), { recursive: true });
   await mkdir(join(setupHome, 'state'), { recursive: true });
-  // The two lines as Poki Setup writes them while signing and installing, with made-up values.
-  await writeFile(join(setupHome, 'logs/poki-setup.log'), [
-    '2026-11-09T03:45:38.992476Z  INFO poki_setup_core::apple::portal: certificate request accepted certificate_id=QWERTY7788 cert_request_id=ZXCVB65432 serial=6F1A2B3C4D5E6F7A8B9C0D1E2F3A4B',
-    `2026-11-09T03:45:46.325548Z  INFO poki_setup_core::device::install: uploading and installing the app upgrade=false bytes=22817612 ipa=${setupHome}/cache/Poki-ABCDE12345-00008140-001A2B3C4D5E6F70.ipa`,
+  // The two lines as Nivo Setup writes them while signing and installing, with made-up values.
+  await writeFile(join(setupHome, 'logs/nivo-setup.log'), [
+    '2026-11-09T03:45:38.992476Z  INFO nivo_setup_core::apple::portal: certificate request accepted certificate_id=QWERTY7788 cert_request_id=ZXCVB65432 serial=6F1A2B3C4D5E6F7A8B9C0D1E2F3A4B',
+    `2026-11-09T03:45:46.325548Z  INFO nivo_setup_core::device::install: uploading and installing the app upgrade=false bytes=22817612 ipa=${setupHome}/cache/Nivo-ABCDE12345-00008140-001A2B3C4D5E6F70.ipa`,
     '',
   ].join('\n'));
   await writeFile(join(setupHome, 'state/phones.json'), JSON.stringify([{ udid: '00008140-001A2B3C4D5E6F70', team_id: 'ABCDE12345', team_is_free: true }]));
-  const env = { ...process.env, HOME: home, POKI_FAKE_UNPLUGGED_CALLS: '0' };
+  const env = { ...process.env, HOME: home, NIVO_FAKE_UNPLUGGED_CALLS: '0' };
   const { stdout } = await exec(process.execPath, [cli, 'diagnose', '--no-device', '--state', state], { env });
-  assert.ok(JSON.parse(stdout).poki_setup_log?.some(line => line.includes('uploading and installing the app')), 'the install line is still there');
+  assert.ok(JSON.parse(stdout).nivo_setup_log?.some(line => line.includes('uploading and installing the app')), 'the install line is still there');
   assert.doesNotMatch(stdout, /ABCDE12345/, 'the team id from phones.json is removed');
   assert.doesNotMatch(stdout, /QWERTY7788|ZXCVB65432/, 'the certificate ids are removed');
   // A team that phones.json no longer names, such as an earlier Apple Account's, goes by the file name.
-  const line = redactText('ipa=/tmp/cache/Poki-KLMNO67890-00008140-001A2B3C4D5E6F70.ipa');
+  const line = redactText('ipa=/tmp/cache/Nivo-KLMNO67890-00008140-001A2B3C4D5E6F70.ipa');
   assert.doesNotMatch(line, /KLMNO67890/, 'the team id in the ipa file name is removed');
-  assert.match(line, /Poki-.+\.ipa/, 'the file name keeps its shape');
+  assert.match(line, /Nivo-.+\.ipa/, 'the file name keeps its shape');
 });
 
 test('a phone that is already paired is not a person stop: the Trust reminder becomes a note', async t => {
@@ -556,11 +556,11 @@ test('a phone that is already paired is not a person stop: the Trust reminder be
   assert.ok(events.some(e => e.event === 'note' && /tap Trust/.test(e.text)), 'the reminder is still there as a note');
 });
 
-// The phone's side of the hand-off: Poki's container as the simulated Poki in fake-bridge.mjs keeps
+// The phone's side of the hand-off: Nivo's container as the simulated Nivo in fake-bridge.mjs keeps
 // it, a login keychain with one model key, and devicectl when a test gives the Mac Xcode.
 const modelKey = ['sk', 'proj', 'FAKEmodelKEY0123456789abcdefFAKEmodelKEY'].join('-');
 async function fakePhoneAndMac(t, { devicectl = false, keychainItem = 'openai-api-key' } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-install-handoff-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-install-handoff-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const container = join(dir, 'container');
   const bin = join(dir, 'bin');
@@ -584,9 +584,9 @@ if (a.slice(0, 4).join(' ') === 'devicectl device copy from') {
   mkdirSync(dirname(inside(arg('--destination'))), { recursive: true });
   copyFileSync(arg('--source'), inside(arg('--destination')));
 } else if (a.slice(0, 3).join(' ') === 'devicectl device info') {
-  const app = 'file:///private/var/containers/Bundle/Application/0F1E2D3C/Poki.app';
+  const app = 'file:///private/var/containers/Bundle/Application/0F1E2D3C/Nivo.app';
   const running = existsSync(join(${JSON.stringify(container)}, '.running'));
-  const result = a[3] === 'apps' ? { apps: [{ bundleIdentifier: arg('--bundle-id'), url: app + '/' }] } : { runningProcesses: running ? [{ executable: app + '/Poki' }] : [] };
+  const result = a[3] === 'apps' ? { apps: [{ bundleIdentifier: arg('--bundle-id'), url: app + '/' }] } : { runningProcesses: running ? [{ executable: app + '/Nivo' }] : [] };
   require('node:fs').writeFileSync(arg('--json-output'), JSON.stringify({ result }));
 } else process.exit(64);
 `);
@@ -594,7 +594,7 @@ if (a.slice(0, 4).join(' ') === 'devicectl device copy from') {
   const read = name => readFile(join(dir, name), 'utf8').catch(() => '');
   return {
     container,
-    env: { PATH: `${bin}:${process.env.PATH}`, POKI_FAKE_CONTAINER: container, POKI_FAKE_REQUEST_LOG: join(dir, 'requests.log') },
+    env: { PATH: `${bin}:${process.env.PATH}`, NIVO_FAKE_CONTAINER: container, NIVO_FAKE_REQUEST_LOG: join(dir, 'requests.log') },
     phoneKeychain: provider => readFile(join(container, '.keychain', provider), 'utf8').catch(() => null),
     securityLog: () => read('security.log'),
     xcrunLog: () => read('xcrun.log'),
@@ -602,29 +602,29 @@ if (a.slice(0, 4).join(' ') === 'devicectl device copy from') {
   };
 }
 
-test('Poki says by itself that it is open, so the install goes on with nobody running done open_poki', async t => {
+test('Nivo says by itself that it is open, so the install goes on with nobody running done open_nivo', async t => {
   const state = await stateDir(t);
   const mac = await fakePhoneAndMac(t);
   const { code, events, stderr } = await runInstaller(state, { env: mac.env, answer: { apple_code: () => typeCode(state, '123456\n') } });
   assert.equal(code, 0, stderr);
-  const open = events.find(e => e.event === 'wait' && e.wait === 'open_poki');
-  assert.ok(open, 'the person is still asked to trust the developer and open Poki');
-  assert.doesNotMatch(open.say, /Tell me/, 'nobody has to say Poki is open');
-  assert.match(events.find(e => e.event === 'done' && e.step === 'open_poki').detail, /Poki .* is open/);
+  const open = events.find(e => e.event === 'wait' && e.wait === 'open_nivo');
+  assert.ok(open, 'the person is still asked to trust the developer and open Nivo');
+  assert.doesNotMatch(open.say, /Tell me/, 'nobody has to say Nivo is open');
+  assert.match(events.find(e => e.event === 'done' && e.step === 'open_nivo').detail, /Nivo .* is open/);
   for (const event of events) assert.ok(!Number.isNaN(Date.parse(event.at)), `${event.event} carries the time it happened`);
 });
 
-test('with --model-key, the key goes from the Mac keychain into Poki sealed, Poki takes it, and it never appears in output, state, logs, diagnostics or a command line', async t => {
-  for (const devicectl of [false, true]) await t.test(devicectl ? 'Poki Setup 0.2.1 and Xcode: through devicectl' : 'through Poki Setup', async t => {
+test('with --model-key, the key goes from the Mac keychain into Nivo sealed, Nivo takes it, and it never appears in output, state, logs, diagnostics or a command line', async t => {
+  for (const devicectl of [false, true]) await t.test(devicectl ? 'Nivo Setup 0.2.1 and Xcode: through devicectl' : 'through Nivo Setup', async t => {
     const state = await stateDir(t);
     const mac = await fakePhoneAndMac(t, { devicectl });
     const { code, events, stderr } = await runInstaller(state, { scenario: devicectl ? 'old-bridge' : 'happy', env: mac.env, args: ['--model-key', 'openai'], answer: { apple_code: () => typeCode(state, '123456\n') } });
     assert.equal(code, 0, stderr);
-    assert.equal(await mac.phoneKeychain('openai'), modelKey, 'Poki on the phone has the key');
+    assert.equal(await mac.phoneKeychain('openai'), modelKey, 'Nivo on the phone has the key');
     assert.match(events.find(e => e.event === 'done' && e.step === 'model_key').detail, /openai/);
-    assert.ok(!events.some(e => e.wait === 'open_poki_tell'), 'Poki said it was open by itself');
+    assert.ok(!events.some(e => e.wait === 'open_nivo_tell'), 'Nivo said it was open by itself');
     if (devicectl) assert.match(await mac.xcrunLog(), /copy","to/, 'devicectl carried the sealed file');
-    else assert.match(await mac.requests(), /container_write/, 'Poki Setup carried the sealed file');
+    else assert.match(await mac.requests(), /container_write/, 'Nivo Setup carried the sealed file');
     const { stdout: bundle } = await sub(state, 'diagnose', '--no-device');
     const { stdout: issue } = await sub(state, 'issue');
     const seen = [JSON.stringify(events), stderr, await readFile(join(state, 'run.json'), 'utf8'), await readFile(join(state, 'bridge.log'), 'utf8').catch(() => ''),
@@ -653,7 +653,7 @@ test('a missing keychain item stops with model_key_missing and names the item, n
   assert.match(events.at(-1).reason, /openai-api-key/);
 });
 
-test('with no way into Poki\'s files (Poki Setup 0.2.1, no Xcode), the install falls back to asking the person', async t => {
+test('with no way into Nivo\'s files (Nivo Setup 0.2.1, no Xcode), the install falls back to asking the person', async t => {
   const state = await stateDir(t);
   const mac = await fakePhoneAndMac(t, { devicectl: false });
   const { code, events, stderr } = await runInstaller(state, { scenario: 'old-bridge', env: mac.env, args: ['--model-key', 'openai'], answer: personAnswers(state) });
@@ -661,26 +661,26 @@ test('with no way into Poki\'s files (Poki Setup 0.2.1, no Xcode), the install f
   assert.equal(events.at(-1).ok, false);
   assert.deepEqual(events.at(-1).unverified.map(s => s.step), ['model_key', 'loopback']);
   assert.ok(events.some(e => e.event === 'note' && /Settings > Models > Add Account/.test(e.text)));
-  assert.ok(events.some(e => e.event === 'wait' && e.wait === 'open_poki_tell' && /Tell me/.test(e.say)), 'the agent confirms Poki is open with done');
+  assert.ok(events.some(e => e.event === 'wait' && e.wait === 'open_nivo_tell' && /Tell me/.test(e.say)), 'the agent confirms Nivo is open with done');
   assert.match(events.find(e => e.event === 'skipped' && e.step === 'model_key').reason, /Settings > Models > Add Account/);
   assert.match(events.find(e => e.event === 'skipped' && e.step === 'loopback').reason, /10\.7\.0\.1/);
   assert.doesNotMatch(await mac.securityLog(), /api-key/, 'with nowhere to put it, the key is not read');
 });
 
-test('when Poki\'s local connection does not answer, the installer says Poki\'s own sentence for the VPN app and goes on once it answers', async t => {
+test('when Nivo\'s local connection does not answer, the installer says Nivo\'s own sentence for the VPN app and goes on once it answers', async t => {
   const state = await stateDir(t);
   const mac = await fakePhoneAndMac(t);
   const { code, events, stderr } = await runInstaller(state, { scenario: 'loopback-off', env: mac.env, answer: { apple_code: () => typeCode(state, '123456\n') } });
   assert.equal(code, 0, stderr);
   const wait = events.find(e => e.event === 'wait' && e.wait === 'loopback');
-  assert.match(wait.say, /Karing/, 'the sentence names the VPN app Poki found on the phone');
+  assert.match(wait.say, /Karing/, 'the sentence names the VPN app Nivo found on the phone');
   assert.ok(events.findIndex(e => e === wait) < events.findIndex(e => e.event === 'done' && e.step === 'loopback'));
 });
 
-test('the install-poki skill walks the same steps and person stops as the installer, in order', async () => {
+test('the install-nivo skill walks the same steps and person stops as the installer, in order', async () => {
   const manifest = JSON.parse(await readFile(join(root, 'src/install/steps.json'), 'utf8'));
-  const skill = await readFile(join(root, 'skills/install-poki/SKILL.md'), 'utf8');
-  assert.match(skill, /^---\nname: install-poki\ndescription: .+\n/, 'the skill has a name and a description');
+  const skill = await readFile(join(root, 'skills/install-nivo/SKILL.md'), 'utf8');
+  assert.match(skill, /^---\nname: install-nivo\ndescription: .+\n/, 'the skill has a name and a description');
   const listed = [...skill.matchAll(/^\d+\. \*\*`(\w+)`\*\*/gm)].map(m => m[1]);
   assert.deepEqual(listed, manifest.steps.map(s => s.id), 'one numbered line per installer step, in the installer\'s order');
   for (const wait of Object.keys(manifest.waits)) assert.ok(skill.includes(`\`${wait}\``), `the skill says what to do at ${wait}`);
@@ -691,7 +691,7 @@ test('expired signing is renewed on rerun and an expired final record is rejecte
   for (const staysExpired of [false, true]) await t.test(String(staysExpired), async t => {
     const state = await stateDir(t);
     const bridge = join(state, 'expired.mjs');
-    const expired = { udid: '00008999-000A11B22C33D44E', bundle_id: 'nz.zheha.poki.TEAMID1234', version: '0.2.8', build: '501', profile_expires_at: 1 };
+    const expired = { udid: '00008999-000A11B22C33D44E', bundle_id: 'com.francisliu.nivo.TEAMID1234', version: '0.2.8', build: '501', profile_expires_at: 1 };
     await writeFile(bridge, `
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -709,7 +709,7 @@ createInterface({ input: child.stdout }).on('line', line => {
   process.stdout.write(JSON.stringify(res) + '\\n');
 });
 `);
-    await writeFile(join(state, 'run.json'), JSON.stringify({ channel: 'alpha', dry_run: false, steps: { install: { status: 'ok' }, open_poki: { status: 'ok' } } }));
+    await writeFile(join(state, 'run.json'), JSON.stringify({ channel: 'alpha', dry_run: false, steps: { install: { status: 'ok' }, open_nivo: { status: 'ok' } } }));
     const result = await runInstaller(state, { args: ['--bridge', bridge], answer: personAnswers(state) });
     assert.ok(result.events.some(e => e.event === 'done' && e.step === 'install'), 'expired signing is installed again');
     assert.equal(result.code, staysExpired ? 2 : 0, result.stderr);
@@ -718,17 +718,17 @@ createInterface({ input: child.stdout }).on('line', line => {
   });
 });
 
-test('a Poki too old to write its hello still counts as open once devicectl sees it running', async t => {
+test('a Nivo too old to write its hello still counts as open once devicectl sees it running', async t => {
   const state = await stateDir(t);
   const mac = await fakePhoneAndMac(t, { devicectl: true });
-  const { code, events, stderr } = await runInstaller(state, { scenario: 'old-bridge,old-poki', env: mac.env, args: ['--model-key', 'openai'], answer: { apple_code: () => typeCode(state, '123456\n') } });
+  const { code, events, stderr } = await runInstaller(state, { scenario: 'old-bridge,old-nivo', env: mac.env, args: ['--model-key', 'openai'], answer: { apple_code: () => typeCode(state, '123456\n') } });
   assert.equal(code, 3, stderr);
   assert.equal(events.at(-1).ok, false);
   assert.deepEqual(events.at(-1).unverified.map(s => s.step), ['model_key', 'loopback']);
-  assert.match(events.find(e => e.event === 'done' && e.step === 'open_poki').detail, /running/);
+  assert.match(events.find(e => e.event === 'done' && e.step === 'open_nivo').detail, /running/);
   assert.match(events.find(e => e.event === 'skipped' && e.step === 'model_key').reason, /Settings > Models > Add Account/);
   assert.match(events.find(e => e.event === 'skipped' && e.step === 'loopback').reason, /10\.7\.0\.1/);
-  assert.doesNotMatch(await mac.securityLog(), /api-key/, 'a Poki that cannot take the key does not make the installer read it');
+  assert.doesNotMatch(await mac.securityLog(), /api-key/, 'a Nivo that cannot take the key does not make the installer read it');
 });
 
 test('wrong verification code reuses the pending sign-in once without re-running sign_in, and rate limits stop immediately', async t => {

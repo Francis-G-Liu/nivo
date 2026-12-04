@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end check of the bridge on a Mac without an iPhone.
 
-Starts poki-setup-bridge, talks to it over its pipe as the app does, and checks:
+Starts nivo-setup-bridge, talks to it over its pipe as the app does, and checks:
 - it answers app_info and account;
 - sign-in reaches Apple and Apple answers (for a made-up Apple Account: "wrong Apple Account or
   password", "locked" once Apple locks it, or since 2026-11 its IDMS server error with HTTP status
@@ -12,8 +12,8 @@ Starts poki-setup-bridge, talks to it over its pipe as the app does, and checks:
 import json, os, subprocess, sys, tempfile, threading, time
 
 bridge = sys.argv[1]
-home = tempfile.mkdtemp(prefix="poki-e2e-")
-env = dict(os.environ, HOME=home, POKI_SETUP_FILE_SECRETS="1", RUST_LOG="poki_setup_core=info")
+home = tempfile.mkdtemp(prefix="nivo-e2e-")
+env = dict(os.environ, HOME=home, NIVO_SETUP_FILE_SECRETS="1", RUST_LOG="nivo_setup_core=info")
 p = subprocess.Popen([bridge], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True, bufsize=1)
 
 # The helper's log still goes to this script's stderr; it is also kept, because the HTTP status
@@ -62,7 +62,7 @@ check("app_info", "ok" in r and r["ok"]["os"] == "macos", r)
 r = call(2, "account")
 check("account (signed out)", "ok" in r and r["ok"]["signed_in"] is False, r)
 for attempt in range(3):
-    r = call(3 + attempt, "sign_in", {"apple_id": "poki.setup.ci.nobody@example.com", "password": "not-a-real-password-1A", "keep_password": False}, 180)
+    r = call(3 + attempt, "sign_in", {"apple_id": "nivo.setup.ci.nobody@example.com", "password": "not-a-real-password-1A", "keep_password": False}, 180)
     msg = r.get("err", {}).get("message", "")
     if "cannot be completed" not in msg:
         break

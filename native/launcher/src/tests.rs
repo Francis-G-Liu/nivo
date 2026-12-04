@@ -9,7 +9,7 @@ use std::{
 };
 
 fn temp(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("poki-launcher-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("nivo-launcher-{}-{name}", std::process::id()))
 }
 
 fn wait_for(events: &Arc<Mutex<Vec<Value>>>, seconds: u64, check: impl Fn(&[Value]) -> bool) -> bool {
@@ -36,14 +36,14 @@ fn standalone_runner_listens_only_on_the_phone_loopback() {
     let mut environment = plist::Dictionary::new();
     environment.insert("USE_IP".into(), "0.0.0.0".into());
     launch::secure_runner_environment(&mut environment);
-    assert_eq!(environment.get("POKI_LAUNCHER").and_then(plist::Value::as_string), Some("1"));
+    assert_eq!(environment.get("NIVO_LAUNCHER").and_then(plist::Value::as_string), Some("1"));
     assert_eq!(environment.get("USE_IP").and_then(plist::Value::as_string), Some("127.0.0.1"));
 }
 
 #[test]
 fn pairing_files_of_either_kind_are_told_apart() {
     let path = temp("rp.plist");
-    std::fs::write(&path, RpPairingFile::generate("Poki").to_bytes()).unwrap();
+    std::fs::write(&path, RpPairingFile::generate("Nivo").to_bytes()).unwrap();
     assert_eq!(Pairing::read(&path, None).unwrap().kind(), PairingKind::Remote);
     std::fs::write(&path, b"<plist><dict><key>x</key><string>y</string></dict></plist>").unwrap();
     let failure = Pairing::read(&path, None).err().unwrap();
@@ -61,19 +61,19 @@ struct AppSays;
 
 impl AppSays {
     fn searching() -> Self {
-        poki_set_pairing_port_search(true);
+        nivo_set_pairing_port_search(true);
         AppSays
     }
 }
 
 impl Drop for AppSays {
     fn drop(&mut self) {
-        poki_set_pairing_port_search(false);
-        poki_set_remote_pairing_port(0);
+        nivo_set_pairing_port_search(false);
+        nivo_set_remote_pairing_port(0);
     }
 }
 
-/// The loopback is on and the phone's remote pairing service is not on the port Poki uses: iOS
+/// The loopback is on and the phone's remote pairing service is not on the port Nivo uses: iOS
 /// answers the connection with a refusal, and the app looks for the moved port. That is not "turn
 /// on the loopback" (the owner's loopback works); the launcher says the port moved, and keeps trying
 /// until the app sets the port it found.
@@ -82,7 +82,7 @@ fn a_refused_port_is_not_called_a_loopback_that_is_off_and_it_keeps_trying() {
     let _port = PORT_49152_TAKEN.lock().unwrap_or_else(|e| e.into_inner());
     let _app = AppSays::searching();
     let path = temp("rp2.plist");
-    std::fs::write(&path, RpPairingFile::generate("Poki").to_bytes()).unwrap();
+    std::fs::write(&path, RpPairingFile::generate("Nivo").to_bytes()).unwrap();
     // Nothing listens on 127.0.0.1:49152 here, and the address answers: a refusal.
     let config: Config = serde_json::from_value(json!({"pairing_file": path, "device_address": "127.0.0.1"})).unwrap();
     let events = Arc::new(Mutex::new(Vec::new()));
@@ -127,7 +127,7 @@ fn launch_without_the_device_while(
     let _app = searching.then(AppSays::searching);
     let name = format!("{in_process}-{mounted}-{}", loopback == Loopback::Refuses);
     let path = temp(&format!("rp-without-device-{name}.plist"));
-    std::fs::write(&path, RpPairingFile::generate("Poki").to_bytes()).unwrap();
+    std::fs::write(&path, RpPairingFile::generate("Nivo").to_bytes()).unwrap();
     let marker = temp(&format!("ddi-marker-{name}"));
     if mounted {
         std::fs::write(&marker, b"").unwrap();
@@ -189,7 +189,7 @@ fn without_the_image_a_refused_loopback_still_waits_for_the_network() {
     assert!(!events.iter().any(|v| v["state"] == "running"), "{events:?}");
 }
 
-/// Poki Runner (not in-process) needs the developer services to launch its runner, image or not.
+/// Nivo Runner (not in-process) needs the developer services to launch its runner, image or not.
 #[test]
 fn the_runner_app_waits_for_the_loopback_with_the_image_mounted() {
     let events = launch_without_the_device(false, true, Loopback::Refuses, settled);
@@ -221,7 +221,7 @@ fn without_the_image_a_dropped_handshake_still_fails() {
 
 /// On Wi-Fi with the image mounted, while the app looks for a moved remote pairing port, a refusal
 /// waits for that port and is not handed to the mounted image. The app never looks on cellular
-/// alone, so there the same refusal starts Poki's own session at once
+/// alone, so there the same refusal starts Nivo's own session at once
 /// (`with_the_image_mounted_a_refused_loopback_starts_the_local_session`), and it does here too once
 /// the search has ended.
 #[test]
@@ -247,12 +247,12 @@ async fn the_port_the_app_found_is_the_one_connected_to() {
         }
     });
     let path = temp("rp-moved.plist");
-    std::fs::write(&path, RpPairingFile::generate("Poki").to_bytes()).unwrap();
+    std::fs::write(&path, RpPairingFile::generate("Nivo").to_bytes()).unwrap();
     let mut pairing = Pairing::read(&path, None).unwrap();
     let address: std::net::IpAddr = "127.0.0.1".parse().unwrap();
     let before = Device::open(address, &mut pairing, Duration::from_secs(5)).await.err().expect("no phone here");
     assert_eq!(before.code, Some("pairing_port"), "{}", before.detail);
-    poki_set_remote_pairing_port(moved);
+    nivo_set_remote_pairing_port(moved);
     let after = Device::open(address, &mut pairing, Duration::from_secs(5)).await.err().expect("no phone here");
     drop(app);
     std::fs::remove_file(&path).unwrap();
@@ -483,7 +483,7 @@ async fn a_remote_pairing_service_that_takes_the_connection_and_never_answers_is
         }
     });
     let path = temp("rp-silent.plist");
-    std::fs::write(&path, RpPairingFile::generate("Poki").to_bytes()).unwrap();
+    std::fs::write(&path, RpPairingFile::generate("Nivo").to_bytes()).unwrap();
     let mut pairing = Pairing::read(&path, None).unwrap();
     let failure = match Device::open("127.0.0.1".parse().unwrap(), &mut pairing, Duration::from_secs(5)).await {
         Ok(_) => panic!("a service that closes every connection opened a tunnel"),
@@ -523,7 +523,7 @@ fn status_is_true_only_for_a_200() {
 fn pairing_advertises_what_bonjour_needs() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = events.clone();
-    let config = pair::PairConfig { host_name: "Poki".into(), out_path: temp("paired.plist"), identity_path: Some(temp("identity")) };
+    let config = pair::PairConfig { host_name: "Nivo".into(), out_path: temp("paired.plist"), identity_path: Some(temp("identity")) };
     let task = runtime().spawn(pair::run(config, move |e| sink.lock().unwrap().push(e)));
     assert!(wait_for(&events, 3, |e| e.iter().any(|v| v["event"] == "advertise")));
     let advertise = events.lock().unwrap()[0].clone();
@@ -534,7 +534,7 @@ fn pairing_advertises_what_bonjour_needs() {
     }
     assert_eq!(advertise["instance"], advertise["txt"]["identifier"]);
     task.abort();
-    // The host identity is kept, so the phone recognizes Poki next time.
+    // The host identity is kept, so the phone recognizes Nivo next time.
     assert_eq!(std::fs::read(temp("identity")).unwrap().len(), 16);
     let _ = std::fs::remove_file(temp("identity"));
 }
@@ -545,7 +545,7 @@ fn pairing_advertises_what_bonjour_needs() {
 async fn an_abandoned_pairing_ends_by_itself_within_ten_minutes() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let sink = events.clone();
-    let config = pair::PairConfig { host_name: "Poki".into(), out_path: temp("abandoned.plist"), identity_path: None };
+    let config = pair::PairConfig { host_name: "Nivo".into(), out_path: temp("abandoned.plist"), identity_path: None };
     let ended = tokio::time::timeout(Duration::from_secs(10 * 60 + 1), pair::run(config, move |e| sink.lock().unwrap().push(e))).await;
     assert!(ended.is_ok(), "the pairing was still waiting for the phone after ten minutes");
     let events = events.lock().unwrap();
@@ -557,15 +557,15 @@ async fn an_abandoned_pairing_ends_by_itself_within_ten_minutes() {
 fn an_unreadable_config_gives_null() {
     extern "C" fn ignore(_: *mut c_void, _: *const c_char) {}
     let bad = CString::new("{").unwrap();
-    assert!(unsafe { poki_launcher_new(bad.as_ptr(), ignore, std::ptr::null_mut()) }.is_null());
+    assert!(unsafe { nivo_launcher_new(bad.as_ptr(), ignore, std::ptr::null_mut()) }.is_null());
     let good = CString::new(r#"{"pairing_file": "/nowhere"}"#).unwrap();
-    let launcher = unsafe { poki_launcher_new(good.as_ptr(), ignore, std::ptr::null_mut()) };
+    let launcher = unsafe { nivo_launcher_new(good.as_ptr(), ignore, std::ptr::null_mut()) };
     assert!(!launcher.is_null());
-    let status = unsafe { poki_launcher_status(launcher) };
+    let status = unsafe { nivo_launcher_status(launcher) };
     assert!(unsafe { CStr::from_ptr(status) }.to_str().unwrap().contains("idle"));
     unsafe {
-        poki_string_free(status);
-        poki_launcher_free(launcher);
+        nivo_string_free(status);
+        nivo_launcher_free(launcher);
     }
 }
 
@@ -647,7 +647,7 @@ fn ios_before_26_4_mounts_the_personalized_image() {
 #[test]
 fn the_files_say_which_image_when_the_phone_does_not() {
     use crate::ddi::{Method, method_of_files};
-    let dir = std::env::temp_dir().join(format!("poki-ddi-kind-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nivo-ddi-kind-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for name in ["BuildManifest.plist", "Image.dmg", "Image.dmg.trustcache"] {
         std::fs::write(dir.join(name), b"x").unwrap();
@@ -689,7 +689,7 @@ fn the_personalized_image_is_checked_against_any_build_identity() {
 /// The real mirror files, when a developer points at them (not in CI: it needs the download).
 #[test]
 fn the_mirror_personalized_image_matches_its_manifest() {
-    let Ok(dir) = std::env::var("POKI_TEST_PERSONALIZED_DDI") else { return };
+    let Ok(dir) = std::env::var("NIVO_TEST_PERSONALIZED_DDI") else { return };
     let dir = std::path::Path::new(&dir);
     let manifest = std::fs::read(dir.join("BuildManifest.plist")).unwrap();
     let image = std::fs::read(dir.join("Image.dmg")).unwrap();

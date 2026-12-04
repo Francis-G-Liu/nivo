@@ -9,7 +9,7 @@ on:
     inputs:
       version: { type: string, required: true }
       build: { type: string, required: true }
-      # Which connection options to build: external (the one Poki Setup installs) and/or local.
+      # Which connection options to build: external (the one Nivo Setup installs) and/or local.
       editions: { type: string, required: false, default: external }
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           editions: ${{ inputs.editions || 'external' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Poki-unsigned
+          name: Nivo-unsigned
           path: out/
           if-no-files-found: error
       # Only main's caches reach other branches and tags; a branch's own help its next run.
@@ -45,8 +45,8 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libpoki_codex_voice.a
-            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libpoki_codex_voice.a.sha256
+            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a
+            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a.sha256
           key: ${{ steps.build.outputs.codex-voice-key }}
       - uses: actions/cache/save@v4
         with:

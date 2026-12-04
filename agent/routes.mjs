@@ -1,4 +1,4 @@
-// Source: poki-app gateway/routes.mjs at 9972d34.
+// Source: nivo-app gateway/routes.mjs at 9972d34.
 import { readFile, writeFile, mkdir, rename, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -7,7 +7,7 @@ import { flagOn } from '../src/element-flags.mjs';
 import { learnReadout, readCurrent } from './readout.mjs';
 
 const observationTools = new Set(['observe_device', 'list_elements', 'post_action_observation']);
-const passiveTools = new Set(['poki_mcp_status', 'list_apps', 'get_foreground_app', 'take_screenshot', 'acquire_device', 'renew_device', 'release_device']);
+const passiveTools = new Set(['nivo_mcp_status', 'list_apps', 'get_foreground_app', 'take_screenshot', 'acquire_device', 'renew_device', 'release_device']);
 const label = e => e.label ?? e.text ?? '';
 const role = e => e.role ?? e.type;
 const selector = selectorFor;
@@ -320,8 +320,8 @@ function ignoreInvalidRoute(path, reason = 'invalid') {
   if (warnedRouteFiles.has(path)) return;
   warnedRouteFiles.add(path);
   console.error(reason === 'incompatible'
-    ? 'Poki Agent: a cached learned route could not be reused for this task; the cache file was preserved.'
-    : 'Poki Agent: an invalid learned-route cache entry was skipped; the cache file was preserved.');
+    ? 'Nivo Agent: a cached learned route could not be reused for this task; the cache file was preserved.'
+    : 'Nivo Agent: an invalid learned-route cache entry was skipped; the cache file was preserved.');
 }
 
 function validStoredRoute(route) {

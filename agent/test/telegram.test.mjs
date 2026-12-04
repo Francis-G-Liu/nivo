@@ -7,7 +7,7 @@ import { TelegramSource } from '../telegram-source.mjs';
 import { makeTelegram } from './fixtures/telegram.mjs';
 
 async function setup(t) {
-  const stateDirectory = await mkdtemp(join(tmpdir(), 'poki-telegram-test-'));
+  const stateDirectory = await mkdtemp(join(tmpdir(), 'nivo-telegram-test-'));
   const api = await makeTelegram();
   const before = { ...process.env };
   process.env.TELEGRAM_API_URL = api.url;

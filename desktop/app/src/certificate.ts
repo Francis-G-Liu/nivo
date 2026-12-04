@@ -19,8 +19,8 @@ export function certificateWarning(certificate: CertificateToReplace, t: (key: s
     : fill("It expires in {days} days.", { days: String(days_left) });
   return [
     t("Your Apple Account has reached its development certificate limit."), identity, expiry,
-    t("Poki Setup on this computer cannot use the old certificate because its signing key is on the computer or in the app that created it."),
-    t("Replacing it lets this computer sign Poki. Every app signed with the old certificate will stop opening on all affected iPhones and iPads until it is reinstalled with a valid certificate."),
-    t("If another computer still signs Poki for you, use that computer instead."),
+    t("Nivo Setup on this computer cannot use the old certificate because its signing key is on the computer or in the app that created it."),
+    t("Replacing it lets this computer sign Nivo. Every app signed with the old certificate will stop opening on all affected iPhones and iPads until it is reinstalled with a valid certificate."),
+    t("If another computer still signs Nivo for you, use that computer instead."),
   ].join(" ");
 }

@@ -13,11 +13,11 @@ export async function updateOnly({ bridgePath, setupHome, udid, json, dryRun }) 
   const emit = (event, fields) => console.log(json ? JSON.stringify({ event, ...fields }) : `${event}: ${Object.entries(fields).map(([key, value]) => `${key}=${value}`).join(' ')}`);
   try {
     const path = dryRun ? fileURLToPath(new URL('./fake-bridge.mjs', import.meta.url)) : await bridgePath();
-    ({ bridge } = await Bridge.start(path, { env: setupHome ? { POKI_SETUP_HOME: setupHome } : {} }));
+    ({ bridge } = await Bridge.start(path, { env: setupHome ? { NIVO_SETUP_HOME: setupHome } : {} }));
     const info = await bridge.request('app_info');
     simulated = info.simulated === true;
     if (info.update_only !== 1) {
-      updateResult(false, 'update_unsupported', 'This Poki Setup cannot verify a configuration-preserving update; install a Poki Setup build with update-only support and retry.');
+      updateResult(false, 'update_unsupported', 'This Nivo Setup cannot verify a configuration-preserving update; install a Nivo Setup build with update-only support and retry.');
       return 2;
     }
     const plan = await bridge.request('update_inspect', { udid });
@@ -30,7 +30,7 @@ export async function updateOnly({ bridgePath, setupHome, udid, json, dryRun }) 
     const installed = await bridge.request('update_readback', { udid: plan.udid });
     emit('update_readback', { version: installed.version, build: installed.build });
     if (installed.version !== plan.target.version || installed.build !== plan.target.build) {
-      updateResult(false, 'update_readback_mismatch', 'The installed version does not match the target; keep Poki installed and ask for help checking this update.');
+      updateResult(false, 'update_readback_mismatch', 'The installed version does not match the target; keep Nivo installed and ask for help checking this update.');
       return 4;
     }
     updateResult(true, 'updated', undefined, simulated);
@@ -41,11 +41,11 @@ export async function updateOnly({ bridgePath, setupHome, udid, json, dryRun }) 
       return 4;
     }
     if (renewing && error.kind !== 'update_preflight') {
-      updateResult(false, 'update_install_failed', 'The verified update did not finish; keep Poki installed and check the iPhone before retrying update-only.');
+      updateResult(false, 'update_install_failed', 'The verified update did not finish; keep Nivo installed and check the iPhone before retrying update-only.');
       return 3;
     }
     // Only this protocol error contains public, fixed guidance. Other helper errors may contain identifiers.
-    const reason = error.kind === 'update_preflight' ? error.message : 'The update could not be verified; keep Poki installed and check the original signing computer and Poki Setup version.';
+    const reason = error.kind === 'update_preflight' ? error.message : 'The update could not be verified; keep Nivo installed and check the original signing computer and Nivo Setup version.';
     updateResult(false, 'update_preflight_failed', reason);
     return 2;
   } finally {

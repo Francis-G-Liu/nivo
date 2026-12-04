@@ -1,9 +1,9 @@
-# Poki Gym
+# Nivo Gym
 
 A small iPhone app for the iOS Simulator with one screen per case that trips UI automation. The
-look/do scenarios in `native/ios/PokiCore` run against it (bundle id `nz.zheha.poki.gym`).
+look/do scenarios in `native/ios/NivoCore` run against it (bundle id `com.francisliu.nivo.gym`).
 
-Open a scenario with `xcrun simctl openurl <udid> pokigym://<scenario>`, or from the menu:
+Open a scenario with `xcrun simctl openurl <udid> nivogym://<scenario>`, or from the menu:
 
 | Scenario | Screen |
 |---|---|
@@ -23,7 +23,7 @@ Open a scenario with `xcrun simctl openurl <udid> pokigym://<scenario>`, or from
 Every screen shows "Gym: <scenario>" at the top and "state: <last event>" at the bottom, so an agent
 can tell where it is and what its last action did from the tree alone.
 
-`.github/workflows/ios-gym.yml` builds the simulator app (artifact `PokiGym-simulator`) and opens
+`.github/workflows/ios-gym.yml` builds the simulator app (artifact `NivoGym-simulator`) and opens
 each screen once.
 
 ## Scorecard
@@ -35,11 +35,11 @@ not there). A run fails on any call that hangs, answers without a picture, misse
 does not move the screen. It runs on both automation paths in `.github/workflows/ios-gym.yml`:
 
 - job `scorecard` (the runner path): `check/main.swift` builds it as one more executable of the
-  PokiCore package from the same branch and calls PokiCore's MCP handler against a real
+  NivoCore package from the same branch and calls NivoCore's MCP handler against a real
   WebDriverAgent on the simulator. Table in the job summary and the `gym-scorecard` artifact.
-- job `scorecard-inprocess` (the in-process path, the app's default): Poki itself, built Debug for
-  the simulator, runs it through its own PokiCore and in-process session when launched with
-  `-pokiInProcess gym` (`Poki/Debug/InProcessProbe.swift`); approvals are answered as the owner
+- job `scorecard-inprocess` (the in-process path, the app's default): Nivo itself, built Debug for
+  the simulator, runs it through its own NivoCore and in-process session when launched with
+  `-nivoInProcess gym` (`Nivo/Debug/InProcessProbe.swift`); approvals are answered as the owner
   would on the Live Activity. Table in the job summary and the `gym-scorecard-inprocess` artifact,
   with `Documents/gym-scorecard.txt` and the pictures. The faults that kill the runner from outside
   are the runner path's only.

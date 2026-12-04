@@ -37,11 +37,11 @@ pub fn parse(url: &str) -> Result<Parts> {
     }
     let segs: Vec<&str> = u.path_segments().map(|s| s.collect()).unwrap_or_default();
     if segs.len() != 4 || segs[0] != "v1" || segs[3] != "mcp" {
-        return Err(Error::msg("A connector link looks like https://<relay>/v1/<label>/<secret>/mcp. Copy it from Poki's Connect tab."));
+        return Err(Error::msg("A connector link looks like https://<relay>/v1/<label>/<secret>/mcp. Copy it from Nivo's Connect tab."));
     }
     let label = segs[1];
     if label.len() != 52 || !label.chars().all(|c| matches!(c, 'a'..='z' | '2'..='7')) {
-        return Err(Error::msg("The label in that link is not one Poki makes (52 lowercase base32 characters)."));
+        return Err(Error::msg("The label in that link is not one Nivo makes (52 lowercase base32 characters)."));
     }
     Ok(Parts { origin: u.origin().ascii_serialization(), label: label.into(), secret: segs[2].into() })
 }
@@ -115,7 +115,7 @@ async fn check_connector(url: &str, parts: Parts) -> Result<Check> {
     // Register a client.
     let reg = http
         .post(format!("{base}/register"))
-        .json(&serde_json::json!({ "client_name": "Poki Setup check", "redirect_uris": ["http://127.0.0.1/poki-setup"], "token_endpoint_auth_method": "none", "grant_types": ["authorization_code"], "response_types": ["code"] }))
+        .json(&serde_json::json!({ "client_name": "Nivo Setup check", "redirect_uris": ["http://127.0.0.1/nivo-setup"], "token_endpoint_auth_method": "none", "grant_types": ["authorization_code"], "response_types": ["code"] }))
         .send()
         .await?;
     if !reg.status().is_success() {
@@ -135,7 +135,7 @@ async fn check_connector(url: &str, parts: Parts) -> Result<Check> {
     let auth = http
         .get(format!("{base}/authorize"))
         .timeout(std::time::Duration::from_secs(105))
-        .query(&[("response_type", "code"), ("client_id", client_id.as_str()), ("redirect_uri", "http://127.0.0.1/poki-setup"), ("code_challenge", challenge.as_str()), ("code_challenge_method", "S256"), ("state", "x")])
+        .query(&[("response_type", "code"), ("client_id", client_id.as_str()), ("redirect_uri", "http://127.0.0.1/nivo-setup"), ("code_challenge", challenge.as_str()), ("code_challenge_method", "S256"), ("state", "x")])
         .send()
         .await?;
     let code = match auth.status().as_u16() {
@@ -147,16 +147,16 @@ async fn check_connector(url: &str, parts: Parts) -> Result<Check> {
                 Some(c) => c,
                 None => {
                     let err = u.as_ref().and_then(|u| u.query_pairs().find(|(k, _)| k == "error").map(|(_, v)| v.to_string())).unwrap_or_default();
-                    return Ok(fail(true, true, if err == "access_denied" { "Authorization was not granted. Open Poki and approve the connection when prompted. If no prompt appears, check that the connector link is still valid.".into() } else { format!("Authorization failed: {err}") }));
+                    return Ok(fail(true, true, if err == "access_denied" { "Authorization was not granted. Open Nivo and approve the connection when prompted. If no prompt appears, check that the connector link is still valid.".into() } else { format!("Authorization failed: {err}") }));
                 }
             }
         }
-        503 => return Ok(fail(true, false, "The relay is up, but the phone is not connected to it. Open Poki on the iPhone and check Connect.".into())),
+        503 => return Ok(fail(true, false, "The relay is up, but the phone is not connected to it. Open Nivo on the iPhone and check Connect.".into())),
         s => return Ok(fail(true, false, format!("Authorization answered HTTP {s}."))),
     };
     let tok = http
         .post(format!("{base}/token"))
-        .form(&[("grant_type", "authorization_code"), ("code", code.as_str()), ("redirect_uri", "http://127.0.0.1/poki-setup"), ("client_id", client_id.as_str()), ("code_verifier", verifier.as_str())])
+        .form(&[("grant_type", "authorization_code"), ("code", code.as_str()), ("redirect_uri", "http://127.0.0.1/nivo-setup"), ("client_id", client_id.as_str()), ("code_verifier", verifier.as_str())])
         .send()
         .await?;
     if !tok.status().is_success() {
@@ -169,7 +169,7 @@ async fn check_connector(url: &str, parts: Parts) -> Result<Check> {
         .bearer_auth(&access)
         .header("Accept", "application/json, text/event-stream")
         .header("MCP-Protocol-Version", "2025-06-18")
-        .json(&serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "Poki Setup", "version": crate::VERSION } } }))
+        .json(&serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "Nivo Setup", "version": crate::VERSION } } }))
         .send()
         .await?;
     let session = init.headers().get("mcp-session-id").and_then(|v| v.to_str().ok()).map(|s| s.to_string());
@@ -200,7 +200,7 @@ async fn check_connector(url: &str, parts: Parts) -> Result<Check> {
 }
 
 /// An access token for a connector link, by the same sign-in a Claude connector does (register,
-/// authorize with PKCE, token). The phone may ask its owner the first time. poki-mcp uses it for the
+/// authorize with PKCE, token). The phone may ask its owner the first time. nivo-mcp uses it for the
 /// relay when no cable or Wi-Fi reaches the phone (issue #609).
 pub async fn access_token(url: &str, client_name: &str) -> Result<String> {
     use base64::Engine;
@@ -209,14 +209,14 @@ pub async fn access_token(url: &str, client_name: &str) -> Result<String> {
     let parts = parse(url)?;
     let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(60)).redirect(reqwest::redirect::Policy::none()).build()?;
     let base = format!("{}/v1/{}/{}", parts.origin, parts.label, parts.secret);
-    let redirect = "http://127.0.0.1/poki-mcp";
+    let redirect = "http://127.0.0.1/nivo-mcp";
     let reg = http
         .post(format!("{base}/register"))
         .json(&serde_json::json!({ "client_name": client_name, "redirect_uris": [redirect], "token_endpoint_auth_method": "none", "grant_types": ["authorization_code"], "response_types": ["code"] }))
         .send()
         .await?;
     if !reg.status().is_success() {
-        return Err(Error::msg(format!("The relay refused to register poki-mcp (HTTP {}).", reg.status())));
+        return Err(Error::msg(format!("The relay refused to register nivo-mcp (HTTP {}).", reg.status())));
     }
     let reg: serde_json::Value = reg.json().await?;
     let client_id = reg["client_id"].as_str().unwrap_or("").to_string();
@@ -234,9 +234,9 @@ pub async fn access_token(url: &str, client_name: &str) -> Result<String> {
         302 | 303 | 307 => {
             let loc = auth.headers().get("location").and_then(|l| l.to_str().ok()).unwrap_or("").to_string();
             reqwest::Url::parse(&loc).ok().and_then(|u| u.query_pairs().find(|(k, _)| k == "code").map(|(_, v)| v.to_string()))
-                .ok_or_else(|| Error::NeedsPerson("The phone did not allow poki-mcp through the relay. Open Poki and approve the connection when it asks.".into()))?
+                .ok_or_else(|| Error::NeedsPerson("The phone did not allow nivo-mcp through the relay. Open Nivo and approve the connection when it asks.".into()))?
         }
-        503 => return Err(Error::msg("The relay is up, but the phone is not connected to it. Open Poki on the iPhone.")),
+        503 => return Err(Error::msg("The relay is up, but the phone is not connected to it. Open Nivo on the iPhone.")),
         s => return Err(Error::msg(format!("The relay's sign-in answered HTTP {s}."))),
     };
     let tok = http
@@ -260,23 +260,23 @@ pub fn record_check(url: &str, check: &Check) -> Result<()> {
 }
 
 /// Ready-to-paste client setups for one link.
-/// How to add poki-mcp (`poki-setup mcp serve`, stdio) to the agents on this computer.
+/// How to add nivo-mcp (`nivo-setup mcp serve`, stdio) to the agents on this computer.
 pub fn local_snippets(cli: &str) -> Vec<(String, String)> {
     let quoted = if cli.contains(' ') { format!("\"{cli}\"") } else { cli.to_string() };
-    let json = serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "poki": { "command": cli, "args": ["mcp", "serve"] } } })).unwrap_or_default();
+    let json = serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "nivo": { "command": cli, "args": ["mcp", "serve"] } } })).unwrap_or_default();
     vec![
-        ("Claude Code".into(), format!("claude mcp add --scope user poki -- {quoted} mcp serve")),
-        ("Codex".into(), format!("codex mcp add poki -- {quoted} mcp serve")),
+        ("Claude Code".into(), format!("claude mcp add --scope user nivo -- {quoted} mcp serve")),
+        ("Codex".into(), format!("codex mcp add nivo -- {quoted} mcp serve")),
         ("Cursor, Claude Desktop and others (JSON)".into(), json),
     ]
 }
 
 pub fn snippets(url: &str) -> Vec<(String, String)> {
     vec![
-        ("Claude.ai".into(), "Settings → Connectors → Add custom connector → paste the link → Connect. Keep Poki online and approve the connection on the phone when prompted.".into()),
-        ("Claude Code".into(), format!("claude mcp add --transport http poki \"{url}\"")),
-        ("Claude Desktop (claude_desktop_config.json)".into(), serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "poki": { "type": "http", "url": url } } })).unwrap_or_default()),
-        ("Cursor (.cursor/mcp.json)".into(), serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "poki": { "url": url } } })).unwrap_or_default()),
+        ("Claude.ai".into(), "Settings → Connectors → Add custom connector → paste the link → Connect. Keep Nivo online and approve the connection on the phone when prompted.".into()),
+        ("Claude Code".into(), format!("claude mcp add --transport http nivo \"{url}\"")),
+        ("Claude Desktop (claude_desktop_config.json)".into(), serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "nivo": { "type": "http", "url": url } } })).unwrap_or_default()),
+        ("Cursor (.cursor/mcp.json)".into(), serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "nivo": { "url": url } } })).unwrap_or_default()),
         ("ChatGPT".into(), "Settings → Connectors → Advanced → Developer mode → Create → paste the link as the MCP server URL, authentication OAuth.".into()),
         ("curl".into(), format!("curl -sS -X POST \"{url}\" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \\\n  -H \"Authorization: Bearer $TOKEN\" -d '{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}}'")),
     ]
@@ -301,9 +301,9 @@ mod tests {
                 ("/.well-known/", "200 OK", "", "{}"),
                 ("/register ", "201 Created", "", r#"{"client_id":"fixture"}"#),
                 ("/authorize?", "302 Found", if approve {
-                    "Location: http://127.0.0.1/poki-setup?code=synthetic\r\n"
+                    "Location: http://127.0.0.1/nivo-setup?code=synthetic\r\n"
                 } else {
-                    "Location: http://127.0.0.1/poki-setup?error=access_denied\r\n"
+                    "Location: http://127.0.0.1/nivo-setup?error=access_denied\r\n"
                 }, ""),
                 ("/token ", "200 OK", "", r#"{"access_token":"synthetic"}"#),
                 ("/mcp ", "200 OK", "", "{}"),
@@ -351,9 +351,9 @@ mod tests {
     #[test]
     fn parse_and_redact() {
         let label = "a".repeat(52);
-        let url = format!("https://poki-relay.me.workers.dev/v1/{label}/{}/mcp", "s".repeat(43));
+        let url = format!("https://nivo-relay.me.workers.dev/v1/{label}/{}/mcp", "s".repeat(43));
         let p = parse(&url).unwrap();
-        assert_eq!(p.origin, "https://poki-relay.me.workers.dev");
+        assert_eq!(p.origin, "https://nivo-relay.me.workers.dev");
         assert_eq!(p.label, label);
         assert!(redact(&url).contains("aaaaaaaa…"));
         assert!(!redact(&url).contains("sss"));

@@ -1,6 +1,6 @@
-# Deploying your own Poki relay
+# Deploying your own Nivo relay
 
-Poki has no default relay. Each person deploys this Worker to their own Cloudflare account and enters its address in Poki on the iPhone, so screenshots and taps pass only through a Worker they control ([PRIVACY.md](PRIVACY.md)).
+Nivo has no default relay. Each person deploys this Worker to their own Cloudflare account and enters its address in Nivo on the iPhone, so screenshots and taps pass only through a Worker they control ([PRIVACY.md](PRIVACY.md)).
 
 ## Deploy with the script
 
@@ -9,11 +9,11 @@ You need Node.js 22 or later and a Cloudflare account.
 ```sh
 cd deploy/cf-relay
 npx wrangler login                        # once; or set CLOUDFLARE_API_TOKEN
-./deploy.sh                               # https://poki-relay.<your subdomain>.workers.dev
+./deploy.sh                               # https://nivo-relay.<your subdomain>.workers.dev
 ./deploy.sh --domain relay.example.com    # or a hostname on a zone in your account
 ```
 
-The script installs Wrangler from `package-lock.json`, makes `TOKEN_SECRET` on the first deploy (a later deploy keeps it, because changing it signs every MCP client out), deploys, and prints the relay address. In Poki, open **Connect**, tap **Relay address** and enter that address. `./deploy.sh --dry-run` builds and checks the Worker without uploading anything. After a deploy, `node test/phone-sim.mjs <relay address> --check` runs OAuth and an MCP call through it with a simulated phone.
+The script installs Wrangler from `package-lock.json`, makes `TOKEN_SECRET` on the first deploy (a later deploy keeps it, because changing it signs every MCP client out), deploys, and prints the relay address. In Nivo, open **Connect**, tap **Relay address** and enter that address. `./deploy.sh --dry-run` builds and checks the Worker without uploading anything. After a deploy, `node test/phone-sim.mjs <relay address> --check` runs OAuth and an MCP call through it with a simulated phone.
 
 The rest of this file describes what the Worker serves and the same settings for an upload through the Cloudflare API. `worker.js` is the bundled Worker, one ES module built from `src/index.js` with `npm run build`. Its only import is `cloudflare:workers`. `wrangler.toml` describes the same deployment for Wrangler.
 
@@ -42,7 +42,7 @@ The connector URL, meaning label plus secret, is the credential. The phone makes
 - **Revocation.** Every MCP request also checks the token's secret hash against the phone's live `access` list. Revoking a secret on the phone therefore ends every token issued for it at once.
 - **Code replay.** A code is not tracked as used, since that would need storage. A replayed code still needs the PKCE verifier.
 
-The relay uses the existing `consent` / `consent_res` frames and Poki's connection prompt; a separate web sign-in page is not needed. A phone that cannot answer the consent frame cannot grant a new authorization. Already-issued tokens and refreshes keep their existing behavior: this change does not add a remembered-client list, individual-client revocation, or refresh-token rotation. Revoke the connector secret to end its existing tokens.
+The relay uses the existing `consent` / `consent_res` frames and Nivo's connection prompt; a separate web sign-in page is not needed. A phone that cannot answer the consent frame cannot grant a new authorization. Already-issued tokens and refreshes keep their existing behavior: this change does not add a remembered-client list, individual-client revocation, or refresh-token rotation. Revoke the connector secret to end its existing tokens.
 
 Setting `ALLOW_SECRET_ONLY=1` also accepts MCP requests with no `Authorization` header, for clients without OAuth. The default is off.
 
@@ -69,7 +69,7 @@ Setting `ALLOW_SECRET_ONLY=1` also accepts MCP requests with no `Authorization` 
 **Compatibility date:** `2025-10-01`.
 **Observability:** off. Do not enable Logpush, Tail Workers or Workers Logs for this script.
 
-Script upload metadata for the API (`PUT /accounts/{account}/workers/scripts/poki-relay`, multipart, with `worker.js` as part `index.js`):
+Script upload metadata for the API (`PUT /accounts/{account}/workers/scripts/nivo-relay`, multipart, with `worker.js` as part `index.js`):
 
 ```json
 {
@@ -94,7 +94,7 @@ Script upload metadata for the API (`PUT /accounts/{account}/workers/scripts/pok
 
 ## Hostname
 
-`wrangler.toml` turns on the Worker's `workers.dev` address and names no hostname. `./deploy.sh --domain relay.example.com` attaches a Workers Custom Domain on a zone in your account instead. With routes on a zone you control, add both `<host>/v1/*` and `<host>/.well-known/*`, because OAuth metadata lives at the origin root, for example `/.well-known/oauth-protected-resource/v1/<label>/<secret>/mcp`. Anything that is not a relay path gets 404. The phone learns the address from the person, in Poki's **Connect** tab, and PokiCore dials it (`PokiCore.start(relay:)`).
+`wrangler.toml` turns on the Worker's `workers.dev` address and names no hostname. `./deploy.sh --domain relay.example.com` attaches a Workers Custom Domain on a zone in your account instead. With routes on a zone you control, add both `<host>/v1/*` and `<host>/.well-known/*`, because OAuth metadata lives at the origin root, for example `/.well-known/oauth-protected-resource/v1/<label>/<secret>/mcp`. Anything that is not a relay path gets 404. The phone learns the address from the person, in Nivo's **Connect** tab, and NivoCore dials it (`NivoCore.start(relay:)`).
 
 ## Cost model (Workers Paid)
 

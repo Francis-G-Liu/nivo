@@ -1,9 +1,9 @@
-# Builds Poki Gym (native/ios-gym) for the iOS Simulator and opens every scenario once, with a
+# Builds Nivo Gym (native/ios-gym) for the iOS Simulator and opens every scenario once, with a
 # screenshot of each, so the app that the look/do scenarios run against is known to work. Then the
-# scorecard job runs PokiCore's look/do (from the branch being run) through every scenario and a few faults against
+# scorecard job runs NivoCore's look/do (from the branch being run) through every scenario and a few faults against
 # a real WebDriverAgent on the simulator, and fails on any call that hangs, comes without a picture,
 # misses its budget or does not move the screen. The scorecard-inprocess job runs the same scorecard
-# inside Poki itself (the in-process path, the app's default: no runner), built for the simulator.
+# inside Nivo itself (the in-process path, the app's default: no runner), built for the simulator.
 name: iOS gym
 
 on:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       humanize:
-        description: "Touches and typing shaped after a person's (PokiCore's Humanize): on (the default) or off, for a speed comparison of the two on the same commit"
+        description: "Touches and typing shaped after a person's (NivoCore's Humanize): on (the default) or off, for a speed comparison of the two on the same commit"
         type: choice
         options: ["on", "off"]
         default: "on"
@@ -40,32 +40,32 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail
-          xcodebuild build -project native/ios-gym/PokiGym.xcodeproj -scheme PokiGym -configuration Debug \
+          xcodebuild build -project native/ios-gym/NivoGym.xcodeproj -scheme NivoGym -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/gym \
             CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/gym/Build/Products/Debug-iphonesimulator/PokiGym.app
-          (cd build/gym/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/PokiGym.app.zip" PokiGym.app)
+          test -d build/gym/Build/Products/Debug-iphonesimulator/NivoGym.app
+          (cd build/gym/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/NivoGym.app.zip" NivoGym.app)
       - name: Open every scenario on the simulator
         run: |
           set -euo pipefail
-          APP=build/gym/Build/Products/Debug-iphonesimulator/PokiGym.app
+          APP=build/gym/Build/Products/Debug-iphonesimulator/NivoGym.app
           RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"];print(r[-1]["identifier"])')
           TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys;d=[x for x in json.load(sys.stdin)["devicetypes"] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]];print(d[-1]["identifier"])')
-          UDID=$(xcrun simctl create poki-gym "$TYPE" "$RUNTIME")
+          UDID=$(xcrun simctl create nivo-gym "$TYPE" "$RUNTIME")
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           mkdir -p shots
-          PID=$(xcrun simctl launch "$UDID" nz.zheha.poki.gym | sed -E 's/.*: *//')
-          echo "Poki Gym pid $PID"
+          PID=$(xcrun simctl launch "$UDID" com.francisliu.nivo.gym | sed -E 's/.*: *//')
+          echo "Nivo Gym pid $PID"
           for s in menu animation alert paste list sheet focus dense dup fullscreen nav interrupt approval; do
-            [ "$s" = menu ] || xcrun simctl openurl "$UDID" "pokigym://$s"
+            [ "$s" = menu ] || xcrun simctl openurl "$UDID" "nivogym://$s"
             sleep 2
             xcrun simctl io "$UDID" screenshot "shots/$s.png" > /dev/null
-            kill -0 "$PID" 2>/dev/null || { echo "::error::Poki Gym died on $s"; ls ~/Library/Logs/DiagnosticReports/ | tail -3; exit 1; }
+            kill -0 "$PID" 2>/dev/null || { echo "::error::Nivo Gym died on $s"; ls ~/Library/Logs/DiagnosticReports/ | tail -3; exit 1; }
           done
           ls shots
       - uses: actions/upload-artifact@v4
-        with: { name: PokiGym-simulator, path: PokiGym.app.zip }
+        with: { name: NivoGym-simulator, path: NivoGym.app.zip }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: gym-shots, path: shots }
@@ -81,20 +81,20 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.ref }}" }
       - uses: actions/download-artifact@v4
-        with: { name: PokiGym-simulator, path: build }
-      - name: PokiCore (the MCP, from its own branch) with the gym driver as one more executable
+        with: { name: NivoGym-simulator, path: build }
+      - name: NivoCore (the MCP, from its own branch) with the gym driver as one more executable
         run: |
           git init -q build/core
           git -C build/core fetch -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" "$CORE_BRANCH"
           git -C build/core checkout -q FETCH_HEAD
-          echo "PokiCore at $(git -C build/core rev-parse --short HEAD)"
-          mkdir -p build/core/native/ios/PokiCore/Sources/poki-gym-check
-          cp native/ios-gym/check/*.swift build/core/native/ios/PokiCore/Sources/poki-gym-check/
+          echo "NivoCore at $(git -C build/core rev-parse --short HEAD)"
+          mkdir -p build/core/native/ios/NivoCore/Sources/nivo-gym-check
+          cp native/ios-gym/check/*.swift build/core/native/ios/NivoCore/Sources/nivo-gym-check/
           python3 - <<'PY'
-          p = 'build/core/native/ios/PokiCore/Package.swift'
+          p = 'build/core/native/ios/NivoCore/Package.swift'
           s = open(p).read()
-          s = s.replace('.executableTarget(name: "poki-sim-check", dependencies: ["PokiCore"]),', '.executableTarget(name: "poki-sim-check", dependencies: ["PokiCore"]),\n        .executableTarget(name: "poki-gym-check", dependencies: ["PokiCore"]),')
-          assert 'poki-gym-check' in s
+          s = s.replace('.executableTarget(name: "nivo-sim-check", dependencies: ["NivoCore"]),', '.executableTarget(name: "nivo-sim-check", dependencies: ["NivoCore"]),\n        .executableTarget(name: "nivo-gym-check", dependencies: ["NivoCore"]),')
+          assert 'nivo-gym-check' in s
           open(p, 'w').write(s)
           PY
       - name: WebDriverAgent (the runner's pinned version)
@@ -122,8 +122,8 @@ jobs:
           done
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          (cd build && unzip -oq PokiGym.app.zip)
-          xcrun simctl install "$UDID" build/PokiGym.app
+          (cd build && unzip -oq NivoGym.app.zip)
+          xcrun simctl install "$UDID" build/NivoGym.app
       - name: Build WebDriverAgent for the simulator
         run: xcodebuild -project build/wda/WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination "id=$UDID" -derivedDataPath build/wda-dd build-for-testing -quiet
       - name: Start WebDriverAgent (and keep the start script for the runner-killed fault)
@@ -143,15 +143,15 @@ jobs:
           chmod +x build/start-wda.sh
           build/start-wda.sh || { tail -50 build/wda.log; exit 1; }
       - name: Scorecard
-        working-directory: build/core/native/ios/PokiCore
+        working-directory: build/core/native/ios/NivoCore
         run: |
           set -o pipefail
-          POKI_HUMANIZE="${{ inputs.humanize || 'on' }}" POKI_PICTURES="$GITHUB_WORKSPACE/build/gym-pictures" POKI_WDA_START="$GITHUB_WORKSPACE/build/start-wda.sh" \
-            swift run -c release poki-gym-check 2>&1 | tee "$GITHUB_WORKSPACE/build/gym-scorecard.txt"
+          NIVO_HUMANIZE="${{ inputs.humanize || 'on' }}" NIVO_PICTURES="$GITHUB_WORKSPACE/build/gym-pictures" NIVO_WDA_START="$GITHUB_WORKSPACE/build/start-wda.sh" \
+            swift run -c release nivo-gym-check 2>&1 | tee "$GITHUB_WORKSPACE/build/gym-scorecard.txt"
       - name: Summary
         if: always()
         run: |
-          { echo "## Poki Gym scorecard (PokiCore $(git -C build/core rev-parse --short HEAD))"; echo; sed -n '/^| scenario/,$p' build/gym-scorecard.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## Nivo Gym scorecard (NivoCore $(git -C build/core rev-parse --short HEAD))"; echo; sed -n '/^| scenario/,$p' build/gym-scorecard.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
           tail -30 build/wda.log 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -170,20 +170,20 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.ref }}" }
       - uses: actions/download-artifact@v4
-        with: { name: PokiGym-simulator, path: build }
+        with: { name: NivoGym-simulator, path: build }
       - name: Use the newest Xcode
         run: |
           XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
-      - name: PokiLauncher for the simulator
+      - name: NivoLauncher for the simulator
         run: |
           set -euo pipefail
           native/launcher/fetch-idevice.sh
           rustup update stable --no-self-update && rustup default stable
           rustup target add aarch64-apple-ios-sim
           cargo build --release --locked --target aarch64-apple-ios-sim --manifest-path native/launcher/Cargo.toml
-      - name: Build Poki (Debug) for the simulator
+      - name: Build Nivo (Debug) for the simulator
         run: |
           set -euo pipefail
           native/ios-app/scripts/make-assets.sh
@@ -191,10 +191,10 @@ jobs:
           xcodegen generate --spec native/ios-app/project.yml
           mkdir -p build
           xcodebuild build \
-            -project native/ios-app/Poki.xcodeproj -scheme Poki -configuration Debug \
+            -project native/ios-app/Nivo.xcodeproj -scheme Nivo -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tee build/sim.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/sim/Build/Products/Debug-iphonesimulator/Poki.app || { grep -B2 -A6 "error:" build/sim.log | head -80; exit 1; }
+          test -d build/sim/Build/Products/Debug-iphonesimulator/Nivo.app || { grep -B2 -A6 "error:" build/sim.log | head -80; exit 1; }
       - name: Boot a simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -215,37 +215,37 @@ jobs:
           done
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          (cd build && unzip -oq PokiGym.app.zip)
-          xcrun simctl install "$UDID" build/PokiGym.app
-          xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/Poki.app
-      - name: Scorecard inside Poki (in-process path)
+          (cd build && unzip -oq NivoGym.app.zip)
+          xcrun simctl install "$UDID" build/NivoGym.app
+          xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/Nivo.app
+      - name: Scorecard inside Nivo (in-process path)
         run: |
           set -o pipefail
           # The in-process session needs the simulator platform's frameworks in the app's process
           # (as scripts/inprocess-sim/check.sh sets them).
           X="$(xcode-select -p)/Platforms/iPhoneSimulator.platform/Developer"
-          export SIMCTL_CHILD_POKI_SIMULATOR_DEVELOPER_DIR="$X"
+          export SIMCTL_CHILD_NIVO_SIMULATOR_DEVELOPER_DIR="$X"
           export SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$X/Library/Frameworks:$X/Library/PrivateFrameworks"
           export SIMCTL_CHILD_DYLD_LIBRARY_PATH="$X/usr/lib"
-          # Shaped or plain touches (PokiCore reads POKI_HUMANIZE; the workflow's input, on by default).
-          export SIMCTL_CHILD_POKI_HUMANIZE="${{ inputs.humanize || 'on' }}"
+          # Shaped or plain touches (NivoCore reads NIVO_HUMANIZE; the workflow's input, on by default).
+          export SIMCTL_CHILD_NIVO_HUMANIZE="${{ inputs.humanize || 'on' }}"
           echo "XCTest files in the simulator platform:"; find "$X/Library/Frameworks" "$X/Library/PrivateFrameworks" "$X/usr/lib" -maxdepth 1 \( -name 'XC*' -o -name 'lib_Testing*' \) 2>/dev/null
-          xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Poki" AND (eventMessage BEGINSWITH "PokiGym" OR eventMessage BEGINSWITH "PokiInProcess")' > build/gym-inprocess.log 2>&1 &
+          xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Nivo" AND (eventMessage BEGINSWITH "NivoGym" OR eventMessage BEGINSWITH "NivoInProcess")' > build/gym-inprocess.log 2>&1 &
           LOGPID=$!
-          xcrun simctl launch "$UDID" nz.zheha.poki -pokiInProcess gym
-          DOCS="$(xcrun simctl get_app_container "$UDID" nz.zheha.poki data)/Documents"
+          xcrun simctl launch "$UDID" com.francisliu.nivo -nivoInProcess gym
+          DOCS="$(xcrun simctl get_app_container "$UDID" com.francisliu.nivo data)/Documents"
           echo "Documents: $DOCS"
-          # Poki counts as gone on a crash report or five silent minutes in its log, not on launchctl
+          # Nivo counts as gone on a crash report or five silent minutes in its log, not on launchctl
           # (simctl spawn fails under load, right when a heavy tree read is on).
           quiet=0; last=-1
           for i in $(seq 1 240); do
             [ -s "$DOCS/gym-scorecard.txt" ] && break
             size=$(stat -f%z build/gym-inprocess.log 2>/dev/null || echo 0)
             if [ "$size" != "$last" ]; then last=$size; quiet=0; else quiet=$((quiet + 1)); fi
-            if ls ~/Library/Logs/DiagnosticReports/Poki-*.ips >/dev/null 2>&1 || [ "$quiet" -ge 30 ]; then
-              echo "::error::Poki crashed or has been silent for 5 min (after $((i * 10)) s)"
-              xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i poki || true
-              for f in $(ls -t ~/Library/Logs/DiagnosticReports/Poki-*.ips 2>/dev/null | head -1); do head -120 "$f"; cp "$f" build/ || true; done
+            if ls ~/Library/Logs/DiagnosticReports/Nivo-*.ips >/dev/null 2>&1 || [ "$quiet" -ge 30 ]; then
+              echo "::error::Nivo crashed or has been silent for 5 min (after $((i * 10)) s)"
+              xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i nivo || true
+              for f in $(ls -t ~/Library/Logs/DiagnosticReports/Nivo-*.ips 2>/dev/null | head -1); do head -120 "$f"; cp "$f" build/ || true; done
               tail -40 build/gym-inprocess.log
               break
             fi
@@ -262,7 +262,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo "## Poki Gym scorecard, in-process path ($(git rev-parse --short HEAD))"; echo; sed -n '/^| scenario/,$p' build/gym-scorecard-inprocess.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## Nivo Gym scorecard, in-process path ($(git rev-parse --short HEAD))"; echo; sed -n '/^| scenario/,$p' build/gym-scorecard-inprocess.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

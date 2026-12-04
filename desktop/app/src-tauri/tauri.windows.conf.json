@@ -1,5 +1,5 @@
 {
   "bundle": {
-    "resources": { "../../target/release/poki-setup.exe": "poki-setup.exe" }
+    "resources": { "../../target/release/nivo-setup.exe": "nivo-setup.exe" }
   }
 }

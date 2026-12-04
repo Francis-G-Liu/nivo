@@ -12,7 +12,7 @@ import { taskServices } from './fixtures/task-services.mjs';
 import { runnerFixture } from './fixtures/runner.mjs';
 
 test('Delayed openings preserve replies for new and reused tasks', { timeout: 30000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-opening-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-opening-'));
   const state = join(directory, 'state');
   const services = await taskServices(join(directory, 'mcp'), { route: true, appSearch: true });
   const messageTimes = [];
@@ -27,16 +27,16 @@ test('Delayed openings preserve replies for new and reused tasks', { timeout: 30
   await writeFile(config, JSON.stringify({ sender: 'allowed@example.test', chatGuid: 'any;-;allowed@example.test',
     device: 'synthetic-device', model: 'gpt-5.4', auth: 'api-key' }));
   const env = { ...process.env, IDEVICE_TOOLS: process.execPath, OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL,
-    POKI_MCP_STATE_DIR: join(directory, 'mcp'), BLUEBUBBLES_URL: api.url, BLUEBUBBLES_PASSWORD: api.password };
-  delete env.POKI_AGENT_SERVICE_TIER;
-  delete env.POKI_AGENT_STEP_TIMEOUT;
+    NIVO_MCP_STATE_DIR: join(directory, 'mcp'), BLUEBUBBLES_URL: api.url, BLUEBUBBLES_PASSWORD: api.password };
+  delete env.NIVO_AGENT_SERVICE_TIER;
+  delete env.NIVO_AGENT_STEP_TIMEOUT;
   const child = spawn(process.execPath, ['agent/imessage.mjs', '--config', config, '--state', state],
     { cwd: resolve(import.meta.dirname, '../..'), env, stdio: ['ignore', 'pipe', 'pipe'] });
   const exited = once(child, 'exit');
   let transcript = '', started = false, index = 0, modelBaseline = 0, deviceBaseline = 0, failure;
   let handling = Promise.resolve();
   const replies = [], records = [], openings = [];
-  const deviceCount = () => services.deviceCalls.filter(call => call.name !== 'poki_mcp_status').length;
+  const deviceCount = () => services.deviceCalls.filter(call => call.name !== 'nivo_mcp_status').length;
   const addTask = () => {
     const text = scenarios[index].prompt;
     messageTimes.push(performance.now());
@@ -99,8 +99,8 @@ test('Delayed openings preserve replies for new and reused tasks', { timeout: 30
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
     await exited; await handling;
     await api.close(); await services.close();
-    if (process.env.POKI_CHANNEL_EVIDENCE) {
-      const evidence = join(resolve(process.env.POKI_CHANNEL_EVIDENCE), 'natural-opening');
+    if (process.env.NIVO_CHANNEL_EVIDENCE) {
+      const evidence = join(resolve(process.env.NIVO_CHANNEL_EVIDENCE), 'natural-opening');
       await mkdir(evidence, { recursive: true });
       await writeFile(join(evidence, 'worker-terminal.txt'), transcript);
       await writeFile(join(evidence, 'opening-and-task-evidence.json'), JSON.stringify({
@@ -169,9 +169,9 @@ test('Results are delivered before returning to the original foreground and rele
     else assert.doesNotMatch(runner.task.snapshot.warning ?? '', /restore/i);
     evidence.push({ scenario, final: services.foreground, events: [...services.events], metrics: runner.task.snapshot.metrics });
   }
-  if (process.env.POKI_CHANNEL_EVIDENCE) {
-    await mkdir(process.env.POKI_CHANNEL_EVIDENCE, { recursive: true });
-    await writeFile(join(process.env.POKI_CHANNEL_EVIDENCE, 'foreground-return.json'), JSON.stringify(evidence, null, 2));
+  if (process.env.NIVO_CHANNEL_EVIDENCE) {
+    await mkdir(process.env.NIVO_CHANNEL_EVIDENCE, { recursive: true });
+    await writeFile(join(process.env.NIVO_CHANNEL_EVIDENCE, 'foreground-return.json'), JSON.stringify(evidence, null, 2));
   }
 });
 

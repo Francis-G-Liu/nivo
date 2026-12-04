@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Cut Poki's two Allo faces from Allo's variable font (SIL OFL 1.1, github.com/joshpuckett/allo).
+"""Cut Nivo's two Allo faces from Allo's variable font (SIL OFL 1.1, github.com/joshpuckett/allo).
 
     python3 -m pip install fonttools==4.60.2
     python3 make-allo-fonts.py AlloVariable.ttf ../Shared/Fonts
 
 Allo Text is the body face: the designer's default roundness (ROND 50) at the Text optical size.
-Allo Rounded is for the Poki name, titles and prominent text: a little rounder (ROND 70, short of
+Allo Rounded is for the Nivo name, titles and prominent text: a little rounder (ROND 70, short of
 the fully round 100) at a larger optical size. Static fonts keep SwiftUI's Font.custom(_:size:
 relativeTo:) working with Dynamic Type, and give each weight a name of its own.
 
@@ -71,9 +71,9 @@ def cut(source, face, settings, weight, out_dir):
     ribbi = weight in (400, 700)
     set_name(font, 1, family if ribbi else f"{family} {style}")
     set_name(font, 2, style if ribbi else "Regular")
-    set_name(font, 3, f"1.0.3;POKI;{postscript}")
+    set_name(font, 3, f"1.0.3;NIVO;{postscript}")
     set_name(font, 4, f"{family} {style}")
-    set_name(font, 5, "Version 1.0.3; cut for Poki")
+    set_name(font, 5, "Version 1.0.3; cut for Nivo")
     set_name(font, 6, postscript)
     set_name(font, 16, family)
     set_name(font, 17, style)

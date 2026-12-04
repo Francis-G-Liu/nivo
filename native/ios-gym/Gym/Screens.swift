@@ -90,7 +90,7 @@ struct InterruptScreen: View {
     }
 }
 
-/// A payment button: PokiCore holds the tap for the owner's approval (the app's Allow), then sends
+/// A payment button: NivoCore holds the tap for the owner's approval (the app's Allow), then sends
 /// it in the same call; the state shows whether the tap landed.
 struct PayScreen: View {
     @EnvironmentObject var state: GymState

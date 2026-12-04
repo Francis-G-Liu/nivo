@@ -19,5 +19,5 @@ AI assistance: None, Claude Code, Codex, or Other. I have reviewed and understan
 <!--
 No checkboxes to tick. Before you submit, remove passcodes, tokens, pairing records, and private
 screen contents from this PR. The license release is a one-time step: on your first pull request,
-Poki Repo Bot asks you to agree to CONTRIBUTOR_AGREEMENT.md with one comment.
+Nivo Repo Bot asks you to agree to CONTRIBUTOR_AGREEMENT.md with one comment.
 -->

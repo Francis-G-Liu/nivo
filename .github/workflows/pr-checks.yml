@@ -1,5 +1,5 @@
 # Quick checks on every PR, on Linux and Windows so they never take one of the 5 macOS runners the
-# builds share: Poki Setup's core tests (release picking, pairing, signing), the Rust lockfiles
+# builds share: Nivo Setup's core tests (release picking, pairing, signing), the Rust lockfiles
 # (a stale Cargo.lock once broke a release build), and the workflows themselves. The macOS work
 # (the app, the Gym) runs on main and on promotions only.
 name: PR checks
@@ -25,8 +25,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: desktop, save-if: false }
       - run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
-      - run: cargo test -p poki-setup-core -p poki-setup-cli --manifest-path desktop/Cargo.toml
-        env: { POKI_SETUP_FILE_SECRETS: "1" }
+      - run: cargo test -p nivo-setup-core -p nivo-setup-cli --manifest-path desktop/Cargo.toml
+        env: { NIVO_SETUP_FILE_SECRETS: "1" }
 
   lockfiles:
     runs-on: ubuntu-24.04
@@ -51,7 +51,7 @@ jobs:
         with: { workspaces: desktop, save-if: false }
       - name: Apple sign-in regression tests (Windows)
         run: |
-          cargo test --locked -p poki-setup-core --manifest-path desktop/Cargo.toml apple::gsa::
+          cargo test --locked -p nivo-setup-core --manifest-path desktop/Cargo.toml apple::gsa::
 
   workflows:
     runs-on: ubuntu-24.04

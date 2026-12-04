@@ -26,7 +26,7 @@ source_dir="$build_dir/$revision"
 release_lto="${CARGO_PROFILE_RELEASE_LTO:-false}"
 release_opt_level="${CARGO_PROFILE_RELEASE_OPT_LEVEL:-s}"
 release_codegen_units="${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-8}"
-output_lib="$build_dir/target/$target/release/libpoki_codex_voice.a"
+output_lib="$build_dir/target/$target/release/libnivo_codex_voice.a"
 stamp_file="${output_lib}.sha256"
 
 if [[ "$mode" == build ]]; then
@@ -34,7 +34,7 @@ if [[ "$mode" == build ]]; then
         "$adapter_dir/build.sh" \
         "$adapter_dir/Cargo.toml" \
         "$adapter_dir/src/lib.rs" \
-        "$adapter_dir/poki_codex_voice.h" <<'PY'
+        "$adapter_dir/nivo_codex_voice.h" <<'PY'
 import hashlib, pathlib, sys
 h = hashlib.sha256()
 for meta in sys.argv[1:6]:
@@ -57,15 +57,15 @@ if [[ "$target" != host ]] && ! rustup target list --toolchain stable --installe
 fi
 
 mkdir -p "$build_dir"
-if [[ "$target" == host && ! -f "$source_dir/.poki-prepared" ]]; then
+if [[ "$target" == host && ! -f "$source_dir/.nivo-prepared" ]]; then
     for existing in "$repo/build/codex-voice/aarch64-apple-ios-sim/$revision" "$repo/build/codex-voice/aarch64-apple-ios/$revision"; do
-        if [[ -f "$existing/.poki-prepared" ]]; then
+        if [[ -f "$existing/.nivo-prepared" ]]; then
             source_dir="$existing"
             break
         fi
     done
 fi
-if [[ ! -f "$source_dir/.poki-prepared" ]]; then
+if [[ ! -f "$source_dir/.nivo-prepared" ]]; then
     mkdir -p "$source_dir"
     curl -fsSL "https://codeload.github.com/openai/codex/tar.gz/$revision" \
         | tar -xz -C "$source_dir" --strip-components 1
@@ -82,7 +82,7 @@ def change(relative_path, old, new):
         raise SystemExit(f"Codex source no longer matches {relative_path}")
     path.write_text(content.replace(old, new, 1))
 
-change("Cargo.toml", "members = [\n", 'members = [\n    "poki-codex-voice",\n')
+change("Cargo.toml", "members = [\n", 'members = [\n    "nivo-codex-voice",\n')
 change("mxc-sandbox/Cargo.toml", "mxc-sdk = { workspace = true }\n", "")
 windows = "[target.'cfg(windows)'.dependencies]"
 change("mxc-sandbox/Cargo.toml", windows, '''[target.'cfg(not(target_os = "ios"))'.dependencies]
@@ -99,7 +99,7 @@ keyring = { workspace = true, features = ["apple-native"] }
 lock = root / "Cargo.lock"
 content = lock.read_text().replace('version = "0.0.0"', 'version = "0.164.0"')
 package = '''[[package]]
-name = "poki-codex-voice"
+name = "nivo-codex-voice"
 version = "0.164.0"
 dependencies = [
  "anyhow",
@@ -119,7 +119,7 @@ dependencies = [
 header, first_package = content.split("[[package]]", 1)
 lock.write_text(header + package + "[[package]]" + first_package)
 PY
-    touch "$source_dir/.poki-prepared"
+    touch "$source_dir/.nivo-prepared"
 fi
 
 workspace="$source_dir/codex-rs"
@@ -140,7 +140,7 @@ def update_dependency(package, dependency):
     if dependency not in entry:
         packages[index] = entry.replace('\n]\n', f'\n {dependency},\n]\n', 1)
 
-update_dependency('poki-codex-voice', '"tokio-tungstenite"')
+update_dependency('nivo-codex-voice', '"tokio-tungstenite"')
 update_dependency('tokio-tungstenite', '"webpki-roots 0.26.11"')
 
 roots = next(i for i, entry in enumerate(packages) if entry.startswith('name = "webpki-roots"\nversion = "1.0.10"\n'))
@@ -198,25 +198,25 @@ ensure_patch(
     '    if !turn_context.code_mode_available\n        && matches!(requested_tool_mode, ToolMode::CodeMode | ToolMode::CodeModeOnly)\n        && !turn_context.config.code_mode.disable_in_process_fallback',
 )
 # ChatGPT sign-in must use the Codex client's http loopback redirect URI. On iOS, the callback
-# server hands the browser back to Poki's ASWebAuthenticationSession after the token exchange,
-# so the sheet closes and Poki shows its own result instead of Codex's localhost pages.
+# server hands the browser back to Nivo's ASWebAuthenticationSession after the token exchange,
+# so the sheet closes and Nivo shows its own result instead of Codex's localhost pages.
 ensure_patch(
     "login/src/success_page.rs",
-    'poki-chatgpt://signed-in',
+    'nivo-chatgpt://signed-in',
     ') -> LoginSuccessRedirect {\n    let token_claims = jwt_auth_claims(id_token);\n',
-    ') -> LoginSuccessRedirect {\n    if cfg!(target_os = "ios") {\n        return LoginSuccessRedirect::Hosted("poki-chatgpt://signed-in".to_string());\n    }\n    let token_claims = jwt_auth_claims(id_token);\n',
+    ') -> LoginSuccessRedirect {\n    if cfg!(target_os = "ios") {\n        return LoginSuccessRedirect::Hosted("nivo-chatgpt://signed-in".to_string());\n    }\n    let token_claims = jwt_auth_claims(id_token);\n',
 )
 ensure_patch(
     "login/src/server.rs",
-    'poki-chatgpt://signed-in?error=1',
+    'nivo-chatgpt://signed-in?error=1',
     '    let body = render_login_error_page(message, error_code, error_description);\n',
-    '    let body = if cfg!(target_os = "ios") {\n        br#"<!doctype html><meta name="color-scheme" content="light dark"><meta http-equiv="refresh" content="0;url=poki-chatgpt://signed-in?error=1">"#.to_vec()\n    } else {\n        render_login_error_page(message, error_code, error_description)\n    };\n',
+    '    let body = if cfg!(target_os = "ios") {\n        br#"<!doctype html><meta name="color-scheme" content="light dark"><meta http-equiv="refresh" content="0;url=nivo-chatgpt://signed-in?error=1">"#.to_vec()\n    } else {\n        render_login_error_page(message, error_code, error_description)\n    };\n',
 )
 PY
-mkdir -p "$workspace/poki-codex-voice/src"
+mkdir -p "$workspace/nivo-codex-voice/src"
 for file in Cargo.toml src/lib.rs; do
-    cmp -s "$adapter_dir/$file" "$workspace/poki-codex-voice/$file" \
-        || cp "$adapter_dir/$file" "$workspace/poki-codex-voice/$file"
+    cmp -s "$adapter_dir/$file" "$workspace/nivo-codex-voice/$file" \
+        || cp "$adapter_dir/$file" "$workspace/nivo-codex-voice/$file"
 done
 
 options=(--locked)
@@ -230,9 +230,9 @@ export CARGO_PROFILE_RELEASE_LTO="$release_lto"
 export CARGO_PROFILE_RELEASE_OPT_LEVEL="$release_opt_level"
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS="$release_codegen_units"
 if [[ "$mode" == test ]]; then
-    cargo +stable test "${options[@]}" --lib -p poki-codex-voice -- --nocapture
+    cargo +stable test "${options[@]}" --lib -p nivo-codex-voice -- --nocapture
 else
-    cargo +stable "$mode" "${options[@]}" --target "$target" -p poki-codex-voice
+    cargo +stable "$mode" "${options[@]}" --target "$target" -p nivo-codex-voice
     if [[ "$mode" == build && -s "$output_lib" ]]; then
         printf '%s\n' "$fingerprint" > "$stamp_file"
     fi

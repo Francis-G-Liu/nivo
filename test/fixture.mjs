@@ -25,7 +25,7 @@ const args=process.argv.slice(2), tool=basename(process.argv[1]), state=JSON.par
 const writeState=text=>{const temporary=process.env.FIXTURE_STATE+'.'+process.pid+'.tmp';writeFileSync(temporary,text);renameSync(temporary,process.env.FIXTURE_STATE);};
 const log=(event)=>appendFileSync(process.env.FIXTURE_LOG,JSON.stringify(event)+'\\n');
 log({tool,args,pid:process.pid});
-if(tool==='poki-native'&&args[0]==='--local-server') {
+if(tool==='nivo-native'&&args[0]==='--local-server') {
  const {createServer}=await import('node:net'),{execFile}=await import('node:child_process');
  const running=new Set();
  // Like the Rust helper, an abandoned read runs to completion and an abandoned input is dropped; the helper's own exit ends both.
@@ -49,7 +49,7 @@ if(tool==='poki-native'&&args[0]==='--local-server') {
  await new Promise(()=>{});
 }
 else if(tool==='python3') console.log(JSON.stringify(state.simulatorOnly?[]:state.twoPhones?[{id:'fixture-phone',connection:'USB'},{id:'fixture-phone-2',connection:'USB'}]:[{id:'fixture-phone',connection:'USB'}]));
-else if(tool==='xcrun') {if(args.includes('listapps')){console.log('<?xml version="1.0"?><plist version="1.0"><dict><key>local.fixture</key><dict><key>CFBundleName</key><string>Fixture</string></dict></dict></plist>');process.exit(0);}if(args.includes('launch')){console.log('local.fixture: 4242');process.exit(0);}if(args.includes('keyboard')){writeFileSync(process.env.FIXTURE_STATE,JSON.stringify({...state,keyboard:args.at(-1)}));process.exit(0);}if(args.includes('screenshot')){copyFileSync(process.env.FIXTURE_IMAGE,args.at(-1));process.exit(0);}if(args.includes('devicectl')&&args.includes('copy')){if(state.denyContainer){console.error('Container access denied by device');process.exit(1);}const destination=args[args.indexOf('--destination')+1];mkdirSync(destination+'/Documents',{recursive:true});writeFileSync(destination+'/Documents/check.txt','fixture container contents');console.log(JSON.stringify({info:{outcome:'success'},result:{}}));process.exit(0);}if(args.includes('devicectl')&&args.includes('processes')){console.log(JSON.stringify({info:{outcome:'success'},result:{runningProcesses:state.pokiRunning?[{executable:'file://'+state.pokiPath+'/Poki',processIdentifier:777}]:[]}}));process.exit(0);}if(args.includes('devicectl')&&args.includes('terminate')){writeFileSync(process.env.FIXTURE_STATE,JSON.stringify({...state,pokiRunning:false}));console.log(JSON.stringify({info:{outcome:'success'},result:{}}));process.exit(0);}if(state.coreDeviceUnavailable&&args.includes('devicectl')){console.error('ERROR: The specified device was not found. (com.apple.dt.CoreDeviceError error 1000)');process.exit(1);} console.log(JSON.stringify({devices:state.simulatorOnly?{'com.apple.CoreSimulator.SimRuntime.iOS-27-0':[{udid:'fixture-sim',name:'Fixture Simulator',state:state.simulatorBooted?'Booted':'Shutdown',dataPath:process.env.HOME+'/simulator'},...(state.secondSimulator?[{udid:'fixture-sim-2',name:'Second Simulator',state:'Booted',dataPath:process.env.HOME+'/simulator-2'}]:[])]}:{}}));}
+else if(tool==='xcrun') {if(args.includes('listapps')){console.log('<?xml version="1.0"?><plist version="1.0"><dict><key>local.fixture</key><dict><key>CFBundleName</key><string>Fixture</string></dict></dict></plist>');process.exit(0);}if(args.includes('launch')){console.log('local.fixture: 4242');process.exit(0);}if(args.includes('keyboard')){writeFileSync(process.env.FIXTURE_STATE,JSON.stringify({...state,keyboard:args.at(-1)}));process.exit(0);}if(args.includes('screenshot')){copyFileSync(process.env.FIXTURE_IMAGE,args.at(-1));process.exit(0);}if(args.includes('devicectl')&&args.includes('copy')){if(state.denyContainer){console.error('Container access denied by device');process.exit(1);}const destination=args[args.indexOf('--destination')+1];mkdirSync(destination+'/Documents',{recursive:true});writeFileSync(destination+'/Documents/check.txt','fixture container contents');console.log(JSON.stringify({info:{outcome:'success'},result:{}}));process.exit(0);}if(args.includes('devicectl')&&args.includes('processes')){console.log(JSON.stringify({info:{outcome:'success'},result:{runningProcesses:state.nivoRunning?[{executable:'file://'+state.nivoPath+'/Nivo',processIdentifier:777}]:[]}}));process.exit(0);}if(args.includes('devicectl')&&args.includes('terminate')){writeFileSync(process.env.FIXTURE_STATE,JSON.stringify({...state,nivoRunning:false}));console.log(JSON.stringify({info:{outcome:'success'},result:{}}));process.exit(0);}if(state.coreDeviceUnavailable&&args.includes('devicectl')){console.error('ERROR: The specified device was not found. (com.apple.dt.CoreDeviceError error 1000)');process.exit(1);} console.log(JSON.stringify({devices:state.simulatorOnly?{'com.apple.CoreSimulator.SimRuntime.iOS-27-0':[{udid:'fixture-sim',name:'Fixture Simulator',state:state.simulatorBooted?'Booted':'Shutdown',dataPath:process.env.HOME+'/simulator'},...(state.secondSimulator?[{udid:'fixture-sim-2',name:'Second Simulator',state:'Booted',dataPath:process.env.HOME+'/simulator-2'}]:[])]}:{}}));}
 else if(tool==='idevice') {
  if(args.includes('screenshot')) {
    if(state.screenshotUnavailable){console.error('Screenshot service unavailable');process.exit(1);}
@@ -74,13 +74,13 @@ else if(tool==='simulator') {
  else if(req.op==='paste_text'){save({field:''});console.log(JSON.stringify({sent:true,screen_change_verified:false,clipboard_changed:true}));}
  else throw Error('Unexpected simulator request '+req.op);
 }
-else if(tool==='poki-native') {
+else if(tool==='nivo-native') {
  let input='';for await(const chunk of process.stdin)input+=chunk;const req=JSON.parse(input);log({op:req.op,request:req});
  if(req.op==='release_input')console.log(JSON.stringify({released:true}));
  else if(req.op==='panels')console.log(JSON.stringify({multiple:Boolean(state.secondPanel)}));
  else if(req.op==='screenshot'){copyFileSync(process.env.FIXTURE_IMAGE,req.path);console.log(JSON.stringify({saved:true}));}
  else if(state.block===req.op){setInterval(()=>{},10000);}
- else if(req.op==='install_app'&&state.pokiRunning){/* iOS holds the update while the app runs */setInterval(()=>{},10000);}
+ else if(req.op==='install_app'&&state.nivoRunning){/* iOS holds the update while the app runs */setInterval(()=>{},10000);}
  else if(req.op==='install_app'||req.op==='uninstall_app'){if(req.op==='install_app'&&!execFileSync('/usr/bin/unzip',['-p',req.ipa_path,'Payload/InstallFixture.app/Info.plist'],{encoding:'utf8'}).includes(req.bundle_id))throw Error('Invalid package layout');if(state.installUnknown){console.log(JSON.stringify({isError:true,outcome:'unknown',operation:req.op,bundle_id:req.bundle_id,error:'Connection closed after sending request'}));process.exit(0);}writeFileSync(process.env.FIXTURE_STATE,JSON.stringify({...state,installed:req.op==='install_app',inventoryFailed:state.failInventoryAfterMutation}));console.log(JSON.stringify({outcome:'completed',bundle_id:req.bundle_id,staging_cleanup:{removed:true}}));}
  else if(req.op==='list_apps'&&state.inventoryFailed){console.error('Inventory connection unavailable');process.exit(1);}
  else if(req.op==='list_apps'&&state.appDirectoryFailures){writeFileSync(process.env.FIXTURE_STATE,JSON.stringify({...state,appDirectoryFailures:state.appDirectoryFailures-1}));console.error('bad device');process.exit(1);}
@@ -116,7 +116,7 @@ else throw Error('Unexpected fixture command '+tool);
 `;
 export const value = result => JSON.parse(result.content.find(c => c.type === 'text').text);
 export async function fixture(t, { approvalMode = 'ask', staleNative = false, toolsProfile = '', beforeStart, extraEnv } = {}) {
- const dir=await mkdtemp(join(tmpdir(),'poki-coordination-'));
+ const dir=await mkdtemp(join(tmpdir(),'nivo-coordination-'));
  await cp(join(root,'src'),join(dir,'src'),{recursive:true});
  await cp(join(root,'package.json'),join(dir,'package.json'));
  await symlink(join(root,'node_modules'),join(dir,'node_modules'));
@@ -124,9 +124,9 @@ export async function fixture(t, { approvalMode = 'ask', staleNative = false, to
  const image=join(dir,'image.png');await sharp({create:{width:100,height:200,channels:3,background:'white'}}).png().toFile(image);
  const state=join(dir,'fixture.json'),log=join(dir,'commands.jsonl');await writeFile(state,'{}');await writeFile(log,'');
  for(const tool of ['python3','xcrun','idevice','ffmpeg','ffprobe','osascript'])await writeFile(join(dir,'bin',tool),fixtureProgram,{mode:0o755});
- for(const tool of ['poki-native','ocr','simulator'])await writeFile(join(dir,'build',tool),fixtureProgram,{mode:0o755});
- if(staleNative){await mkdir(join(dir,'native/bridge/src'),{recursive:true});await writeFile(join(dir,'native/bridge/src/main.rs'),'fn main() {}');await utimes(join(dir,'build/poki-native'),1,1);}
- const env={...process.env,POKI_NO_UPDATE_CHECK:'1',POKI_MCP_TOOLS:toolsProfile,POKI_MCP_APPROVAL_MODE:approvalMode,HOME:dir,PATH:join(dir,'bin')+':'+process.env.PATH,POKI_MCP_STATE_DIR:join(dir,'state'),IDEVICE_TOOLS:join(dir,'bin/idevice'),FIXTURE_STATE:state,FIXTURE_LOG:log,FIXTURE_IMAGE:image,...extraEnv?.(dir)};
+ for(const tool of ['nivo-native','ocr','simulator'])await writeFile(join(dir,'build',tool),fixtureProgram,{mode:0o755});
+ if(staleNative){await mkdir(join(dir,'native/bridge/src'),{recursive:true});await writeFile(join(dir,'native/bridge/src/main.rs'),'fn main() {}');await utimes(join(dir,'build/nivo-native'),1,1);}
+ const env={...process.env,NIVO_NO_UPDATE_CHECK:'1',NIVO_MCP_TOOLS:toolsProfile,NIVO_MCP_APPROVAL_MODE:approvalMode,HOME:dir,PATH:join(dir,'bin')+':'+process.env.PATH,NIVO_MCP_STATE_DIR:join(dir,'state'),IDEVICE_TOOLS:join(dir,'bin/idevice'),FIXTURE_STATE:state,FIXTURE_LOG:log,FIXTURE_IMAGE:image,...extraEnv?.(dir)};
  let stderr='';
  const daemons=[];
  const startDaemon=async(port=0)=>{const child=spawn(process.execPath,[join(dir,'src/daemon.mjs'),'--port',String(port)],{env,stdio:['ignore','pipe',staleNative?'pipe':'inherit']});child.stderr?.on('data',chunk=>{stderr+=chunk;});const exited=once(child,'exit'),lines=createInterface({input:child.stdout});await once(lines,'line');const running={stop:async(signal='SIGTERM')=>{child.kill(signal);await exited;lines.close();}};daemons.push(running);return running;};
@@ -134,7 +134,7 @@ export async function fixture(t, { approvalMode = 'ask', staleNative = false, to
  const daemon=await startDaemon();
  const clients=[];
  t.after(async()=>{await Promise.allSettled(clients.map(c=>c.close()));await Promise.all(daemons.map(d=>d.stop()));await rm(dir,{recursive:true,force:true});});
- const connect=async(profile=toolsProfile)=>{const c=new Client({name:'fixture-client',version:'1'});await c.connect(new StdioClientTransport({command:process.execPath,args:[join(dir,'src/stdio.mjs')],env:{...env,POKI_MCP_TOOLS:profile}}));clients.push(c);return c;};
+ const connect=async(profile=toolsProfile)=>{const c=new Client({name:'fixture-client',version:'1'});await c.connect(new StdioClientTransport({command:process.execPath,args:[join(dir,'src/stdio.mjs')],env:{...env,NIVO_MCP_TOOLS:profile}}));clients.push(c);return c;};
  const a=await connect();
  // Read the append-only log directly so a write between reads cannot be missed.
  const until=async predicate=>{

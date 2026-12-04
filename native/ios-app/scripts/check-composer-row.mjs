@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const [clientRoot, device, output] = process.argv.slice(2);
-assert(clientRoot && device && output, 'Usage: check-composer-row.mjs POKI_MCP_ROOT SIMULATOR_NAME OUTPUT_DIR');
+assert(clientRoot && device && output, 'Usage: check-composer-row.mjs NIVO_MCP_ROOT SIMULATOR_NAME OUTPUT_DIR');
 assert(device.startsWith('ESP-735 '), 'Use the dedicated ESP-735 simulator');
 const directory = resolve(output);
 mkdirSync(directory, { recursive: true });
@@ -29,7 +29,7 @@ function inline(elements) {
   });
 }
 try {
-  call('launch_app', { bundle_id: 'nz.zheha.poki', arguments: ['-pokiChat', 'empty',
+  call('launch_app', { bundle_id: 'com.francisliu.nivo', arguments: ['-nivoChat', 'empty',
     '-appInterfaceSize', 'system', '-AppleLanguages', '(zh-Hans)', '-AppleLocale', 'zh_CN'] });
   const resting = composer();
   call('save_screenshot', { path: join(directory, 'resting.png'), overwrite: true });

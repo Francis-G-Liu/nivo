@@ -32,7 +32,7 @@ async function phone(id, secrets, { answer, consent, sign = id.keys.privateKey, 
     frames.push(frame);
     for (const w of waiters.splice(0)) w();
     if (frame.t === 'challenge') {
-      const message = new Uint8Array([...enc.encode(`poki-relay-v1:${id.label}:`), ...Uint8Array.from(atob(frame.nonce), c => c.charCodeAt(0))]);
+      const message = new Uint8Array([...enc.encode(`nivo-relay-v1:${id.label}:`), ...Uint8Array.from(atob(frame.nonce), c => c.charCodeAt(0))]);
       const sig = await crypto.subtle.sign({ name: 'Ed25519' }, sign, message);
       const access = await Promise.all(secrets.map(async s => hex(await sha256(s))));
       ws.send(JSON.stringify({ t: 'hello', v: 1, key: b64(id.raw), sig: b64(sig), access, app: 'test' }));
@@ -70,7 +70,7 @@ async function signIn(label, secret, callback = 'https://claude.ai/api/mcp/auth_
   expect(as.code_challenge_methods_supported).toEqual(['S256']);
   const client = await (await SELF.fetch(as.registration_endpoint, { method: 'POST', body: JSON.stringify({ client_name: 'Claude', redirect_uris: [callback] }) })).json();
   const verifier = b64u(crypto.getRandomValues(new Uint8Array(32)));
-  const params = new URLSearchParams({ response_type: 'code', client_id: client.client_id, redirect_uri: callback, code_challenge: b64u(await sha256(verifier)), code_challenge_method: 'S256', state: 'xyz', resource: prm.resource, scope: 'poki' });
+  const params = new URLSearchParams({ response_type: 'code', client_id: client.client_id, redirect_uri: callback, code_challenge: b64u(await sha256(verifier)), code_challenge_method: 'S256', state: 'xyz', resource: prm.resource, scope: 'nivo' });
   const authorized = await SELF.fetch(`${as.authorization_endpoint}?${params}`, { redirect: 'manual' });
   return { as, client, verifier, prm, authorized };
 }

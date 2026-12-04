@@ -154,7 +154,7 @@ def wfvpn_question(workflow: dict) -> dict:
 
 class LoopbackShortcutTests(unittest.TestCase):
     def test_legacy_workflow_fails_with_index_and_surge_errors(self):
-        errors = MOD.validate_workflow(make_legacy_workflow(), name="Poki Loopback")
+        errors = MOD.validate_workflow(make_legacy_workflow(), name="Nivo Loopback")
         joined = "\n".join(errors)
         self.assertIn("hardcodes WFVPN", joined)
         self.assertIn("references com.nssurge.inc.surge-ios", joined)
@@ -164,7 +164,7 @@ class LoopbackShortcutTests(unittest.TestCase):
     def test_missing_default_value_fails_to_prevent_ios27_share_crash(self):
         fixed = MOD.fix_workflow(make_legacy_workflow())
         wfvpn_question(fixed).pop("DefaultValue")
-        errors = MOD.validate_workflow(fixed, name="Poki Loopback")
+        errors = MOD.validate_workflow(fixed, name="Nivo Loopback")
         self.assertTrue(
             any("missing neutral DefaultValue placeholder" in e for e in errors),
             errors,
@@ -172,7 +172,7 @@ class LoopbackShortcutTests(unittest.TestCase):
 
     def test_fix_workflow_sets_neutral_placeholder_and_index_zero(self):
         fixed = MOD.fix_workflow(make_legacy_workflow())
-        errors = MOD.validate_workflow(fixed, name="Poki Loopback")
+        errors = MOD.validate_workflow(fixed, name="Nivo Loopback")
         self.assertEqual(errors, [])
         self.assertNotIn(
             "WFVPN", fixed["WFWorkflowActions"][0]["WFWorkflowActionParameters"]
@@ -188,13 +188,13 @@ class LoopbackShortcutTests(unittest.TestCase):
         exported["WFWorkflowActions"][0]["WFWorkflowActionParameters"][
             "WFVPN"
         ] = neutral_action0
-        self.assertEqual(MOD.validate_workflow(exported, name="Poki Loopback"), [])
+        self.assertEqual(MOD.validate_workflow(exported, name="Nivo Loopback"), [])
 
         bad = copy.deepcopy(exported)
         bad["WFWorkflowActions"][0]["WFWorkflowActionParameters"]["WFVPN"][
             "title"
         ] = "Karing"
-        errors = MOD.validate_workflow(bad, name="Poki Loopback")
+        errors = MOD.validate_workflow(bad, name="Nivo Loopback")
         self.assertTrue(any("hardcodes WFVPN" in e for e in errors), errors)
 
     def test_icloud_signing_status_must_be_approved(self):
@@ -202,7 +202,7 @@ class LoopbackShortcutTests(unittest.TestCase):
         self.assertEqual(
             MOD.validate_workflow(
                 fixed,
-                name="Poki Loopback",
+                name="Nivo Loopback",
                 require_signing_status="APPROVED",
                 actual_signing_status="APPROVED",
             ),
@@ -210,7 +210,7 @@ class LoopbackShortcutTests(unittest.TestCase):
         )
         errors = MOD.validate_workflow(
             fixed,
-            name="Poki Loopback",
+            name="Nivo Loopback",
             require_signing_status="APPROVED",
             actual_signing_status="PENDING",
         )

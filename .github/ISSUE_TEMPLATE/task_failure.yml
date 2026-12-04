@@ -1,12 +1,12 @@
 name: Task failure
-description: Poki ran but could not complete a real task in a specific app (blocked screen, wrong target, would not stop).
+description: Nivo ran but could not complete a real task in a specific app (blocked screen, wrong target, would not stop).
 labels: ["type:task-failure"]
 body:
   - type: markdown
     attributes:
       value: |
         Use this when the tools work but a task in a particular app fails. Crashes and tool errors go in a **Bug report**.
-        Agents filing for a user: read [AGENTS.md](https://github.com/JosssphZhou/poki/blob/main/AGENTS.md#file-an-issue).
+        Agents filing for a user: read [AGENTS.md](https://github.com/Francis-G-Liu/nivo/blob/main/AGENTS.md#file-an-issue).
   - type: textarea
     id: task
     attributes:
@@ -18,7 +18,7 @@ body:
     id: where
     attributes:
       label: Point of failure
-      description: The screen where Poki got stuck, and what it did or reported there.
+      description: The screen where Nivo got stuck, and what it did or reported there.
     validations:
       required: true
   - type: dropdown
@@ -26,17 +26,17 @@ body:
     attributes:
       label: Client or integration
       options:
-        - Poki Agent (terminal)
-        - Poki Agent over iMessage or Telegram
+        - Nivo Agent (terminal)
+        - Nivo Agent over iMessage or Telegram
         - Another MCP client (Claude Code, Codex, ...)
-        - Poki iPhone app
+        - Nivo iPhone app
     validations:
       required: true
   - type: input
     id: versions
     attributes:
-      label: Poki version and model
-      description: The Poki version and commit (or app build), along with the model used.
+      label: Nivo version and model
+      description: The Nivo version and commit (or app build), along with the model used.
       placeholder: 0.1.1 f4fd51e, gpt-6.1
     validations:
       required: true

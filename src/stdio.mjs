@@ -6,7 +6,7 @@ import { endpointFile } from './config.mjs';
 import { randomUUID } from 'node:crypto';
 import { version } from './build-info.mjs';
 
-const notRunning = () => new Error('Local Poki MCP is not running. Run npm start in its project first.');
+const notRunning = () => new Error('Local Nivo MCP is not running. Run npm start in its project first.');
 const readEndpoint = async () => {
   const entry = await readFile(endpointFile, 'utf8').then(JSON.parse).catch(() => { throw notRunning(); });
   const url = new URL(entry.url);
@@ -14,15 +14,15 @@ const readEndpoint = async () => {
   return { url, token: entry.token };
 };
 let endpoint = await readEndpoint();
-const session = process.env.POKI_MCP_SESSION ?? randomUUID();
+const session = process.env.NIVO_MCP_SESSION ?? randomUUID();
 const send = (path, init) => {
   const headers = new Headers(init?.headers);
   headers.set('Authorization', `Bearer ${endpoint.token}`);
-  headers.set('x-poki-mcp-session', session);
+  headers.set('x-nivo-mcp-session', session);
   return fetch(new URL(path, endpoint.url), { ...init, headers });
 };
 const refused = error => error.cause?.code === 'ECONNREFUSED';
-const lost = error => error.name === 'TypeError' && error.cause ? new Error('The connection to Poki MCP was lost during this call. The device may already have acted, so look at the screen before retrying. If the service stopped, run npm start in its project.') : error;
+const lost = error => error.name === 'TypeError' && error.cause ? new Error('The connection to Nivo MCP was lost during this call. The device may already have acted, so look at the screen before retrying. If the service stopped, run npm start in its project.') : error;
 // A restarted service has a new token and may have a new port. A 401 or a refused connection means it
 // never ran the request, so sending it once more cannot repeat anything on the device. Any other lost
 // connection can, so that one is reported and not sent again.
@@ -40,7 +40,7 @@ async function request(path, init) {
   catch (error) { throw refused(error) ? notRunning() : lost(error); }
   if (response.status !== 401) return response;
   await response.body?.cancel();
-  throw new Error(`The running Poki MCP rejected the token in ${endpointFile}. Restart it with npm start.`);
+  throw new Error(`The running Nivo MCP rejected the token in ${endpointFile}. Restart it with npm start.`);
 }
 const controls = new Set();
 const control = (path, extra = {}) => {
@@ -48,15 +48,15 @@ const control = (path, extra = {}) => {
   controls.add(result); result.finally(() => controls.delete(result)).catch(() => {});
   return result;
 };
-const remote = new Client({ name: 'poki-mcp-bridge', version });
+const remote = new Client({ name: 'nivo-mcp-bridge', version });
 await remote.connect(new StreamableHTTPClientTransport(endpoint.url, { fetch: (input, init) => request(new URL(input).pathname, init) }));
 const server = createServer(async (name, args, extra) => {
   const id = randomUUID();
-  const cancel = () => { void control('/request/cancel', { 'x-poki-request': id }).catch(() => {}); };
+  const cancel = () => { void control('/request/cancel', { 'x-nivo-request': id }).catch(() => {}); };
   extra.signal.addEventListener('abort', cancel, { once: true });
   try {
     extra.signal.throwIfAborted();
-    return await remote.callTool({ name, arguments: args, _meta: { 'poki/request_id': id } }, { timeout: 3700000, signal: extra.signal });
+    return await remote.callTool({ name, arguments: args, _meta: { 'nivo/request_id': id } }, { timeout: 3700000, signal: extra.signal });
   } finally { extra.signal.removeEventListener('abort', cancel); }
 });
 const transport = new StdioServerTransport();

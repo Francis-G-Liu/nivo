@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Allo (SIL OFL 1.1, Shared/Fonts), Poki's typeface, in two faces cut by scripts/make-allo-fonts.py:
-/// Allo Text for body text and Allo Rounded, a little rounder at a display optical size, for the Poki
+/// Allo (SIL OFL 1.1, Shared/Fonts), Nivo's typeface, in two faces cut by scripts/make-allo-fonts.py:
+/// Allo Text for body text and Allo Rounded, a little rounder at a display optical size, for the Nivo
 /// name, titles and prominent text. Both have SF Pro's cap height and line height at every size, so
 /// letters Allo does not have (Chinese, Japanese, Korean, Cyrillic, Greek) come from PingFang and the
 /// system fonts as they would beside SF, on the same lines and at the same size. Every font here
@@ -18,7 +18,7 @@ enum Typeface {
         var family: String { self == .text ? "Allo Text" : "Allo Rounded" }
     }
 
-    #if POKI_APP
+    #if NIVO_APP
     static var usesAllo: Bool { true }
     #else
     /// The widget extension keeps the system font for Chinese: with a custom font the Lock Screen and
@@ -82,7 +82,7 @@ enum Typeface {
         return UIFont(descriptor: descriptor, size: size)
     }
 
-    /// Fonts for the letters Allo has none of: the CJK font of each language the reader uses, Poki's
+    /// Fonts for the letters Allo has none of: the CJK font of each language the reader uses, Nivo's
     /// own language first, then the system font for everything else.
     static func cascade(_ weight: Font.Weight) -> [UIFontDescriptor] {
         let languages = [AppLocalization.language] + Locale.preferredLanguages
@@ -136,7 +136,7 @@ extension Font {
     }
 }
 
-/// Prominent text (page titles, session names, the Poki name) in Allo Rounded.
+/// Prominent text (page titles, session names, the Nivo name) in Allo Rounded.
 enum Prominent {
     static func font(_ style: Font.TextStyle, _ weight: Font.Weight = .semibold) -> Font {
         Typeface.font(style, weight, face: .rounded)

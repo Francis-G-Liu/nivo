@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Moves the app's system text styles onto Allo (Shared/Typeface.swift).
 
-    python3 scripts/apply-allo-fonts.py            # rewrite Poki/ and Shared/
+    python3 scripts/apply-allo-fonts.py            # rewrite Nivo/ and Shared/
     python3 scripts/apply-allo-fonts.py --check    # list what would change, exit 1 if anything
 
 Safe to run again after a merge brings in views with system fonts: only `.font(...)` calls with a
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = ["Poki", "Shared"]
+FOLDERS = ["Nivo", "Shared"]
 SKIP = {"Shared/Typeface.swift"}
 STYLES = "largeTitle|title|title2|title3|headline|subheadline|body|callout|footnote|caption|caption2"
 TITLES = {"largeTitle", "title", "title2", "title3"}

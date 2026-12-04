@@ -74,7 +74,7 @@
     return root ?: result;
 }
 
-// Same request, made synchronously on the calling (main) thread, like Poki's own reads.
+// Same request, made synchronously on the calling (main) thread, like Nivo's own reads.
 + (id)snapshotOnCallerForPID:(int)pid status:(NSString **)status {
     id ax = [self ax];
     Class elCls = NSClassFromString(@"XCAccessibilityElement");

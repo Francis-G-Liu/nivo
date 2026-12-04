@@ -3,7 +3,7 @@
 
 static void *without_developer_frameworks(const char *path, int mode) {
     if (path && strncmp(path, "/System/Developer/", strlen("/System/Developer/")) == 0) {
-        return dlopen("/poki-test-fixtures/developer-framework-not-mounted", mode);
+        return dlopen("/nivo-test-fixtures/developer-framework-not-mounted", mode);
     }
     return dlopen(path, mode);
 }

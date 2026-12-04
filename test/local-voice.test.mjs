@@ -9,10 +9,10 @@ import { join } from 'node:path';
 import { root } from '../src/config.mjs';
 import { silencePcm, tonePcm } from '../src/local-voice/protocol.mjs';
 
-// The local voice server in mock mode, as the Poki app reaches it.
+// The local voice server in mock mode, as the Nivo app reaches it.
 async function server(t) {
   const state = await mkdtemp(join(tmpdir(), 'local-voice-'));
-  const child = spawn(process.execPath, [join(root, 'bin/local-voice.mjs'), '--port', '0', '--host', '127.0.0.1', '--mock'], { env: { ...process.env, POKI_MCP_STATE_DIR: state }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const child = spawn(process.execPath, [join(root, 'bin/local-voice.mjs'), '--port', '0', '--host', '127.0.0.1', '--mock'], { env: { ...process.env, NIVO_MCP_STATE_DIR: state }, stdio: ['ignore', 'pipe', 'inherit'] });
   const exited = once(child, 'exit');
   t.after(async () => { child.kill(); await exited; });
   const lines = createInterface({ input: child.stdout });

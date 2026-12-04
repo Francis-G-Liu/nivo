@@ -20,7 +20,7 @@ const request = JSON.parse(readFileSync(0, 'utf8'));
 if (request.op !== 'image_types') process.exit(1);
 console.log(JSON.stringify({ contains_image: request.types.includes('public.png') }));
 `, { mode: 0o755 });
-    await writeFile(join(dir, 'build/poki-native'), `#!/usr/bin/env node
+    await writeFile(join(dir, 'build/nivo-native'), `#!/usr/bin/env node
 import { createServer } from 'node:net';
 import { createInterface } from 'node:readline';
 import { appendFileSync } from 'node:fs';
@@ -69,7 +69,7 @@ test('Remote screen capture survives observation cancellation and daemon restart
   const f = await fixture(t, { beforeStart: async dir => {
     await mkdir(join(dir, 'state'));
     await writeFile(join(dir, 'state/remote-devices.json'), JSON.stringify([{ id: 'remote-phone', config_path: join(dir, 'remote.json') }]));
-    await writeFile(join(dir, 'build/poki-native'), `#!/usr/bin/env node
+    await writeFile(join(dir, 'build/nivo-native'), `#!/usr/bin/env node
 import { createInterface } from 'node:readline';
 import { createServer } from 'node:net';
 import { appendFileSync, copyFileSync, existsSync, writeFileSync } from 'node:fs';

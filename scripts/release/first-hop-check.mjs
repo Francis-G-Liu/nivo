@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// What a Poki that is already installed does with a set of GitHub releases, before anything is
-// published. Poki 0.3.1 (build 752) and Poki Setup 0.2.2 (build 661) share one release picker and
+// What a Nivo that is already installed does with a set of GitHub releases, before anything is
+// published. Nivo 0.3.1 (build 752) and Nivo Setup 0.2.2 (build 661) share one release picker and
 // cannot be changed any more, so a release has to be laid out for them. This reads a plan (the
 // releases as they are today, then one step per publish or withdrawal), and after each step prints, per client
 // and channel: the release it picks, whether it can install it, and whether it would pair the
-// build with a Poki-signing.zip it cached earlier.
+// build with a Nivo-signing.zip it cached earlier.
 //
 //   node scripts/release/first-hop-check.mjs <plan.json> --build <N> [--entitlements <digest>] [--live]
 //
@@ -62,14 +62,14 @@ const asU64 = text => (/^\+?[0-9]+$/.test(text) && BigInt(text) < 2n ** 64n ? Bi
 function installable(release) {
   const channel = channelOfAppRelease(release.tag_name, release.prerelease);
   if (!channel) return null;
-  const ipa = release.assets.find(a => a.name.startsWith('Poki-external-') && a.name.endsWith('.ipa'));
+  const ipa = release.assets.find(a => a.name.startsWith('Nivo-external-') && a.name.endsWith('.ipa'));
   if (!ipa) return null;
-  const stem = trimEnd(trimStart(ipa.name, 'Poki-external-'), '.ipa');
+  const stem = trimEnd(trimStart(ipa.name, 'Nivo-external-'), '.ipa');
   const cut = stem.lastIndexOf('-');
   const [version, build] = cut > 0
     ? [stem.slice(0, cut), stem.slice(cut + 1)]
     : [['app-', 'ios-v', 'ios-prealpha-', 'ios-alpha-', 'ios-beta-'].reduce(trimStart, release.tag_name), ''];
-  return { channel, tag: release.tag_name, version, build, published_at: release.published_at ?? '', ipa_name: ipa.name, hasSigningZip: release.assets.some(a => a.name === 'Poki-signing.zip') };
+  return { channel, tag: release.tag_name, version, build, published_at: release.published_at ?? '', ipa_name: ipa.name, hasSigningZip: release.assets.some(a => a.name === 'Nivo-signing.zip') };
 }
 
 // release.rs:503-512. [numbers before the first '-', 0 pre-release / 1 plain / 2 build, suffix parts]
@@ -134,10 +134,10 @@ function pick(releases, channel) {
   return null;
 }
 
-// release.rs:306-323. Poki Setup's own update.
+// release.rs:306-323. Nivo Setup's own update.
 function setupVersion(name, suffix) {
-  if (!name.startsWith('PokiSetup-') || !name.endsWith(suffix)) return null;
-  const version = name.slice('PokiSetup-'.length, name.length - suffix.length);
+  if (!name.startsWith('NivoSetup-') || !name.endsWith(suffix)) return null;
+  const version = name.slice('NivoSetup-'.length, name.length - suffix.length);
   return /^[0-9]/.test(version) ? version : null;
 }
 function pickSetup(releases, channel, suffix = '-macos.dmg') {
@@ -152,7 +152,7 @@ function pickSetup(releases, channel, suffix = '-macos.dmg') {
   return null;
 }
 
-// native/ios-app/Poki/Signing/SelfSigner.swift:264-273. String.compare(_:options: .numeric) on
+// native/ios-app/Nivo/Signing/SelfSigner.swift:264-273. String.compare(_:options: .numeric) on
 // dotted versions, then the build as an integer, with anything that is not one counting as 0.
 function phoneSeesNewer(offered, installed) {
   const runs = text => text.match(/[0-9]+|[^0-9]+/g) ?? [];
@@ -184,26 +184,26 @@ function selfCheck() {
     ['ios-v0.3.0-beta.1', true, 'beta'], ['ios-beta-0.3.0-600', true, 'beta'], ['ios-v0.2.7', false, 'stable'], ['v0.1.1', false, null],
   ]) same(`channel of ${tag}`, channelOfAppRelease(tag, pre), want);
   const rolling = [
-    gh('ios-beta-0.2.9-520', true, '2026-11-10T05:00:00Z', 'Poki-external-0.2.9-520.ipa'),
-    gh('ios-prealpha-latest', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.9-540.ipa'),
-    gh('ios-alpha-latest', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.9-530.ipa'),
+    gh('ios-beta-0.2.9-520', true, '2026-11-10T05:00:00Z', 'Nivo-external-0.2.9-520.ipa'),
+    gh('ios-prealpha-latest', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.9-540.ipa'),
+    gh('ios-alpha-latest', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.9-530.ipa'),
   ];
   same('rolling pre-alpha', () => pick(rolling, 'pre-alpha').build, '540');
   same('rolling alpha', () => pick(rolling, 'alpha').build, '530');
   same('rolling beta', () => pick(rolling, 'beta').tag, 'ios-beta-0.2.9-520');
   const tie = [
-    gh('ios-alpha-latest', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.8-501.ipa'),
-    gh('ios-prealpha-latest', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.8-501.ipa'),
+    gh('ios-alpha-latest', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.8-501.ipa'),
+    gh('ios-prealpha-latest', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.8-501.ipa'),
   ];
   same('tie on pre-alpha', () => pick(tie, 'pre-alpha').tag, 'ios-prealpha-latest');
   same('tie on alpha', () => pick(tie, 'alpha').tag, 'ios-alpha-latest');
   const both = [
-    gh('app-0.3.0', false, '2026-11-14T05:00:00Z', 'Poki-external-0.3.0-700.ipa'),
-    gh('app-0.3.0-beta.1', true, '2026-11-12T05:00:00Z', 'Poki-external-0.3.0-beta.1.ipa'),
-    gh('app-alpha-latest', true, '2026-11-09T06:00:00Z', 'Poki-external-0.2.9-650.ipa'),
-    gh('app-prealpha-latest', true, '2026-11-09T06:00:00Z', 'Poki-external-0.2.9-660.ipa'),
-    gh('ios-alpha-latest', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.9-650.ipa'),
-    gh('ios-prealpha-latest', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.9-660.ipa'),
+    gh('app-0.3.0', false, '2026-11-14T05:00:00Z', 'Nivo-external-0.3.0-700.ipa'),
+    gh('app-0.3.0-beta.1', true, '2026-11-12T05:00:00Z', 'Nivo-external-0.3.0-beta.1.ipa'),
+    gh('app-alpha-latest', true, '2026-11-09T06:00:00Z', 'Nivo-external-0.2.9-650.ipa'),
+    gh('app-prealpha-latest', true, '2026-11-09T06:00:00Z', 'Nivo-external-0.2.9-660.ipa'),
+    gh('ios-alpha-latest', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.9-650.ipa'),
+    gh('ios-prealpha-latest', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.9-660.ipa'),
   ];
   same('stable pick', () => { const stable = pick(both, 'stable'); return `${stable.tag} ${stable.version} (${stable.build})`; }, 'app-0.3.0 0.3.0 (700)');
   same('beta pick', () => pick(both.slice(1), 'beta').tag, 'app-0.3.0-beta.1');
@@ -211,14 +211,14 @@ function selfCheck() {
   same('pre-alpha pick', () => pick(both.slice(2), 'pre-alpha').build, '660');
   same('old scheme alone', () => pick(both.slice(4), 'pre-alpha').tag, 'ios-prealpha-latest');
   const stepping = [
-    gh('ios-prealpha-0.2.8-260', true, '2026-11-08T05:00:00Z', 'Poki-external-0.2.8-260.ipa'),
-    gh('ios-v0.2.7', true, '2026-11-07T05:00:00Z', 'Poki-external-0.2.7-12.ipa'),
+    gh('ios-prealpha-0.2.8-260', true, '2026-11-08T05:00:00Z', 'Nivo-external-0.2.8-260.ipa'),
+    gh('ios-v0.2.7', true, '2026-11-07T05:00:00Z', 'Nivo-external-0.2.7-12.ipa'),
     gh('v0.1.1', false, '2026-11-08T06:00:00Z'),
   ];
   same('stable steps down to beta', () => pick(stepping, 'stable').tag, 'ios-v0.2.7');
   same('stable steps down to pre-alpha', () => pick([stepping[0], stepping[2]], 'stable').tag, 'ios-prealpha-0.2.8-260');
   same('nothing installable', pick([stepping[2]], 'stable'), null);
-  const setup = [gh('app-alpha-latest', true, '2026-11-09T06:00:00Z', 'PokiSetup-0.2.2-640-macos.dmg')];
+  const setup = [gh('app-alpha-latest', true, '2026-11-09T06:00:00Z', 'NivoSetup-0.2.2-640-macos.dmg')];
   same('setup on an app release', () => pickSetup(setup, 'alpha').version, '0.2.2-640');
   same('setup steps down', () => pickSetup(setup, 'stable').version, '0.2.2-640');
   if (failures.length) {
@@ -229,7 +229,7 @@ function selfCheck() {
 
 // ---- The plan: today's releases, then what each publish step leaves on GitHub. ----
 
-const SUPPORT_FILES = ['Poki-signing.zip', 'SHA256SUMS', 'poki-relay-worker.js'];
+const SUPPORT_FILES = ['Nivo-signing.zip', 'SHA256SUMS', 'nivo-relay-worker.js'];
 
 function loadPlan(file, { build, entitlements, live }) {
   const text = readFileSync(file, 'utf8').replaceAll('{N+1}', String(build + 1)).replaceAll('{N}', String(build));
@@ -242,7 +242,7 @@ function loadPlan(file, { build, entitlements, live }) {
   // A rolling build is published under its own version and build (publish-rolling.sh), so the
   // name of a file that is already out says what is inside it. A file under another name is the
   // candidate when GitHub reports the same sha256 for it.
-  const candidateDigest = base.flatMap(r => r.assets).find(a => a.name === `Poki-external-${candidate.version}-${candidate.build}.ipa`)?.digest;
+  const candidateDigest = base.flatMap(r => r.assets).find(a => a.name === `Nivo-external-${candidate.version}-${candidate.build}.ipa`)?.digest;
   const releases = base.map(r => {
     const found = installable(r);
     const digest = found && r.assets.find(a => a.name === found.ipa_name).digest;
@@ -254,8 +254,8 @@ function loadPlan(file, { build, entitlements, live }) {
     console.error(`--build ${build} is not above every published build (${Math.max(...published)}); a candidate is always a newer commit of main. To look at releases that are already out, use plans/as-published.json --live.`);
     process.exit(64);
   }
-  // Tags an installed client may hold a Poki-signing.zip for: the ones that were out before this release.
-  return { plan, releases, candidate, alreadyThere: new Set(saved.filter(r => r.assets.some(a => a.name === 'Poki-signing.zip')).map(r => r.tag_name)) };
+  // Tags an installed client may hold a Nivo-signing.zip for: the ones that were out before this release.
+  return { plan, releases, candidate, alreadyThere: new Set(saved.filter(r => r.assets.some(a => a.name === 'Nivo-signing.zip')).map(r => r.tag_name)) };
 }
 
 function applyStep(releases, step, candidate, clock) {
@@ -266,11 +266,11 @@ function applyStep(releases, step, candidate, clock) {
     const existing = next.find(r => r.tag_name === put.tag);
     if (existing) {
       // publish-rolling.sh: new files in, the previous build's IPA out, the date as it was.
-      existing.assets = [...existing.assets.filter(a => !/^Poki-.*\.ipa$/.test(a.name) && !SUPPORT_FILES.includes(a.name)), { name: put.ipa }, ...SUPPORT_FILES.map(name => ({ name }))];
+      existing.assets = [...existing.assets.filter(a => !/^Nivo-.*\.ipa$/.test(a.name) && !SUPPORT_FILES.includes(a.name)), { name: put.ipa }, ...SUPPORT_FILES.map(name => ({ name }))];
       existing.content = content;
       continue;
     }
-    const setup = put.setupFrom ? next.find(r => r.tag_name === put.setupFrom).assets.filter(a => /^PokiSetup-|^SHA256SUMS-desktop\.txt$/.test(a.name)) : [];
+    const setup = put.setupFrom ? next.find(r => r.tag_name === put.setupFrom).assets.filter(a => /^NivoSetup-|^SHA256SUMS-desktop\.txt$/.test(a.name)) : [];
     next = [{ tag_name: put.tag, prerelease: put.prerelease ?? true, draft: false, published_at: clock(), assets: [{ name: put.ipa }, ...SUPPORT_FILES.map(name => ({ name })), ...setup], content }, ...next];
   }
   return next;
@@ -290,7 +290,7 @@ function outcome(client, channel, releases, { plan, candidate, alreadyThere, las
   row.inside = `${inside.version} (${inside.build})`;
   const isCandidate = sameBuild(inside, candidate);
 
-  // release.rs:520-549: the cache folder is named after the tag, and a Poki-signing.zip already in
+  // release.rs:520-549: the cache folder is named after the tag, and a Nivo-signing.zip already in
   // it is used as it is.
   const reused = found.hasSigningZip && alreadyThere.has(found.tag);
   const changed = reused && inside.entitlements !== plan.publishedEntitlements;
@@ -314,7 +314,7 @@ function outcome(client, channel, releases, { plan, candidate, alreadyThere, las
   if (!installs) return { ...row, why: client.kind === 'phone' && row.install.startsWith('STUCK') ? 'the update never becomes ready to install' : 'not offered' };
   if (changed) return { ...row, why: 'new build signed with entitlements cached from an earlier build' };
   if (!isCandidate) return last ? { ...row, why: 'ends on another build' } : { ...row, result: 'wait' };
-  return { ...row, result: reused ? 'warn' : 'ok', why: reused ? 'pairs the build with an earlier Poki-signing.zip when one is cached' : '' };
+  return { ...row, result: reused ? 'warn' : 'ok', why: reused ? 'pairs the build with an earlier Nivo-signing.zip when one is cached' : '' };
 }
 
 function table(rows) {
@@ -348,14 +348,14 @@ function main() {
   selfCheck();
   const loaded = loadPlan(positionals[0], { build, entitlements: values.entitlements, live: values.live });
   const { plan, candidate } = loaded;
-  const clients = [{ name: `Poki ${plan.installed.version} (${plan.installed.build}) on the iPhone`, kind: 'phone' }, { name: `Poki Setup ${plan.installed.setup} on the computer`, kind: 'setup' }];
+  const clients = [{ name: `Nivo ${plan.installed.version} (${plan.installed.build}) on the iPhone`, kind: 'phone' }, { name: `Nivo Setup ${plan.installed.setup} on the computer`, kind: 'setup' }];
   let tick = 0;
   const start = Date.parse(plan.firstPublishAt);
   const clock = () => new Date(start + 60000 * tick++).toISOString().replace('.000Z', 'Z');
 
   console.log(`# ${plan.title}\n`);
-  console.log(`Candidate: Poki ${candidate.version} (${candidate.build}). Releases today: ${values.live ? 'read from GitHub now' : `saved copy ${plan.base}`}. Every later step is planned, not published.`);
-  console.log(`Entitlements in the candidate's Poki-signing.zip: ${candidate.entitlements === plan.publishedEntitlements ? 'assumed the same as' : 'DIFFERENT from'} builds 752, 1130 and 1174 (${plan.publishedEntitlements.slice(0, 12)}).\n`);
+  console.log(`Candidate: Nivo ${candidate.version} (${candidate.build}). Releases today: ${values.live ? 'read from GitHub now' : `saved copy ${plan.base}`}. Every later step is planned, not published.`);
+  console.log(`Entitlements in the candidate's Nivo-signing.zip: ${candidate.entitlements === plan.publishedEntitlements ? 'assumed the same as' : 'DIFFERENT from'} builds 752, 1130 and 1174 (${plan.publishedEntitlements.slice(0, 12)}).\n`);
 
   let releases = loaded.releases;
   let failed = false;
@@ -370,7 +370,7 @@ function main() {
     console.log(table(rows));
     const setup = pickSetup(releases, 'pre-alpha');
     const newer = setup && compareVersionKeys(versionKey(setup.version), versionKey(plan.installed.setup)) > 0;
-    console.log(`\nPoki Setup's own update: ${newer ? `offers ${setup.name} from ${setup.tag}` : `none offered on any channel (newest installer is ${setup?.version ?? 'missing'})`}.`);
+    console.log(`\nNivo Setup's own update: ${newer ? `offers ${setup.name} from ${setup.tag}` : `none offered on any channel (newest installer is ${setup?.version ?? 'missing'})`}.`);
     const problems = rows.filter(row => row.result === 'FAIL' || row.result === 'warn');
     for (const row of problems) console.log(`- ${row.result === 'FAIL' ? 'FAIL' : 'warn'}: ${row.client}, ${row.channel}: ${row.why}.`);
     console.log('');
@@ -379,7 +379,7 @@ function main() {
   });
   console.log(failed
     ? 'RESULT: FAIL. At least one required channel does not end on the candidate, or is offered an update it cannot install.'
-    : `RESULT: PASS. Stable, Beta and Alpha end on the candidate on both clients${warned ? ', but some pick a release whose Poki-signing.zip an old client may have cached.' : ', each from a release no old client has cached.'}`);
+    : `RESULT: PASS. Stable, Beta and Alpha end on the candidate on both clients${warned ? ', but some pick a release whose Nivo-signing.zip an old client may have cached.' : ', each from a release no old client has cached.'}`);
   process.exit(failed ? 1 : 0);
 }
 

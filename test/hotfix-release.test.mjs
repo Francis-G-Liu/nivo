@@ -34,7 +34,7 @@ const gh = [
   'else if (a[0] === "api") process.exit(1);',
   'else if (a[0] === "release" && a[1] === "view") {',
   '  if (a.includes(".assets | length")) console.log(4);',
-  '  else if (a.includes(".assets[].name")) console.log("Poki-external-0.4.7-1926.ipa");',
+  '  else if (a.includes(".assets[].name")) console.log("Nivo-external-0.4.7-1926.ipa");',
   '  else if (RELEASE_STATE && existsSync(RELEASE_STATE) && a.includes("isDraft")) console.log(JSON.parse(readFileSync(RELEASE_STATE)).draft);',
   '  else if (a[2] === process.env.HOTFIX_TAG && a.includes("isDraft")) console.log(false);',
   '  else process.exit(1);',
@@ -50,17 +50,17 @@ const gh = [
   '} else if (a[0] === "run" && a[1] === "download") {',
   '  const dir = a[a.indexOf("--dir") + 1];',
   '  mkdirSync(dir, { recursive: true });',
-  '  if (a.includes("Poki-hotfix-source")) {',
+  '  if (a.includes("Nivo-hotfix-source")) {',
   '    const record = records.find(run => run.id === Number(a[2]));',
   '    if (!record?.provenance) process.exit(1);',
-  '    writeFileSync(dir + "/poki-hotfix-source.json", JSON.stringify(record.provenance));',
+  '    writeFileSync(dir + "/nivo-hotfix-source.json", JSON.stringify(record.provenance));',
   '  } else {',
-  '    copyFileSync(process.env.FIXTURE_IPA, dir + "/Poki-external-unsigned.ipa");',
-  '    if (process.env.FIXTURE_SIGNING) copyFileSync(process.env.FIXTURE_SIGNING, dir + "/Poki-signing.zip");',
+  '    copyFileSync(process.env.FIXTURE_IPA, dir + "/Nivo-external-unsigned.ipa");',
+  '    if (process.env.FIXTURE_SIGNING) copyFileSync(process.env.FIXTURE_SIGNING, dir + "/Nivo-signing.zip");',
   '  }',
   '} else if (a[0] === "release" && a[1] === "download" && a[2] === process.env.HOTFIX_TAG) {',
   '  const dir = a[a.indexOf("--dir") + 1];',
-  '  for (const name of ["Poki-external-0.4.7-9969.ipa", "Poki-signing.zip", "SHA256SUMS"]) copyFileSync(process.env.HOTFIX_FILES + "/" + name, dir + "/" + name);',
+  '  for (const name of ["Nivo-external-0.4.7-9969.ipa", "Nivo-signing.zip", "SHA256SUMS"]) copyFileSync(process.env.HOTFIX_FILES + "/" + name, dir + "/" + name);',
   '} else if (!(a[0] === "release" && ["create", "edit"].includes(a[1]))) process.exit(1);',
 ].join('\n');
 const git = [
@@ -74,7 +74,7 @@ const git = [
 ].join('\n');
 
 function mock(t, { realGit = false } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'poki-hotfix-release-'));
+  const dir = mkdtempSync(join(tmpdir(), 'nivo-hotfix-release-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, 'bin'));
   for (const [name, contents] of Object.entries(realGit ? { gh } : { gh, git })) {
@@ -91,7 +91,7 @@ function mock(t, { realGit = false } = {}) {
       return spawnSync('bash', ['-e', '-c', command], {
         cwd: options.cwd ?? dir, encoding: 'utf8',
         env: {
-          ...process.env, GITHUB_REPOSITORY: 'example/poki', GITHUB_RUN_ID: '861', GH_REPO: 'example/poki',
+          ...process.env, GITHUB_REPOSITORY: 'example/nivo', GITHUB_RUN_ID: '861', GH_REPO: 'example/nivo',
           GITHUB_OUTPUT: outputs, GITHUB_STEP_SUMMARY: join(dir, 'summary'),
           CALLS: calls, SOURCE_SHA: sha, PATH: join(dir, 'bin') + ':' + process.env.PATH,
           WANT: '', HOTFIX: 'false', RUN_ID: '861', VERSION: '0.4.7', BUILD: '9969', ...options.env,
@@ -116,7 +116,7 @@ function makeIpa(path, version, build) {
     'import plistlib, sys, zipfile',
     'with zipfile.ZipFile(sys.argv[1], "w") as archive:',
     '    info = {"CFBundleShortVersionString": sys.argv[2], "CFBundleVersion": sys.argv[3]}',
-    '    archive.writestr("Payload/Poki.app/Info.plist", plistlib.dumps(info))',
+    '    archive.writestr("Payload/Nivo.app/Info.plist", plistlib.dumps(info))',
   ].join('\n'), path, version, build]);
 }
 
@@ -125,8 +125,8 @@ function hotfixPublisher(dir) {
   mkdirSync(join(dir, 'source/deploy/cf-relay'), { recursive: true });
   symlinkSync(root, join(dir, 'pipeline'), 'dir');
   writeFileSync(join(dir, 'source/deploy/cf-relay/worker.js'), '// fixture\n');
-  writeFileSync(join(dir, 'app/Poki-external-unsigned.ipa'), 'fixture ipa');
-  writeFileSync(join(dir, 'app/Poki-signing.zip'), 'fixture signing archive');
+  writeFileSync(join(dir, 'app/Nivo-external-unsigned.ipa'), 'fixture ipa');
+  writeFileSync(join(dir, 'app/Nivo-signing.zip'), 'fixture signing archive');
   const publishJob = workflow('prealpha').split('\n  publish-hotfix:\n')[1];
   return commands(publishJob.slice(publishJob.lastIndexOf('\n      - name: Publish')));
 }
@@ -232,7 +232,7 @@ test('a hotfix retry publishes its own run in the notes and Alpha selects the ne
   assert.notEqual(failed.status, 0, failed.stdout + failed.stderr);
   assert.equal(JSON.parse(readFileSync(stateFile)).draft, true);
   const retryIpa = 'IPA from the successful retry';
-  writeFileSync(join(dir, 'app/Poki-external-unsigned.ipa'), retryIpa);
+  writeFileSync(join(dir, 'app/Nivo-external-unsigned.ipa'), retryIpa);
   const retry = run(publish, { cwd: sourceDir, env: { RELEASE_STATE: stateFile, GITHUB_RUN_ID: '862' } });
   assert.equal(retry.status, 0, retry.stdout + retry.stderr);
   const release = JSON.parse(readFileSync(stateFile));
@@ -303,9 +303,9 @@ test('Alpha rejects a version or build mismatch even when the IPA matches the re
 
 test('Beta uses the published hotfix package even if a main push built the same commit', t => {
   const { dir, run, calls } = mock(t);
-  const ipaName = 'Poki-external-0.4.7-9969.ipa';
+  const ipaName = 'Nivo-external-0.4.7-9969.ipa';
   const hotfix = join(dir, 'hotfix');
-  const signing = join(hotfix, 'Poki-signing.zip');
+  const signing = join(hotfix, 'Nivo-signing.zip');
   const mainIpa = join(dir, 'main.ipa');
   mkdirSync(hotfix);
   mkdirSync(join(dir, 'deploy/cf-relay'), { recursive: true });

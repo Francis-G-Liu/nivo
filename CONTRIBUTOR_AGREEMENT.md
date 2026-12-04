@@ -1,4 +1,4 @@
-# Poki Contributor Agreement
+# Nivo Contributor Agreement
 
 Version 1
 
@@ -7,7 +7,7 @@ You agree to this once. It then covers the pull request you agree on and every l
 To agree, comment on your pull request, from your own GitHub account, with this line:
 
 ```
-I agree to the Poki Contributor Agreement
+I agree to the Nivo Contributor Agreement
 ```
 
 By doing so you confirm, for each of your contributions:
@@ -18,4 +18,4 @@ By doing so you confirm, for each of your contributions:
 4. **It holds no private data.** You removed passcodes, tokens, pairing records, and private screen contents before you submitted it.
 5. **Your agreement is on public record.** Your GitHub login, your account id, the date, and a link to your comment are stored in `signatures.json` on the `contributor-signatures` branch of this repository.
 
-If this text changes in a way that matters, the version number goes up and Poki Repo Bot asks you to agree again on your next pull request.
+If this text changes in a way that matters, the version number goes up and Nivo Repo Bot asks you to agree again on your next pull request.

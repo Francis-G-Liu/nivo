@@ -13,7 +13,7 @@ import XCTest
 //   -[XCAXClient_iOS performAction:onElement:value:error:]
 //   -[XCElementSnapshot accessibilityElement]
 final class BackgroundAXActionTests: XCTestCase {
-    let fixture = XCUIApplication(bundleIdentifier: "local.pokimcp.axprobe.fixture")
+    let fixture = XCUIApplication(bundleIdentifier: "local.nivomcp.axprobe.fixture")
     let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     static let axPress = 2010
 

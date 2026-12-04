@@ -9,15 +9,15 @@ if edition not in ("local", "external"):
     raise SystemExit("Expected local or external connection edition")
 root = pathlib.Path(__file__).resolve().parent.parent
 with (app / "Info.plist").open("rb") as source:
-    group = plistlib.load(source)["PokiAppGroup"]
+    group = plistlib.load(source)["NivoAppGroup"]
 if not group.startswith("group.") or "$" in group:
     raise SystemExit("The built app has no resolved App Group")
 templates = {
-    "Poki": root / "Poki" / ("PokiLocal.entitlements" if edition == "local" else "Poki.entitlements"),
-    "PokiWidgets": root / "PokiWidgets/PokiWidgets.entitlements",
+    "Nivo": root / "Nivo" / ("NivoLocal.entitlements" if edition == "local" else "Nivo.entitlements"),
+    "NivoWidgets": root / "NivoWidgets/NivoWidgets.entitlements",
 }
 if edition == "local":
-    templates["PokiTunnel"] = root / "PokiTunnel/PokiTunnel.entitlements"
+    templates["NivoTunnel"] = root / "NivoTunnel/NivoTunnel.entitlements"
 output.mkdir(parents=True, exist_ok=True)
 for name, template in templates.items():
     with template.open("rb") as source:

@@ -1,5 +1,5 @@
-# Poki relay on Cloudflare Workers. Each user deploys their own with ./deploy.sh (see DEPLOY.md).
-name = "poki-relay"
+# Nivo relay on Cloudflare Workers. Each user deploys their own with ./deploy.sh (see DEPLOY.md).
+name = "nivo-relay"
 main = "src/index.js"
 compatibility_date = "2025-10-01"
 

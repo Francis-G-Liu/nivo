@@ -1,7 +1,7 @@
 use crate::Shared;
-use poki_setup_core::apple::anisette::Source;
-use poki_setup_core::error::Failure;
-use poki_setup_core::{Progress, Reporter, devbuilds, device, keeper, mcp, pairshare, relay, release, setup, support};
+use nivo_setup_core::apple::anisette::Source;
+use nivo_setup_core::error::Failure;
+use nivo_setup_core::{Progress, Reporter, devbuilds, device, keeper, mcp, pairshare, relay, release, setup, support};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -23,7 +23,7 @@ pub fn reporter(app: &AppHandle, job: &str) -> Reporter {
     })
 }
 
-async fn with_signer<T>(state: &Shared, f: impl AsyncFnOnce(&mut setup::Signer) -> poki_setup_core::Result<T>) -> R<T> {
+async fn with_signer<T>(state: &Shared, f: impl AsyncFnOnce(&mut setup::Signer) -> nivo_setup_core::Result<T>) -> R<T> {
     let mut guard = state.signer.lock().await;
     if guard.is_none() {
         *guard = Some(setup::Signer::open()?);
@@ -33,8 +33,8 @@ async fn with_signer<T>(state: &Shared, f: impl AsyncFnOnce(&mut setup::Signer) 
     }
     match f(guard.as_mut().unwrap()).await {
         Ok(v) => Ok(v),
-        Err(poki_setup_core::Error::NeedsCode(pending)) => {
-            let msg = poki_setup_core::Error::NeedsCode(pending.clone()).to_string();
+        Err(nivo_setup_core::Error::NeedsCode(pending)) => {
+            let msg = nivo_setup_core::Error::NeedsCode(pending.clone()).to_string();
             *state.pending.lock().await = Some(*pending);
             Err(Failure::new("needs_code", msg))
         }
@@ -53,7 +53,7 @@ pub struct AppInfo {
 
 #[tauri::command]
 pub fn app_info() -> AppInfo {
-    AppInfo { version: poki_setup_core::full_version(), os: std::env::consts::OS, arch: std::env::consts::ARCH, data_dir: poki_setup_core::paths::data_dir().display().to_string(), can_use_system_anisette: cfg!(target_os = "macos") }
+    AppInfo { version: nivo_setup_core::full_version(), os: std::env::consts::OS, arch: std::env::consts::ARCH, data_dir: nivo_setup_core::paths::data_dir().display().to_string(), can_use_system_anisette: cfg!(target_os = "macos") }
 }
 
 #[derive(Serialize)]
@@ -88,7 +88,7 @@ pub async fn pair(app: AppHandle, udid: String) -> R<()> {
 
 #[tauri::command]
 pub async fn share_pairing(state: State<'_, Shared>, udid: String) -> R<pairshare::Handoff> {
-    let record = device::pairing::for_poki(&udid)?.ok_or_else(|| poki_setup_core::Error::msg("Pair with the iPhone first."))?;
+    let record = device::pairing::for_nivo(&udid)?.ok_or_else(|| nivo_setup_core::Error::msg("Pair with the iPhone first."))?;
     let mut guard = state.handoff.lock().await;
     if let Some(old) = guard.take() {
         old.stop();
@@ -101,7 +101,7 @@ pub async fn share_pairing(state: State<'_, Shared>, udid: String) -> R<pairshar
 
 /// The person chose Replace Certificate: the next install revokes the certificate it asked about.
 #[tauri::command]
-pub async fn approve_certificate_replacement() -> R<usize> { Ok(poki_setup_core::apple::identity::approve_replacement()?) }
+pub async fn approve_certificate_replacement() -> R<usize> { Ok(nivo_setup_core::apple::identity::approve_replacement()?) }
 
 #[tauri::command]
 pub async fn stop_sharing(state: State<'_, Shared>) -> R<()> {
@@ -131,7 +131,7 @@ pub struct AccountView {
     team_id: Option<String>,
     password_kept: bool,
     anisette: Source,
-    pending_factor: Option<poki_setup_core::apple::gsa::Factor>,
+    pending_factor: Option<nivo_setup_core::apple::gsa::Factor>,
 }
 
 #[tauri::command]
@@ -154,7 +154,7 @@ pub async fn account(state: State<'_, Shared>) -> R<AccountView> {
 
 /// Returns the factor when a code is needed, else null.
 #[tauri::command]
-pub async fn sign_in(state: State<'_, Shared>, apple_id: String, password: String, keep_password: bool) -> R<Option<poki_setup_core::apple::gsa::Factor>> {
+pub async fn sign_in(state: State<'_, Shared>, apple_id: String, password: String, keep_password: bool) -> R<Option<nivo_setup_core::apple::gsa::Factor>> {
     let pending = with_signer(&state, async |s| s.sign_in(&apple_id, &password, keep_password).await).await?;
     let via = pending.as_ref().map(|p| p.via);
     *state.pending.lock().await = pending;
@@ -166,7 +166,7 @@ pub async fn finish_sign_in(state: State<'_, Shared>, code: String) -> R<()> {
     let mut updated_pending = None;
     let result = with_signer(&state, async |s| {
         let mem_pending = state.pending.lock().await.take();
-        let pending = mem_pending.or_else(|| s.pending().cloned()).ok_or_else(|| poki_setup_core::Error::msg("Start the sign-in again."))?;
+        let pending = mem_pending.or_else(|| s.pending().cloned()).ok_or_else(|| nivo_setup_core::Error::msg("Start the sign-in again."))?;
         let r = s.finish_sign_in(pending, &code).await;
         if r.is_err() {
             updated_pending = s.pending().cloned();
@@ -187,7 +187,7 @@ pub async fn sign_out(state: State<'_, Shared>) -> R<()> {
 }
 
 #[tauri::command]
-pub async fn teams(state: State<'_, Shared>) -> R<Vec<poki_setup_core::apple::portal::Team>> { with_signer(&state, async |s| s.teams().await).await }
+pub async fn teams(state: State<'_, Shared>) -> R<Vec<nivo_setup_core::apple::portal::Team>> { with_signer(&state, async |s| s.teams().await).await }
 
 #[tauri::command]
 pub async fn choose_team(state: State<'_, Shared>, team_id: String) -> R<()> { with_signer(&state, async |s| s.choose_team(&team_id)).await }
@@ -203,7 +203,7 @@ pub struct InstallResult {
 }
 
 #[tauri::command]
-pub async fn install(app: AppHandle, state: State<'_, Shared>, udid: Option<String>, ipa: Option<String>, hand_off: bool, test_build: Option<devbuilds::BuildRef>, close_poki: Option<bool>) -> R<InstallResult> {
+pub async fn install(app: AppHandle, state: State<'_, Shared>, udid: Option<String>, ipa: Option<String>, hand_off: bool, test_build: Option<devbuilds::BuildRef>, close_nivo: Option<bool>) -> R<InstallResult> {
     {
         let mut busy = state.busy.lock().await;
         if *busy {
@@ -212,7 +212,7 @@ pub async fn install(app: AppHandle, state: State<'_, Shared>, udid: Option<Stri
         *busy = true;
     }
     let r = reporter(&app, "install");
-    let opts = setup::Options { udid, ipa: ipa.map(Into::into), signing_zip: None, wait: None, hand_off, seed_ddi: true, test_build, close_poki: close_poki.unwrap_or(false) };
+    let opts = setup::Options { udid, ipa: ipa.map(Into::into), signing_zip: None, wait: None, hand_off, seed_ddi: true, test_build, close_nivo: close_nivo.unwrap_or(false) };
     let result = with_signer(&state, async |s| setup::run(s, opts, &r).await).await;
     *state.busy.lock().await = false;
     let done = result?;
@@ -325,7 +325,7 @@ pub async fn logs_start(app: AppHandle, state: State<'_, Shared>, udid: String, 
             let _ = app2.emit("log-lines", batch);
         }
         if let Ok(Err(e)) = stream.await {
-            let _ = app2.emit("log-lines", vec![format!("[poki-setup] log stream ended: {e}")]);
+            let _ = app2.emit("log-lines", vec![format!("[nivo-setup] log stream ended: {e}")]);
         }
     });
     *state.logs.lock().await = Some(handle);
@@ -357,17 +357,17 @@ pub async fn support_bundle(udid: Option<String>, out_dir: String) -> R<String> 
     Ok(b.path.display().to_string())
 }
 
-/// Poki Setup's own update on the chosen channel.
+/// Nivo Setup's own update on the chosen channel.
 #[tauri::command]
 pub async fn check_update() -> R<release::UpdateInfo> { Ok(release::desktop_update().await?) }
 
-/// The instructions to hand an agent on this computer; they name the poki-setup.exe installed
+/// The instructions to hand an agent on this computer; they name the nivo-setup.exe installed
 /// next to this app.
 #[tauri::command]
-pub fn agent_prompt() -> String { poki_setup_core::agent::prompt_for(poki_setup_core::agent::cli_path().as_deref()) }
+pub fn agent_prompt() -> String { nivo_setup_core::agent::prompt_for(nivo_setup_core::agent::cli_path().as_deref()) }
 
-/// Downloads the newer Poki Setup and starts its installer in passive mode; the installer
-/// starts Poki Setup again, so this one quits.
+/// Downloads the newer Nivo Setup and starts its installer in passive mode; the installer
+/// starts Nivo Setup again, so this one quits.
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> R<release::Installed> {
     let done = release::install_desktop_update(&reporter(&app, "update")).await?;
@@ -445,4 +445,4 @@ pub fn test_build_synced(run_id: u64) -> R<devbuilds::State> { Ok(devbuilds::mar
 pub fn test_builds_delete_downloads() -> R<devbuilds::State> { Ok(devbuilds::delete_downloads()?) }
 
 #[tauri::command]
-pub async fn poki_running(udid: String) -> R<Option<bool>> { Ok(setup::poki_running(&udid).await?) }
+pub async fn nivo_running(udid: String) -> R<Option<bool>> { Ok(setup::nivo_running(&udid).await?) }

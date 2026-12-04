@@ -1,11 +1,11 @@
-//! Local frames, v1 (docs/ios-core.md; issue #609): this computer talks to Poki on the phone over
+//! Local frames, v1 (docs/ios-core.md; issue #609): this computer talks to Nivo on the phone over
 //! the USB cable or the same Wi-Fi, without the relay. usbmuxd forwards TCP port 47100 to the
-//! phone (as iproxy does) whether it reaches the phone by cable or by Wi-Fi sync; `POKI_PHONE_ADDRESS`
+//! phone (as iproxy does) whether it reaches the phone by cable or by Wi-Fi sync; `NIVO_PHONE_ADDRESS`
 //! names a phone to reach straight over TCP where usbmuxd lists no network phones (Linux).
 //!
 //! This computer has its own Ed25519 key, made once; the phone asks its owner the first time, then
 //! remembers the key. The phone proves itself back with its relay key, whose label is pinned here
-//! (from a connector link, or from the first connection), so poki-mcp never talks to another phone.
+//! (from a connector link, or from the first connection), so nivo-mcp never talks to another phone.
 use crate::{Error, Result, device, paths};
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use ed25519_dalek::{Signer, SigningKey, Verifier, VerifyingKey};
@@ -56,7 +56,7 @@ pub fn base32(data: &[u8]) -> String {
     out
 }
 
-/// This computer's key, made once and kept in Poki Setup's keys folder (owner-only on macOS and Linux).
+/// This computer's key, made once and kept in Nivo Setup's keys folder (owner-only on macOS and Linux).
 pub fn computer_key() -> Result<SigningKey> {
     let path = paths::keys_dir()?.join("computer-ed25519.key");
     if let Ok(text) = std::fs::read_to_string(&path) {
@@ -107,12 +107,12 @@ pub struct Hello {
 
 /// The messages each side signs (docs/ios-core.md, "Local frames, v1").
 pub fn challenge_message(phone: &str, transport: Transport, nonce: &[u8]) -> Vec<u8> {
-    let mut m = format!("poki-local-v1:{phone}:{}:", transport.as_str()).into_bytes();
+    let mut m = format!("nivo-local-v1:{phone}:{}:", transport.as_str()).into_bytes();
     m.extend_from_slice(nonce);
     m
 }
 pub fn answer_message(computer: &str, nonce: &[u8]) -> Vec<u8> {
-    let mut m = format!("poki-local-v1-phone:{computer}:").into_bytes();
+    let mut m = format!("nivo-local-v1-phone:{computer}:").into_bytes();
     m.extend_from_slice(nonce);
     m
 }
@@ -159,7 +159,7 @@ impl Link {
         let mut writer: Box<dyn tokio::io::AsyncWrite + Send + Unpin> = Box::new(write);
         let challenge = read_json(&mut reader, Duration::from_secs(15)).await?;
         if challenge["t"] != "challenge" || challenge["v"] != 1 {
-            return Err(Error::msg("The phone did not start the Poki handshake (is Poki 0.5 or later open on it?)."));
+            return Err(Error::msg("The phone did not start the Nivo handshake (is Nivo 0.5 or later open on it?)."));
         }
         let nonce = B64.decode(challenge["nonce"].as_str().unwrap_or_default()).map_err(|_| Error::msg("The phone's challenge has no nonce."))?;
         let phone = challenge["phone"].as_str().unwrap_or_default().to_string();
@@ -170,7 +170,7 @@ impl Link {
             "key": B64.encode(key.verifying_key().as_bytes()),
             "sig": B64.encode(sig.to_bytes()),
             "cnonce": B64.encode(cnonce),
-            "client": {"kind": "computer", "id": id, "name": hello.name, "app": "poki-mcp", "version": hello.version, "transport": transport.as_str(), "agent": hello.agent},
+            "client": {"kind": "computer", "id": id, "name": hello.name, "app": "nivo-mcp", "version": hello.version, "transport": transport.as_str(), "agent": hello.agent},
         });
         write_line(&mut writer, &hello.to_string()).await?;
         let ready = loop {
@@ -192,7 +192,7 @@ impl Link {
         }
         let pinned = pinned_phones();
         if !pinned.is_empty() && !pinned.contains(&label) {
-            return Err(Error::msg(format!("This phone ({}…) is not the one Poki Setup knows. Add its connector link with `poki-setup mcp add`, or remove the others.", &label[..8])));
+            return Err(Error::msg(format!("This phone ({}…) is not the one Nivo Setup knows. Add its connector link with `nivo-setup mcp add`, or remove the others.", &label[..8])));
         }
         remember(&label)?;
 
@@ -292,7 +292,7 @@ async fn read_json<R: tokio::io::AsyncBufRead + Unpin>(reader: &mut R, wait: Dur
 }
 
 /// The ways to the phone that are open right now, best first: each USB phone, then each phone
-/// usbmuxd reaches over Wi-Fi, then `POKI_PHONE_ADDRESS`.
+/// usbmuxd reaches over Wi-Fi, then `NIVO_PHONE_ADDRESS`.
 pub async fn connect(hello: &Hello, on_wait: impl Fn() + Copy) -> Result<Link> {
     let mut last: Option<Error> = None;
     if let Ok(phones) = device::Phone::list_all_links().await {
@@ -311,7 +311,7 @@ pub async fn connect(hello: &Hello, on_wait: impl Fn() + Copy) -> Result<Link> {
             }
         }
     }
-    if let Ok(address) = std::env::var("POKI_PHONE_ADDRESS") {
+    if let Ok(address) = std::env::var("NIVO_PHONE_ADDRESS") {
         let addr = if address.contains(':') && !address.starts_with('[') && address.matches(':').count() == 1 { address.clone() } else { format!("{address}:{PORT}") };
         match tokio::time::timeout(Duration::from_secs(5), tokio::net::TcpStream::connect(&addr)).await {
             Ok(Ok(stream)) => return Link::open(stream, Transport::Wifi, hello, on_wait).await,
@@ -319,7 +319,7 @@ pub async fn connect(hello: &Hello, on_wait: impl Fn() + Copy) -> Result<Link> {
             Err(_) => last = Some(Error::msg(format!("Nothing answered at {addr}."))),
         }
     }
-    Err(last.unwrap_or_else(|| Error::msg("No phone with Poki open is on a cable or this Wi-Fi.")))
+    Err(last.unwrap_or_else(|| Error::msg("No phone with Nivo open is on a cable or this Wi-Fi.")))
 }
 
 #[cfg(test)]
@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn base32_matches_the_phone() {
-        // The label PokiCore gives FakeKey (bytes 0 to 31).
+        // The label NivoCore gives FakeKey (bytes 0 to 31).
         assert_eq!(base32(&(0u8..32).collect::<Vec<_>>()), "aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dypq");
         assert_eq!(base32(b"f"), "my");
         assert_eq!(base32(b"foobar"), "mzxw6ytboi");

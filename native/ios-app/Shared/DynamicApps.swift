@@ -1,8 +1,8 @@
 import Foundation
 
-/// The apps installed on this iPhone beyond the ones Poki knows by name (KnownApps), by name and by
+/// The apps installed on this iPhone beyond the ones Nivo knows by name (KnownApps), by name and by
 /// bundle id. The app fills it from the phone's own app list (InstalledApps); icons, app names and
-/// the message field's capsules read it, so an app Poki has never listed still shows with its name
+/// the message field's capsules read it, so an app Nivo has never listed still shows with its name
 /// and its icon (the iPhone's, else the App Store's). Empty in the widgets, which never fill it.
 /// Thread-safe: names are read from any thread.
 enum DynamicApps {

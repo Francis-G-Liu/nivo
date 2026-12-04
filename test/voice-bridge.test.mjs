@@ -10,7 +10,7 @@ import { fixture } from './fixture.mjs';
 import { root } from '../src/config.mjs';
 
 async function sessionBridge(t, { screenError, screenThrows, extraArgs = [] } = {}) {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-voice-token-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-voice-token-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const screenAction = screenThrows
     ? `(() => { throw new Error(${JSON.stringify(screenThrows)}); })()`
@@ -21,7 +21,7 @@ async function sessionBridge(t, { screenError, screenThrows, extraArgs = [] } = 
     import { writeFile } from 'node:fs/promises';
     import { join } from 'node:path';
     globalThis.fetch = async (url, options) => {
-      await writeFile(join(process.env.POKI_MCP_STATE_DIR, 'request.json'), JSON.stringify({ url, body: JSON.parse(options.body) }));
+      await writeFile(join(process.env.NIVO_MCP_STATE_DIR, 'request.json'), JSON.stringify({ url, body: JSON.parse(options.body) }));
       if (url === 'https://api.openai.com/v1/realtime/client_secrets') return Response.json({ value: 'ek_test' });
       if (url === 'https://api.openai.com/v1/live/sessions') return Response.json({ transport: { sdp: 'sdp-answer' } }, { status: 201 });
       if (url === 'https://api.openai.com/v1/responses') return ${screenAction};
@@ -29,7 +29,7 @@ async function sessionBridge(t, { screenError, screenThrows, extraArgs = [] } = 
     };
   `;
   const child = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, join(root, 'bin/voice-bridge.mjs'), '--port', '0', '--host', '127.0.0.1', ...extraArgs], {
-    env: { ...process.env, POKI_MCP_STATE_DIR: dir, POKI_VOICE_MODEL: '', OPENAI_API_KEY: 'unused' }, stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, NIVO_MCP_STATE_DIR: dir, NIVO_VOICE_MODEL: '', OPENAI_API_KEY: 'unused' }, stdio: ['ignore', 'pipe', 'inherit'],
   });
   const exited = once(child, 'exit');
   t.after(async () => { child.kill(); await exited; });
@@ -224,7 +224,7 @@ test('Live screenshot description failures distinguish upstream 404, non-string 
   assert.match(malformedPayload.error, /OpenAI returned no screen description/);
 });
 
-// The voice bridge in front of a fixture daemon and phone, as the Poki app reaches it.
+// The voice bridge in front of a fixture daemon and phone, as the Nivo app reaches it.
 async function bridge(t, f) {
   await copyFile(join(root, 'bin/voice-bridge.mjs'), join(f.dir, 'bin/voice-bridge.mjs'));
   const child = spawn(process.execPath, [join(f.dir, 'bin/voice-bridge.mjs'), '--port', '0', '--host', '127.0.0.1', '--mac-tools'], { env: { ...f.env, OPENAI_API_KEY: 'unused' }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -233,7 +233,7 @@ async function bridge(t, f) {
   const lines = createInterface({ input: child.stdout });
   const [line] = await once(lines, 'line');
   const { port } = JSON.parse(line);
-  const { secret } = JSON.parse(await readFile(join(f.env.POKI_MCP_STATE_DIR, 'voice-bridge.json'), 'utf8'));
+  const { secret } = JSON.parse(await readFile(join(f.env.NIVO_MCP_STATE_DIR, 'voice-bridge.json'), 'utf8'));
   return body => fetch(`http://127.0.0.1:${port}/voice/${secret}/tool`, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
 }
 
@@ -255,19 +255,19 @@ test('a voice tap_text the phone has not checked taps nothing; once checked it t
   assert.equal(await taps(), 1);
 });
 
-test('a voice tap_text with Poki in front taps nothing, checked or not', async t => {
+test('a voice tap_text with Nivo in front taps nothing, checked or not', async t => {
   const f = await fixture(t);
-  await f.set({ label: 'Allow', bundleId: 'nz.zheha.poki', appName: 'Poki' });
+  await f.set({ label: 'Allow', bundleId: 'com.francisliu.nivo', appName: 'Nivo' });
   const tool = await bridge(t, f);
   const taps = async () => (await f.events()).filter(e => e.op === 'tap').length;
 
-  // The approval card is in Poki: "tap Allow" is refused before the phone is asked.
+  // The approval card is in Nivo: "tap Allow" is refused before the phone is asked.
   const check = await tool({ call_id: 'c1', name: 'tap_text', arguments: { text: 'Allow' } });
   assert.equal(check.state, 'failed', JSON.stringify(check));
   assert.match(check.output, /only the phone's owner/);
 
-  // A call that says Poki was checked is refused too.
-  const done = await tool({ call_id: 'c2', name: 'tap_text', arguments: { text: 'Allow' }, checked: { app: 'nz.zheha.poki', text: 'Allow' } });
+  // A call that says Nivo was checked is refused too.
+  const done = await tool({ call_id: 'c2', name: 'tap_text', arguments: { text: 'Allow' }, checked: { app: 'com.francisliu.nivo', text: 'Allow' } });
   assert.equal(done.state, 'failed', JSON.stringify(done));
   assert.equal(await taps(), 0);
 });

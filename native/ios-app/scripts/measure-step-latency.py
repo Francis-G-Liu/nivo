@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Measure Poki iOS chat step latency and per-turn request breakdown on an ephemeral iOS Simulator.
+"""Measure Nivo iOS chat step latency and per-turn request breakdown on an ephemeral iOS Simulator.
 
 Creates, boots, and deletes its own isolated iOS Simulator so existing simulators' conversations,
-memories, and backups are never touched. Drives unmodified Release simulator builds through Poki's
-built-in `-pokiInProcess chat` probe against a local OpenAI-compatible scripted model server,
+memories, and backups are never touched. Drives unmodified Release simulator builds through Nivo's
+built-in `-nivoInProcess chat` probe against a local OpenAI-compatible scripted model server,
 capturing:
 - Per-turn HTTP wire bytes and OpenAI o200k_base token counts (via tiktoken when installed).
 - Per-source breakdown: base system prompt, reply examples, counted-scroll rules,
   memory-attribution rules, embedded tool instructions, app IDs, saved memories, saved skills,
   tool schemas (total and per-tool including finish_task.card), screen text, mid-task app
   memories, screenshot IDs, and accumulated base64 JPEG screenshots.
-- Per-step timing: server-observed step-to-step interval, PokiCore screen read time,
+- Per-step timing: server-observed step-to-step interval, NivoCore screen read time,
   and per-tool timing from inprocess-probe.json.
 - Regression check for ordinary requests containing message-count phrasing without scroll intent.
 - SQLite + JSONL output and optional CI/bisect gate thresholds.
@@ -73,10 +73,10 @@ def make_memory_file(profile: str, memory_file: Path | None = None) -> dict:
         )
     now = "2026-11-20T10:00:00Z"
     if profile == "empty":
-        return {"schema": "poki.agent-memory/2", "skills": [], "notes": [], "runs": []}
+        return {"schema": "nivo.agent-memory/2", "skills": [], "notes": [], "runs": []}
     if profile == "light":
         return {
-            "schema": "poki.agent-memory/2",
+            "schema": "nivo.agent-memory/2",
             "skills": [
                 {
                     "name": "查看系统版本",
@@ -128,7 +128,7 @@ def make_memory_file(profile: str, memory_file: Path | None = None) -> dict:
             "description": desc,
             "app": stored_app,
             "steps": [
-                {"action": {"button": "home"}, "app": "nz.zheha.poki"},
+                {"action": {"button": "home"}, "app": "com.francisliu.nivo"},
                 {"action": {"launch": launch_app}, "app": "com.apple.springboard"},
                 {"action": {"tap": "@"}, "target": {"type": "StaticText", "label": "General", "x": 200, "y": 300}, "app": launch_app},
             ],
@@ -160,7 +160,7 @@ def make_memory_file(profile: str, memory_file: Path | None = None) -> dict:
         mk_skill("点评搜索附近餐厅", "打开大众点评按好评排序查找附近餐厅。", "com.dianping.dpscope", "com.dianping.dpscope"),
         mk_skill("备忘录新建清单", "打开备忘录新建一条待办事项并保存。", "com.apple.mobilenotes", "com.apple.mobilenotes"),
     ]
-    return {"schema": "poki.agent-memory/2", "skills": skills, "notes": notes, "runs": []}
+    return {"schema": "nivo.agent-memory/2", "skills": skills, "notes": notes, "runs": []}
 
 
 def split_system_prompt(text: str) -> dict:
@@ -186,7 +186,7 @@ def split_system_prompt(text: str) -> dict:
             if (
                 ps.startswith("For a request measured in pages or screens,")
                 or ps.startswith("look reads the iPhone's screen;")
-                or ps.startswith("Poki has its own browser")
+                or ps.startswith("Nivo has its own browser")
                 or ps.startswith("To continue or resume,")
             ):
                 in_reply_examples = False
@@ -218,7 +218,7 @@ def split_system_prompt(text: str) -> dict:
                 sections["skills"] += ("\n" if sections["skills"] else "") + "\n".join(skill_lines)
         elif (
             ps.startswith("look reads the iPhone's screen;")
-            or ps.startswith("Poki has its own browser for websites")
+            or ps.startswith("Nivo has its own browser for websites")
             or ("Screen History" in ps and "screen_history" in ps)
         ):
             sections["embedded_tool_instructions"] += ("\n\n" if sections["embedded_tool_instructions"] else "") + p
@@ -762,7 +762,7 @@ class ScriptedHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.rstrip("/").endswith("/models"):
-            self.reply_json({"object": "list", "data": [{"id": "poki-perf-mock", "object": "model"}]})
+            self.reply_json({"object": "list", "data": [{"id": "nivo-perf-mock", "object": "model"}]})
         else:
             self.reply_json({"ok": True})
 
@@ -777,7 +777,7 @@ class ScriptedHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b"{}"
         body = json.loads(raw)
         if not body.get("tools"):
-            model = body.get("model") or "poki-perf-mock"
+            model = body.get("model") or "nivo-perf-mock"
             msg = {"role": "assistant", "content": "NORMAL"}
             usage = {"prompt_tokens": 50, "completion_tokens": 5, "total_tokens": 55}
             if body.get("stream"):
@@ -804,7 +804,7 @@ class ScriptedHandler(BaseHTTPRequestHandler):
             (state["run_dir"] / f"turn{turn_idx}_request.json").write_bytes(raw)
 
         tool_name, payload = decide_action(state["task"], turn_idx, tool_msgs, state)
-        model = body.get("model") or "poki-perf-mock"
+        model = body.get("model") or "nivo-perf-mock"
         if tool_name:
             call = {
                 "index": 0,
@@ -875,7 +875,7 @@ def resolve_simulator_spec(device_type: str | None = None, runtime: str | None =
 @contextmanager
 def ephemeral_simulator(device_type: str | None = None, runtime: str | None = None):
     resolved_device, resolved_runtime = resolve_simulator_spec(device_type, runtime)
-    name = f"Poki-Step-Latency-{os.getpid()}-{int(time.time())}"
+    name = f"Nivo-Step-Latency-{os.getpid()}-{int(time.time())}"
     udid = sim("create", name, resolved_device, resolved_runtime, timeout=60).strip()
     if not udid:
         raise RuntimeError("simctl create returned empty UDID")
@@ -979,19 +979,19 @@ def run_one(server, udid: str, app_path: Path, label: str, commit_sha: str, task
     sim("install", udid, str(app_path), timeout=60)
     data_dir = Path(sim("get_app_container", udid, bid, "data").strip())
 
-    mem_dir = data_dir / "Library/Application Support/Poki"
+    mem_dir = data_dir / "Library/Application Support/Nivo"
     mem_dir.mkdir(parents=True, exist_ok=True)
     (mem_dir / "agent-memory.json").write_text(json.dumps(memory_payload, ensure_ascii=False))
     backup_dir = data_dir / "Documents/AgentBackup"
     if backup_dir.exists():
         shutil.rmtree(backup_dir, ignore_errors=True)
-    sessions_dir = data_dir / "Library/Application Support/Poki/Sessions"
+    sessions_dir = data_dir / "Library/Application Support/Nivo/Sessions"
     if sessions_dir.exists():
         shutil.rmtree(sessions_dir, ignore_errors=True)
     probe_file = data_dir / "Documents/inprocess-probe.json"
     probe_file.unlink(missing_ok=True)
-    poki_log = data_dir / "Library/Caches/poki-log.txt"
-    log_offset = poki_log.stat().st_size if poki_log.exists() else 0
+    nivo_log = data_dir / "Library/Caches/nivo-log.txt"
+    log_offset = nivo_log.stat().st_size if nivo_log.exists() else 0
 
     state = {
         "run_id": run_id,
@@ -1006,7 +1006,7 @@ def run_one(server, udid: str, app_path: Path, label: str, commit_sha: str, task
     xcode_sim = Path(developer_dir) / "Platforms/iPhoneSimulator.platform/Developer"
     env = dict(
         os.environ,
-        SIMCTL_CHILD_POKI_SIMULATOR_DEVELOPER_DIR=str(xcode_sim),
+        SIMCTL_CHILD_NIVO_SIMULATOR_DEVELOPER_DIR=str(xcode_sim),
         SIMCTL_CHILD_DYLD_FRAMEWORK_PATH=f"{xcode_sim}/Library/Frameworks:{xcode_sim}/Library/PrivateFrameworks",
         SIMCTL_CHILD_DYLD_LIBRARY_PATH=f"{xcode_sim}/usr/lib",
     )
@@ -1016,10 +1016,10 @@ def run_one(server, udid: str, app_path: Path, label: str, commit_sha: str, task
         sim(
             "launch", "--terminate-running-process", udid, bid,
             "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
-            "-pokiInProcess", "chat",
-            "-pokiProbeModelURL", f"http://127.0.0.1:{server.server_port}/{run_id}/v1",
-            "-pokiProbeModel", "poki-perf-mock",
-            "-pokiProbeTask", TASKS[task_name],
+            "-nivoInProcess", "chat",
+            "-nivoProbeModelURL", f"http://127.0.0.1:{server.server_port}/{run_id}/v1",
+            "-nivoProbeModel", "nivo-perf-mock",
+            "-nivoProbeTask", TASKS[task_name],
             env=env,
             timeout=30,
         )
@@ -1034,11 +1034,11 @@ def run_one(server, udid: str, app_path: Path, label: str, commit_sha: str, task
         sim("terminate", udid, bid, check=False)
 
     log_tail = ""
-    if poki_log.exists():
-        with poki_log.open("rb") as f:
-            f.seek(min(log_offset, poki_log.stat().st_size))
+    if nivo_log.exists():
+        with nivo_log.open("rb") as f:
+            f.seek(min(log_offset, nivo_log.stat().st_size))
             log_tail = f.read().decode("utf-8", errors="replace")
-        (run_dir / "poki-log-slice.txt").write_text(log_tail)
+        (run_dir / "nivo-log-slice.txt").write_text(log_tail)
 
     probe_calls = []
     probe_chat_item = None
@@ -1157,11 +1157,11 @@ def save_row(conn: sqlite3.Connection, row: dict):
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Measure Poki iOS step latency and prompt breakdown on a fresh ephemeral simulator."
+        description="Measure Nivo iOS step latency and prompt breakdown on a fresh ephemeral simulator."
     )
     p.add_argument("--device-type", default=None, help="Optional simctl device type identifier for the ephemeral simulator")
     p.add_argument("--runtime", default=None, help="Optional simctl runtime identifier for the ephemeral simulator")
-    p.add_argument("--target", action="append", required=True, help="label=commit=/path/to/Poki.app")
+    p.add_argument("--target", action="append", required=True, help="label=commit=/path/to/Nivo.app")
     p.add_argument("--tasks", default="settings,web,photos", help="Comma-separated tasks")
     p.add_argument("--profiles", default="light,heavy", help="Comma-separated memory profiles (empty, light, heavy)")
     p.add_argument("--memory-file", type=Path, default=None, help="Optional custom agent-memory.json fixture path")

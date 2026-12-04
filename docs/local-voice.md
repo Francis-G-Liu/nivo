@@ -1,6 +1,6 @@
 # Local realtime voice
 
-Poki's Voice has three engines. **OpenAI Realtime** is the original path (WebRTC to
+Nivo's Voice has three engines. **OpenAI Realtime** is the original path (WebRTC to
 `api.openai.com`, an OpenAI key on the iPhone or the Mac's voice bridge). **Local Server** can run
 inside the app on this iPhone, or use a voice server on your own computer in **Remote Mac** mode.
 **Qwen Realtime** connects this iPhone itself to Qwen3.8-Omni-Flash-Realtime at Alibaba Cloud with an
@@ -18,13 +18,13 @@ Choose **Local Server → On This iPhone** in Settings › Dictation & Mute. The
 On-Device** backend uses `SFSpeechRecognizer` with on-device recognition required, Foundation Models
 for conversation and tool decisions, and `AVSpeechSynthesizer` for spoken answers. It does not need a
 Mac, server address, OpenAI key, or network connection. Audio, transcripts and generated responses
-stay on the phone. The existing phone tools and approval flow still run through PokiCore. The Apple
+stay on the phone. The existing phone tools and approval flow still run through NivoCore. The Apple
 backend's built-in tool list is `get_ios_version`, `look` and `open_app`; the remote and OpenAI paths
 retain their existing tool sets.
 
 Apple's voice needs iOS 26 or later, a supported iPhone with Apple Intelligence available, supported
 language assets for on-device speech recognition, and a system voice installed for the chosen
-language. Poki shows each capability in settings and fails with an explanation rather than silently
+language. Nivo shows each capability in settings and fails with an explanation rather than silently
 switching to another backend. **Mock** is an explicit scripted option for simulator tests and demos;
 it does not require Apple Intelligence and is not the Apple voice.
 
@@ -35,12 +35,12 @@ thinks with the provider and model already chosen in Settings › Models (for ex
 `deepseek-flash`), so live voice uses the same model as the text chat. It needs no iOS 26 or Apple
 Intelligence, only a usable model key and the language's speech assets. Its tool list is
 `get_ios_version`, `look`, `open_app` and `do`, so it can complete multi-step tasks with the same
-PokiCore approvals as the chat.
+NivoCore approvals as the chat.
 
 Audio still stays on the iPhone and is transcribed on-device. The text of what you say, the voice
 instructions, and the screen text that `look` and `do` read are sent to that model's provider, and
 the answer is spoken by the system voice. Settings shows the model's name (or why it cannot run,
-such as a missing key) before the conversation starts, and Poki reports a model failure instead of
+such as a missing key) before the conversation starts, and Nivo reports a model failure instead of
 falling back silently to Apple's model. The default remains Apple On-Device until the person picks
 Configured Model.
 
@@ -49,7 +49,7 @@ address is preserved as Remote Mac when the app is upgraded.
 
 ## Qwen Realtime from the iPhone
 
-Poki can talk to Qwen3.8-Omni-Flash-Realtime at Alibaba Cloud without a Mac. Add the account in
+Nivo can talk to Qwen3.8-Omni-Flash-Realtime at Alibaba Cloud without a Mac. Add the account in
 Settings › Models › Add Account: under **Realtime Voice**, choose **Qwen Realtime**, then fill in the
 API key, Workspace ID, region, model and voice. Once the account exists, the same form is reachable
 from Accounts, and Settings › Dictation & Mute › Qwen Account shows its state and Test Connection.
@@ -96,10 +96,10 @@ It prints one line of JSON when it is ready:
 {"event":"ready","port":47840,"addresses":["192.168.1.10"],"address":"ws://192.168.1.10:47840/voice/<secret>","secretFile":"…/local-voice.json","model":"mock-realtime","mock":true}
 ```
 
-Paste `address` into Poki: Settings › Dictation & Mute, switch the engine picker at the top to
+Paste `address` into Nivo: Settings › Dictation & Mute, switch the engine picker at the top to
 **Local Server**, then tap Test Connection. The address can also be `wss://`, `http://` or
 `https://`, with or without the trailing `/ws`; the app normalizes it. The secret is also in
-`local-voice.json` in the Poki state directory (created `0600`); `POKI_MCP_STATE_DIR` selects that
+`local-voice.json` in the Nivo state directory (created `0600`); `NIVO_MCP_STATE_DIR` selects that
 directory.
 
 Without `--mock` three adapters are used, each a plain HTTP service:
@@ -142,7 +142,7 @@ the whole address for tests or unusual hosts.
   `--voice` (default `Tina`; Qwen3.8's 56-voice list includes Mandarin and dialect voices such as
   Serena, Sunny and Dylan) choose the model and voice.
 - Tool calls still run on the iPhone: `look`, `do`, `open_app` and `get_ios_version` arrive as
-  `function_call` items, the phone runs them with the same PokiCore approvals as every other
+  `function_call` items, the phone runs them with the same NivoCore approvals as every other
   engine, and the bridge returns the result to Alibaba Cloud. The phone's 24 kHz audio is
   resampled to the model's 16 kHz, and the answer's audio is sent back as 20 ms binary frames.
 - The app's system notes (a conversation carried over from a few minutes ago, or what ran while
@@ -205,14 +205,14 @@ and ends the response with status `cancelled`. The phone's own `response.cancel`
 ### The adapters
 
 - **Speech-to-text** receives a multipart form: `file` = a 16-bit PCM WAV, `model`, and `language`
-  when Poki has one. It answers JSON with `text` (or plain text).
+  when Nivo has one. It answers JSON with `text` (or plain text).
 - **Chat** receives the conversation as OpenAI chat messages, the four phone tools, and
   `stream: true`. It may answer with a tool call, or with text. Tool results come back as a `tool`
   message, and the phone asks for the next step.
 - **Text-to-speech** receives `{"text":…,"voice":…}` and answers audio: a WAV (any rate, mono or
   stereo; resampled here), JSON with base64 `audio` and `sample_rate`, or raw 24 kHz mono PCM16.
 
-Poki's instructions (language, brevity, one tool at a time, approvals) are in
+Nivo's instructions (language, brevity, one tool at a time, approvals) are in
 `src/local-voice/backends.mjs`. Vision is not wired yet: `input_image` is accepted and ignored.
 
 ## Security
@@ -222,7 +222,7 @@ Poki's instructions (language, brevity, one tool at a time, approvals) are in
   such as a VPN, cannot reach it.
 - The token is single-use; the secret file is `0600`. Logs contain event names, byte counts and
   transcript lengths, never audio or API keys.
-- Tool calls still execute on the iPhone through PokiCore, with the same approval rules. A local
+- Tool calls still execute on the iPhone through NivoCore, with the same approval rules. A local
   server can ask for a tap, but only the person on the phone can allow a sensitive one.
 - Audio stays on this computer unless `LOCAL_VOICE_STT_URL`, `LOCAL_VOICE_LLM_URL` or
   `LOCAL_VOICE_TTS_URL` points at another machine.
@@ -230,11 +230,11 @@ Poki's instructions (language, brevity, one tool at a time, approvals) are in
 ## Troubleshooting
 
 - **"The local voice server did not answer."** Check the address and Wi-Fi, then iPhone Settings ›
-  Privacy & Security › Local Network for Poki. The server must bind an interface the phone can reach
+  Privacy & Security › Local Network for Nivo. The server must bind an interface the phone can reach
   (`--host 127.0.0.1` is only for the simulator).
 - **Voice but no sound, or a chipmunk voice.** The server sends 24 kHz mono PCM16; a TTS device must
   be resampled to that. WAV input is resampled automatically.
-- **Poki interrupts itself.** Echo cancellation is on (`setVoiceProcessingEnabled`); use the speaker
+- **Nivo interrupts itself.** Echo cancellation is on (`setVoiceProcessingEnabled`); use the speaker
   rather than a laptop's far-field microphone, and keep the phone at arm's length.
 - **No transcript.** With no STT URL the server answers an error event; the talk bar shows it. Raise
   the VAD threshold for a noisy room (`EnergyVad` in `src/local-voice/vad.mjs`).
@@ -248,18 +248,18 @@ npm test                                   # the server: auth, event order, VAD,
 node bin/local-voice.mjs --mock --port 47841 --host 127.0.0.1
 ```
 
-`PokiTests/LocalVoiceLinkTests.swift` drives one whole turn over the WebSocket from the simulator.
-`PokiTests/QwenRealtimeSessionTests.swift` drives the Qwen protocol with a fake socket and a
-hand-fired scheduler, and `PokiTests/QwenAccountTests.swift` covers the Qwen account, endpoint and
+`NivoTests/LocalVoiceLinkTests.swift` drives one whole turn over the WebSocket from the simulator.
+`NivoTests/QwenRealtimeSessionTests.swift` drives the Qwen protocol with a fake socket and a
+hand-fired scheduler, and `NivoTests/QwenAccountTests.swift` covers the Qwen account, endpoint and
 engine branches; neither needs the network. They use the same `xcodebuild test` run as the rest.
 
 `LocalVoiceLinkTests` uses a fixed test address; start the server like this first, then run the
 usual `xcodebuild test`:
 
 ```sh
-mkdir -p /tmp/poki-local-voice-test
-printf '{"secret":"test-secret-0123456789abcdef"}\n' > /tmp/poki-local-voice-test/local-voice.json
-POKI_MCP_STATE_DIR=/tmp/poki-local-voice-test node bin/local-voice.mjs --mock --port 47841 --host 127.0.0.1
+mkdir -p /tmp/nivo-local-voice-test
+printf '{"secret":"test-secret-0123456789abcdef"}\n' > /tmp/nivo-local-voice-test/local-voice.json
+NIVO_MCP_STATE_DIR=/tmp/nivo-local-voice-test node bin/local-voice.mjs --mock --port 47841 --host 127.0.0.1
 ```
 
 The test skips when nothing answers there.

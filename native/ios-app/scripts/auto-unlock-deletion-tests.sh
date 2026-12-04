@@ -16,7 +16,7 @@ xcrun simctl install "$UDID" "$APP"
 BUNDLE="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")"
 trap 'xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true' EXIT
 SIMCTL_CHILD_DYLD_INSERT_LIBRARIES="$FIXTURE:$X/usr/lib/libXCTestBundleInject.dylib" \
-SIMCTL_CHILD_XCTestBundlePath="$APP/PlugIns/PokiTests.xctest" \
+SIMCTL_CHILD_XCTestBundlePath="$APP/PlugIns/NivoTests.xctest" \
 SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$X/Library/Frameworks:$X/Library/PrivateFrameworks" \
 SIMCTL_CHILD_DYLD_LIBRARY_PATH="$X/usr/lib" \
   timeout 55 xcrun simctl launch --terminate-running-process --console-pty "$UDID" "$BUNDLE" \

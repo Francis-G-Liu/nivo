@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// check-home-shortcuts.mjs POKI_MCP_ROOT SIMULATOR_NAME POKI_APP OUTPUT_DIR: installs Poki fresh on a
+// check-home-shortcuts.mjs NIVO_MCP_ROOT SIMULATOR_NAME NIVO_APP OUTPUT_DIR: installs Nivo fresh on a
 // simulator, runs made-up tasks against the scripted model (mock-model.py), and checks the home page's
-// quick actions through Poki MCP: the examples for a new owner, the owner's repeated requests after,
+// quick actions through Nivo MCP: the examples for a new owner, the owner's repeated requests after,
 // Forget surviving a restart, and a tap on a quick action starting a task.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -10,11 +10,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const [clientRoot, device, app, output] = process.argv.slice(2);
-assert(clientRoot && device && app && output, 'Usage: check-home-shortcuts.mjs POKI_MCP_ROOT SIMULATOR_NAME POKI_APP OUTPUT_DIR');
+assert(clientRoot && device && app && output, 'Usage: check-home-shortcuts.mjs NIVO_MCP_ROOT SIMULATOR_NAME NIVO_APP OUTPUT_DIR');
 assert(device.startsWith('ESP-447 '), 'Use the dedicated ESP-447 simulator');
 const directory = resolve(output);
 mkdirSync(directory, { recursive: true });
-const bundle = 'nz.zheha.poki';
+const bundle = 'com.francisliu.nivo';
 const model = spawn('python3', [join(dirname(fileURLToPath(import.meta.url)), 'mock-model.py'), '--port', '8765',
   '--log', join(directory, 'model-requests.jsonl')], { stdio: 'ignore' });
 
@@ -41,17 +41,17 @@ const shot = name => call('save_screenshot', { path: join(directory, `${name}.pn
 function launch(language = 'zh') {
   const locale = language === 'zh' ? ['-AppleLanguages', '(zh-Hans)', '-AppleLocale', 'zh_CN'] : ['-AppleLanguages', '(en)', '-AppleLocale', 'en_US'];
   const args = { bundle_id: bundle, arguments: ['-chat.provider', 'custom', '-chat.customURL', 'http://127.0.0.1:8765/v1',
-    '-chat.customModel', 'poki-mock', '-approvals.mode.v2', 'off', ...locale] };
+    '-chat.customModel', 'nivo-mock', '-approvals.mode.v2', 'off', ...locale] };
   // A launch while the simulator is still closing the last one can time out; one more try settles it.
   try { call('launch_app', args); } catch { pause(3000); call('launch_app', args); }
   pause(3000);
-  // Poki reopens the last conversation; the new-conversation button goes back to the home page.
+  // Nivo reopens the last conversation; the new-conversation button goes back to the home page.
   const list = elements();
   const back = list.find(e => e.identifier === 'home.newChat');
   if (back && !list.some(e => (e.identifier ?? '').startsWith('home.idea.'))) { call('tap', centre(back)); pause(1500); }
 }
 
-// The simulator types Chinese by pasting; iOS asks once per paste whether Poki may.
+// The simulator types Chinese by pasting; iOS asks once per paste whether Nivo may.
 function type(words) {
   try { call('type_text', { text: words }); } catch (error) {
     if (!/paste|粘贴/i.test(String(error.stdout ?? ''))) throw error;
@@ -65,7 +65,7 @@ function ask(words) {
   type(words);
   call('tap', centre(elements().find(e => e.identifier === 'composer.main')));
   pause(20000);
-  // The first finished task asks whether Poki may send notifications.
+  // The first finished task asks whether Nivo may send notifications.
   const allow = elements().find(e => e.type === 'Button' && /^(允许|Allow)$/.test(e.label ?? ''));
   if (allow) call('tap', centre(allow));
   launch();

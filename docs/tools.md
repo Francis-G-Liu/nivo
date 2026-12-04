@@ -1,13 +1,13 @@
 # Tool behavior and conventions
 
-**Poki MCP** is a local macOS MCP server that lets AI clients inspect and control an iPhone or iOS Simulator. By default it lists the tools for phone tasks, and it can expose a complete catalog for screenshots, accessibility and Vision OCR inspection, touch and keyboard input, application management, screen recording, and diagnostics.
+**Nivo MCP** is a local macOS MCP server that lets AI clients inspect and control an iPhone or iOS Simulator. By default it lists the tools for phone tasks, and it can expose a complete catalog for screenshots, accessibility and Vision OCR inspection, touch and keyboard input, application management, screen recording, and diagnostics.
 
 - **Screen & UI Inspection**: Capture screenshots (`take_screenshot`, `save_screenshot`) and inspect UI hierarchies via Accessibility or Vision OCR (`list_elements`).
 - **Touch & Keyboard Input**: Send taps, swipes, hardware keys, and Unicode text across simulators and paired physical devices.
 - **App & Device Lifecycle**: Manage applications, open URLs, inspect containers, record video, and run diagnostic checks.
-- **Local Daemon Architecture**: Runs a local service (`127.0.0.1:47825` by default) with serialized device execution, per-client session isolation, and interactive local approval gates for sensitive actions. Loopback only unless `POKI_BIND_HOST` names another address, and `POKI_HOST_ALLOW` then lists the `Host` names it answers to; `127.0.0.1` is always served, because local clients read that endpoint from `mcp.json`.
+- **Local Daemon Architecture**: Runs a local service (`127.0.0.1:47825` by default) with serialized device execution, per-client session isolation, and interactive local approval gates for sensitive actions. Loopback only unless `NIVO_BIND_HOST` names another address, and `NIVO_HOST_ALLOW` then lists the `Host` names it answers to; `127.0.0.1` is always served, because local clients read that endpoint from `mcp.json`.
 
-Tool names and input validation schemas live in [`src/data/tools.json`](../src/data/tools.json) with remote connection maintenance definitions in [`src/tools.mjs`](../src/tools.mjs). MCP serves them through `tools/list`. `poki_mcp_status` returns the selected device, available device count, approval mode, and separate counts for device, observation, management, and total tools.
+Tool names and input validation schemas live in [`src/data/tools.json`](../src/data/tools.json) with remote connection maintenance definitions in [`src/tools.mjs`](../src/tools.mjs). MCP serves them through `tools/list`. `nivo_mcp_status` returns the selected device, available device count, approval mode, and separate counts for device, observation, management, and total tools.
 
 ## MCP tool profiles
 
@@ -15,7 +15,7 @@ The default `tools/list` response contains the tools for phone tasks. Tool names
 
 | Use | Default tools |
 | --- | --- |
-| Service and devices | `poki_mcp_status`, `list_devices`, `select_device` |
+| Service and devices | `nivo_mcp_status`, `list_devices`, `select_device` |
 | Read the screen | `list_elements`, `take_screenshot`, `get_foreground_app` |
 | Apps and URLs | `list_apps`, `launch_app`, `terminate_app`, `open_url` |
 | Touch and input | `tap`, `tap_text`, `long_press`, `double_tap`, `drag`, `pinch`, `fill`, `type_text`, `scroll`, `scroll_to`, `swipe`, `press_key`, `go_back`, `hide_keyboard`, `press_button`, `get_clipboard` |
@@ -25,18 +25,18 @@ The runtime default list is defined in `src/tools.mjs`. The complete catalog inc
 
 ### Complete catalog
 
-`POKI_MCP_TOOLS=all` makes `tools/list` return the complete catalog. Any other value, including an unset or empty value, selects the default list.
+`NIVO_MCP_TOOLS=all` makes `tools/list` return the complete catalog. Any other value, including an unset or empty value, selects the default list.
 
 For a stdio client, the variable belongs to the MCP process environment. This client configuration enables the complete catalog:
 
 ```json
 {
   "mcpServers": {
-    "poki": {
+    "nivo": {
       "command": "node",
-      "args": ["/absolute/path/to/poki-mcp/src/stdio.mjs"],
+      "args": ["/absolute/path/to/nivo-mcp/src/stdio.mjs"],
       "env": {
-        "POKI_MCP_TOOLS": "all"
+        "NIVO_MCP_TOOLS": "all"
       }
     }
   }
@@ -45,7 +45,7 @@ For a stdio client, the variable belongs to the MCP process environment. This cl
 
 The client needs to reconnect after a configuration change. Each stdio client has its own profile, independent of the daemon's profile.
 
-Direct HTTP clients receive the daemon's profile. Starting the daemon with `POKI_MCP_TOOLS=all npm start` enables the complete catalog for those clients.
+Direct HTTP clients receive the daemon's profile. Starting the daemon with `NIVO_MCP_TOOLS=all npm start` enables the complete catalog for those clients.
 
 ### Calls and device selection
 
@@ -53,30 +53,30 @@ Profiles affect discovery only. Every tool remains callable by name through `too
 
 Consecutive device calls do not require `acquire_device`. With one available device, calls select it automatically. With multiple devices, `list_devices` and `select_device` identify the target. An explicit lease remains available for sessions that need exclusive access across several calls. Another session's lease can still block access.
 
-Poki Agent starts its own stdio process with `POKI_MCP_TOOLS=all`. Its existing tool allowlist determines which tools reach its model.
+Nivo Agent starts its own stdio process with `NIVO_MCP_TOOLS=all`. Its existing tool allowlist determines which tools reach its model.
 
 ### Computer-use profile: look and do
 
-`POKI_TOOL_PROFILE=cua` lists only `look`, `do`, `list_apps`, `list_devices`, `select_device` and `poki_mcp_status`, with short server instructions. It works the way desktop computer-use tools do: `do` runs a list of actions in order (tap by element number or point, type, key, swipe, scroll_to, long_press, drag, pinch, button, launch, wait), waits a short fixed time after the last one, and reads the screen once; `look` reads it without acting. Each answer lists the screen's elements with numbers for the next call, marks the ones that are new since the previous read, names what disappeared, and attaches a screenshot. There is no verdict: the model decides what happened from the elements and the picture.
+`NIVO_TOOL_PROFILE=cua` lists only `look`, `do`, `list_apps`, `list_devices`, `select_device` and `nivo_mcp_status`, with short server instructions. It works the way desktop computer-use tools do: `do` runs a list of actions in order (tap by element number or point, type, key, swipe, scroll_to, long_press, drag, pinch, button, launch, wait), waits a short fixed time after the last one, and reads the screen once; `look` reads it without acting. Each answer lists the screen's elements with numbers for the next call, marks the ones that are new since the previous read, names what disappeared, and attaches a screenshot. There is no verdict: the model decides what happened from the elements and the picture.
 
 - Each action is reported as `sent`, `not_sent` or `unknown`. Nothing after a failed action is sent, and an `unknown` action is never sent again. Element numbers that are not in the latest read are refused before anything is sent.
 - `look` and `do` work on a physical iPhone through the native bridge, on a booted simulator, and on a phone running WebDriverAgent (see below). A physical iPhone needs the bridge built from this version by `./bin/setup`, because typing uses its `type_keys` and `pasteboard` operations.
 - On a physical iPhone, typing uses hardware key presses (the bridge's `type_keys`). Only text the keyboard cannot type is pasted, and then the user's clipboard is saved first and put back afterwards; a clipboard that cannot be read back exactly is never pasted over. Key presses that fail part way are reported `unknown` and are never followed by a paste, with or without `clear`.
 - On a simulator, `launch` starts the app with `simctl` the way `launch_app` does, and `type` uses the simulator's own `type_text`: key presses, and for text the keyboard cannot type a paste through the simulator's pasteboard, which keeps that text afterwards.
-- Accessibility gets `POKI_CUA_TREE_MS` (default 2500 ms) per read; after that the screenshot's OCR answers instead. When accessibility names nothing across a third of the screen's height, the screenshot's text it did not name is listed after its elements, and the read says `accessibility + ocr`. Actions and the wait after them get at most `POKI_CUA_ACTION_CAP_MS` (default 4000 ms).
-- A locked or dark phone, or Poki's own app in front, stops the actions.
-- `POKI_CUA_BACKEND=wda` with `POKI_WDA_URL=http://<phone>:8100` reads and acts through a
+- Accessibility gets `NIVO_CUA_TREE_MS` (default 2500 ms) per read; after that the screenshot's OCR answers instead. When accessibility names nothing across a third of the screen's height, the screenshot's text it did not name is listed after its elements, and the read says `accessibility + ocr`. Actions and the wait after them get at most `NIVO_CUA_ACTION_CAP_MS` (default 4000 ms).
+- A locked or dark phone, or Nivo's own app in front, stops the actions.
+- `NIVO_CUA_BACKEND=wda` with `NIVO_WDA_URL=http://<phone>:8100` reads and acts through a
   WebDriverAgent runner deliberately launched for network access by the Mac instead of the bridge.
-  That WDA must use a reachable, non-loopback `USE_IP`; Poki's standalone iOS launcher always binds
+  That WDA must use a reachable, non-loopback `USE_IP`; Nivo's standalone iOS launcher always binds
   its own runner to `127.0.0.1`. `look` and `do` answer the same way on either backend.
 
-The complete catalog (`POKI_MCP_TOOLS=all`) includes `look` and `do` too.
+The complete catalog (`NIVO_MCP_TOOLS=all`) includes `look` and `do` too.
 
 ### One daemon, several clients
 
-`POKI_INPUT_LOCK=1` gives each MCP session its own queue instead of one queue for every session. Read-only tools run beside other sessions' work, capped by `POKI_MAX_CONCURRENT_READS` (default 4), and tools that change the screen take a lock on their device. The lock belongs to the device a call resolves to, so a session that names a phone and one that gives its UDID wait for each other. A call whose device is not known yet, such as a phone's name before this session has listed or used that phone, or a batch that reaches more than one device, locks every device. A call that cannot get the lock within `POKI_INPUT_LOCK_WAIT_MS` (default 30000 ms) fails with an error that names the session and tool holding it. The lock lives in one daemon; two daemons driving one phone are not supported.
+`NIVO_INPUT_LOCK=1` gives each MCP session its own queue instead of one queue for every session. Read-only tools run beside other sessions' work, capped by `NIVO_MAX_CONCURRENT_READS` (default 4), and tools that change the screen take a lock on their device. The lock belongs to the device a call resolves to, so a session that names a phone and one that gives its UDID wait for each other. A call whose device is not known yet, such as a phone's name before this session has listed or used that phone, or a batch that reaches more than one device, locks every device. A call that cannot get the lock within `NIVO_INPUT_LOCK_WAIT_MS` (default 30000 ms) fails with an error that names the session and tool holding it. The lock lives in one daemon; two daemons driving one phone are not supported.
 
-`POKI_MCP_CALL_LOG=<path>` appends one JSON line per finished tool call: the tool, how long it took, its verdict when it has one, and whether it failed. Arguments, text and images are never written, and the session appears only as a hash.
+`NIVO_MCP_CALL_LOG=<path>` appends one JSON line per finished tool call: the tool, how long it took, its verdict when it has one, and whether it failed. Arguments, text and images are never written, and the session appears only as a hash.
 
 ## Ask in plain language
 
@@ -117,7 +117,7 @@ Accessibility can miss changes that affect only pixels, such as Calculator's dis
 | Devices | `disconnect_device` | Close the selected RemotePairing helper and tunnel. |
 | Devices | `select_device` | Select one connected device by id or unambiguous name for this MCP session. |
 | Devices | `get_device_info` | Read device identity, capture dimensions in logical points, and optionally platform settings. |
-| Devices | `poki_mcp_status` | Report tool counts, connected-device count, selected device, and approval mode. |
+| Devices | `nivo_mcp_status` | Report tool counts, connected-device count, selected device, and approval mode. |
 | Coordination | `acquire_device` | Exclusively occupy one device across tool calls in this MCP session. |
 | Coordination | `renew_device` | Extend this session’s active device lease by 1–600 seconds (default 120). |
 | Coordination | `release_device` | Release this session’s device lease after cancelling accepted work and awaiting recording/location cleanup. |
@@ -161,7 +161,7 @@ Accessibility can miss changes that affect only pixels, such as Calculator's dis
 | Apps | `list_apps` | List installed applications, excluding system apps unless include_system=true. |
 | Apps | `launch_app` | Launch an application by bundle_id or unambiguous name. |
 | Apps | `terminate_app` | Stop an application identified by bundle_id on the selected device. |
-| Apps | `install_app` | Install an application from a local path. When the app is one of Poki's own builds (bundle id starting nz.zheha.poki) on a physical iPhone, a running Poki is ended first, and an install that makes no progress for 90 seconds is retried once before it fails. |
+| Apps | `install_app` | Install an application from a local path. When the app is one of Nivo's own builds (bundle id starting com.francisliu.nivo) on a physical iPhone, a running Nivo is ended first, and an install that makes no progress for 90 seconds is retried once before it fails. |
 | Apps | `uninstall_app` | Remove an installed application identified by bundle_id. |
 | Apps | `open_settings` | Open a supported Settings page or an application settings page. |
 | Apps | `open_url` | Ask the selected device to open a URL. |
@@ -172,11 +172,11 @@ Accessibility can miss changes that affect only pixels, such as Calculator's dis
 | Batches | `batch_commands` | Do a whole known task in one call: launch the app, tap, fill, scroll, go back and answer alerts, each {tool, arguments}. |
 | Batches | `run_code` | Run an async JavaScript function on an isolated worker, calling device tools with `await tools.<name>(args)`, so the code loops, filters and decides each next step from the results in one call instead of a model round trip per step. |
 
-`run_code` is in the complete catalog, not the default `tools/list`, so it is reached by name or after `POKI_MCP_TOOLS=all`. The sandbox exposes only `tools`, `input` and `console`: no require, file system, network, process or timers. A tool error throws and the code can catch it; an action receipt with `sent=false` or an unknown outcome stops the script and returns the steps already run, as `batch_commands` does; cancellation and timeout also stop it and cancel the device call in progress. The result lists every tool call with its name, elapsed time and receipt. Default limits are 120 seconds and 60 tool calls, set with `timeout_seconds` and `max_tool_calls`. Use it for predictable multi-step work such as scrolling until something appears and then reading it; use a single tool for a one-step action, and return to the model when the next step needs visual judgement.
+`run_code` is in the complete catalog, not the default `tools/list`, so it is reached by name or after `NIVO_MCP_TOOLS=all`. The sandbox exposes only `tools`, `input` and `console`: no require, file system, network, process or timers. A tool error throws and the code can catch it; an action receipt with `sent=false` or an unknown outcome stops the script and returns the steps already run, as `batch_commands` does; cancellation and timeout also stop it and cancel the device call in progress. The result lists every tool call with its name, elapsed time and receipt. Default limits are 120 seconds and 60 tool calls, set with `timeout_seconds` and `max_tool_calls`. Use it for predictable multi-step work such as scrolling until something appears and then reading it; use a single tool for a one-step action, and return to the model when the next step needs visual judgement.
 
 ## Agent skills
 
-[Unlock an iPhone](../agent/skills/iphone-unlock/SKILL.md) packages an authorized passcode workflow, a calibrated portrait keypad, and a native helper that keeps one connection open for the entire input sequence. Poki Agent loads this skill and exposes the host-side `unlock_device` tool when the user has configured a passcode locally. It requires Poki device ownership; it does not add an MCP tool. The skill documents the physical-device evidence and supported layout.
+[Unlock an iPhone](../agent/skills/iphone-unlock/SKILL.md) packages an authorized passcode workflow, a calibrated portrait keypad, and a native helper that keeps one connection open for the entire input sequence. Nivo Agent loads this skill and exposes the host-side `unlock_device` tool when the user has configured a passcode locally. It requires Nivo device ownership; it does not add an MCP tool. The skill documents the physical-device evidence and supported layout.
 
 ## Coordinates, Screenshots, and Recordings
 
@@ -186,13 +186,13 @@ Accessibility can miss changes that affect only pixels, such as Calculator's dis
 - The `lossless` parameter does not alter either screenshot rule.
 - On a simulator, the screen's rounded corners and Dynamic Island area are black in screenshots. Without this mask, that area differs between frames of a still screen, which would expire element refs.
 - Default output directories:
-  - Screenshots: `~/Pictures/Poki MCP`
-  - Recordings: `~/Movies/Poki MCP`
+  - Screenshots: `~/Pictures/Nivo MCP`
+  - Recordings: `~/Movies/Nivo MCP`
 
 ## Element Inspection & Delivery Flags
 
 - `list_elements` prefers Accessibility in `auto` mode and falls back to Vision OCR when Accessibility cannot be read. Every response reports which source was used. Some apps draw a list with their own renderer and publish only a header to Accessibility. When the named elements leave a third of the screen's height empty, `auto` mode adds the screenshot text that Accessibility did not name, after the Accessibility elements, each with `"source": "ocr"`. `source: "accessibility"` turns this off.
-- Element `ref` identifiers are never reassigned within an MCP session. They expire after known input, a device change, a newly captured image showing a change, or **30 seconds**. Input and image changes observed by another session in the same daemon also invalidate the old observation. Re-fetch elements before acting on stale refs. Poki cannot detect an external touch or controller change until it observes that change; it does not continuously watch the display.
+- Element `ref` identifiers are never reassigned within an MCP session. They expire after known input, a device change, a newly captured image showing a change, or **30 seconds**. Input and image changes observed by another session in the same daemon also invalidate the old observation. Re-fetch elements before acting on stale refs. Nivo cannot detect an external touch or controller change until it observes that change; it does not continuously watch the display.
 - In action responses, `sent=true` means the touch or key report was written to the connection. It does not mean the device acted on it. The device does not acknowledge reports, and a dropped report returns no error.
 - A standalone action reads the screen back after it runs. `screen` lists the foreground app and visible text. When `screen_change_verified=true`, `screen_changed` indicates whether the accessibility output changed. This covers elements, text, values, positions, and selected, enabled, or focused states. `false` means no change was observed. It does not prove the action failed. The effect might not be exposed to accessibility, such as a canvas update, or might not have appeared yet. `true` does not prove the action caused the change, because another element may have updated at the same time. `screen_change_verified=false` means the before and after states could not be compared, such as in an app with no accessibility elements. In that case, inspect the screen directly.
 
@@ -209,7 +209,7 @@ The stop result identifies its scope, reason and cleanup outcomes. Cancellation 
 
 `list_devices` still reports discovery and occupancy (`occupied`, `owned_by_session`, `state`, `expires_at`) without exposing another session's task. Occupied physical devices are not queried for additional name/model information by other sessions. If an alias has not been discovered, use the displayed device ID. An unleased recording or location must be stopped by its owner before a different session can acquire that device.
 
-This arbitration exists only in **one shared Poki daemon**. Different daemon instances and different `POKI_MCP_STATE_DIR` values are independent. It does not lock out other control software or a person touching the screen. Run one daemon for the clients that need to coordinate; do not start multiple daemons against the same endpoint directory. No persistent task database or recovery across daemon restarts is provided.
+This arbitration exists only in **one shared Nivo daemon**. Different daemon instances and different `NIVO_MCP_STATE_DIR` values are independent. It does not lock out other control software or a person touching the screen. Run one daemon for the clients that need to coordinate; do not start multiple daemons against the same endpoint directory. No persistent task database or recovery across daemon restarts is provided.
 
 ## Observations, deadlines and receipts
 
@@ -233,9 +233,9 @@ Tool responses include `_meta.timing.stages` with queue, capture, AX, OCR, input
 ## Approval & Clipboard Behavior
 
 - **Local approval dialog**: Installing or uninstalling apps, building and running projects, opening URLs, downloading app containers, and reading or writing the clipboard trigger a local macOS approval dialog by default.
-- Setting `POKI_MCP_APPROVAL_MODE=allow` bypasses this local daemon prompt for preapproved workflows, but it **never** auto-completes iOS/macOS system authorization dialogs or makes `request_human_action` succeed automatically.
+- Setting `NIVO_MCP_APPROVAL_MODE=allow` bypasses this local daemon prompt for preapproved workflows, but it **never** auto-completes iOS/macOS system authorization dialogs or makes `request_human_action` succeed automatically.
 - **Unicode paste & clipboard restoration**:
-  - Unicode text entry may use the device clipboard. On physical devices, Poki MCP attempts to save and restore a complete clipboard snapshot; if full restoration is not possible, the response explicitly reports restoration as unavailable.
+  - Unicode text entry may use the device clipboard. On physical devices, Nivo MCP attempts to save and restore a complete clipboard snapshot; if full restoration is not possible, the response explicitly reports restoration as unavailable.
   - The snapshot is held only in memory for the duration of that single operation and cannot be restored by a subsequent tool call after a human handoff.
   - If a paste prompt is pending or the target field cannot be verified, automatic submission stops and leaves the intended text on the clipboard.
-  - Poki MCP **never** auto-accepts an iOS **Allow Paste** prompt. Note that a true first-time **Allow Paste** human-handoff flow remains unverified on hardware (prior successful paste checks did not trigger the system prompt).
+  - Nivo MCP **never** auto-accepts an iOS **Allow Paste** prompt. Note that a true first-time **Allow Paste** human-handoff flow remains unverified on hardware (prior successful paste checks did not trigger the system prompt).

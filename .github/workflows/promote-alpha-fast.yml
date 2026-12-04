@@ -1,5 +1,5 @@
 # Promote to Alpha (fast): the same as Promote to Alpha without the tests. Takes a pre-alpha (by
-# default the one on app-prealpha-latest) and puts that same IPA, with its Poki Setup files, into
+# default the one on app-prealpha-latest) and puts that same IPA, with its Nivo Setup files, into
 # app-alpha-latest (and the old ios-alpha-latest) as app-<VERSION>-alpha.<build>. About a minute.
 name: Promote to Alpha (fast)
 
@@ -49,8 +49,8 @@ jobs:
             echo "::error::a hotfix promotion requires its explicit Pre-alpha tag"; exit 1
           fi
           if [ -z "$WANT" ]; then
-            ipa="$(gh release view app-prealpha-latest --json assets --jq '.assets[].name' | grep -E '^Poki-external-.*\.ipa$' | head -1)"
-            stem="${ipa#Poki-external-}"; stem="${stem%.ipa}"
+            ipa="$(gh release view app-prealpha-latest --json assets --jq '.assets[].name' | grep -E '^Nivo-external-.*\.ipa$' | head -1)"
+            stem="${ipa#Nivo-external-}"; stem="${stem%.ipa}"
             WANT="app-${stem%-*}-prealpha.${stem##*-}"
           fi
           [[ "$WANT" =~ ^app-([0-9]+\.[0-9]+\.[0-9]+)-prealpha\.([0-9]+)$ ]] || { echo "::error::$WANT is not app-X.Y.Z-prealpha.N"; exit 1; }
@@ -68,11 +68,11 @@ jobs:
             run=""
             while IFS= read -r candidate; do
               [[ "$candidate" =~ ^[1-9][0-9]*$ ]] || continue
-              gh run download "$candidate" --repo "$GH_REPO" --name Poki-hotfix-source --dir "provenance/$candidate" || continue
+              gh run download "$candidate" --repo "$GH_REPO" --name Nivo-hotfix-source --dir "provenance/$candidate" || continue
               if ipa_sha="$(jq -er --arg sha "$sha" --arg version "$version" --arg build "$build" '
                   select(.sha == $sha and .version == $version and .build == $build)
                   | .ipa_sha256 | select(test("^[0-9a-f]{64}$"))
-                ' "provenance/$candidate/poki-hotfix-source.json")"; then
+                ' "provenance/$candidate/nivo-hotfix-source.json")"; then
                 run="$candidate"
                 break
               fi
@@ -112,11 +112,11 @@ jobs:
           BUILD: ${{ needs.resolve.outputs.build }}
         run: |
           set -euo pipefail
-          gh run download "$RUN_ID" --name Poki-unsigned --dir app
+          gh run download "$RUN_ID" --name Nivo-unsigned --dir app
           if [ -n "$IPA_SHA" ]; then
-            printf '%s  %s\n' "$IPA_SHA" app/Poki-external-unsigned.ipa | sha256sum -c -
+            printf '%s  %s\n' "$IPA_SHA" app/Nivo-external-unsigned.ipa | sha256sum -c -
           fi
-          python3 pipeline/.github/scripts/verify-ipa-version.py app/Poki-external-unsigned.ipa "$VERSION" "$BUILD"
+          python3 pipeline/.github/scripts/verify-ipa-version.py app/Nivo-external-unsigned.ipa "$VERSION" "$BUILD"
       - name: Publish to app-alpha-latest
         env:
           GH_TOKEN: ${{ github.token }}

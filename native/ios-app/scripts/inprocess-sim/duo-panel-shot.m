@@ -94,7 +94,7 @@ static void (^onScreenCapture)(void);
 @implementation FoldFixture
 - (PKDisplayGeometry)sceneDisplayGeometry { return self.currentGeometry; }
 // The foreground scene supplies known geometry; this check needs no AX or daemon session.
-- (BOOL)isPokiSceneVisible { return YES; }
+- (BOOL)isNivoSceneVisible { return YES; }
 - (NSData *)daemonJPEGForScreen:(id)screen { return nil; }
 - (id)sharedFront:(NSDictionary **)info ax:(id *)ax code:(NSString **)code {
     if (info) *info = @{@"pane": [NSValue valueWithCGRect:self.targetPane]};
@@ -123,19 +123,19 @@ static void (^onScreenCapture)(void);
 @property(nonatomic, strong) AXNode *otherWindow;
 @property(nonatomic) BOOL missTarget;
 @property(nonatomic) BOOL ownOnRight;
-@property(nonatomic) BOOL pokiHidden;
+@property(nonatomic) BOOL nivoHidden;
 @property(nonatomic) BOOL hitsFollowFocus;
 @end
 @implementation CompanionFixture
 - (PKDisplayGeometry)sceneDisplayGeometry { return self.scene; }
-- (BOOL)isPokiSceneVisible { return !self.pokiHidden; }
+- (BOOL)isNivoSceneVisible { return !self.nivoHidden; }
 - (BOOL)screenLocked { return NO; }
 - (NSData *)daemonJPEGForScreen:(id)screen { return nil; }
 - (id)current:(uint64_t *)generation outcome:(PKOutcome **)outcome { *generation = 1; return [self valueForKey:@"sessions"]; }
 - (id)accessibilityFor:(uint64_t)generation { return self; }
 - (NSString *)bundleForPID:(int)pid session:(id)session {
     if (pid == self.target.processIdentifier) return self.targetBundle;
-    return pid == getpid() ? @"local.poki" : @"com.apple.mobiletimer";
+    return pid == getpid() ? @"local.nivo" : @"com.apple.mobiletimer";
 }
 - (NSArray *)activeApplications { return @[self.own, self.target]; }
 - (id)elementAtPoint:(CGPoint)point error:(NSError **)error {
@@ -274,21 +274,21 @@ static BOOL checkInsetWindow(PKDisplayGeometry scene, CGSize image) {
 static BOOL checkCompanionActivation(PKDisplayGeometry scene) {
     CompanionFixture *runner = companion(scene);
     NSString *error = [runner app:@"com.apple.calculator" action:@"activate"];
-    if (error) { NSLog(@"the app already beside Poki should stay in place: %@", error); return NO; }
+    if (error) { NSLog(@"the app already beside Nivo should stay in place: %@", error); return NO; }
     error = [runner app:@"com.apple.Preferences" action:@"activate"];
     if (![error hasPrefix:@"not sent:"] || ![error containsString:@"right pane"]) {
-        NSLog(@"changing apps should preserve Poki and name the target pane: %@", error);
+        NSLog(@"changing apps should preserve Nivo and name the target pane: %@", error);
         return NO;
     }
     return YES;
 }
 
-static BOOL checkTaskOpensCalculatorBesidePoki(PKDisplayGeometry scene) {
+static BOOL checkTaskOpensCalculatorBesideNivo(PKDisplayGeometry scene) {
     CompanionFixture *runner = companion(scene);
     runner.targetBundle = @"com.apple.mobilenotes";
     if (![runner beginDuoCompanionTask] || ![runner bindDuoCompanionTarget] ||
         ![[runner frontApp][@"bundleId"] isEqual:@"com.apple.mobilenotes"]) {
-        NSLog(@"test setup failed: Notes must be beside Poki when the task starts");
+        NSLog(@"test setup failed: Notes must be beside Nivo when the task starts");
         return NO;
     }
     ReadySession *session = [runner valueForKey:@"sessions"];
@@ -314,8 +314,8 @@ static BOOL checkTaskOpensCalculatorBesidePoki(PKDisplayGeometry scene) {
     NSDictionary *front = [runner frontApp];
     NSString *xml = [runner sourceXML:NULL code:NULL];
     BOOL passed = !error && [front[@"bundleId"] isEqual:@"com.apple.calculator"] &&
-        [front[@"pokiPane"] isEqual:@"left"] && [xml containsString:@"label=\"7\" x=\"24\" y=\"80\""];
-    NSLog(@"Calculator opens and can be read beside Poki: %@", passed ? @"passed" : error ?: @"right pane not confirmed");
+        [front[@"nivoPane"] isEqual:@"left"] && [xml containsString:@"label=\"7\" x=\"24\" y=\"80\""];
+    NSLog(@"Calculator opens and can be read beside Nivo: %@", passed ? @"passed" : error ?: @"right pane not confirmed");
     return passed;
 }
 
@@ -373,16 +373,16 @@ static BOOL checkCompanionAfterSwitch(PKDisplayGeometry scene, CGSize crop, BOOL
     runner.snapshot = root;
     if ([runner respondsToSelector:@selector(beginDuoCompanionTask)] && ![runner beginDuoCompanionTask]) return NO;
     if ([runner respondsToSelector:@selector(bindDuoCompanionTarget)] && ![runner bindDuoCompanionTarget]) return NO;
-    if (!switchBeforeRead && !checkShot(runner, 2, crop, 255, @"before replacing Poki", YES)) return NO;
+    if (!switchBeforeRead && !checkShot(runner, 2, crop, 255, @"before replacing Nivo", YES)) return NO;
 
-    runner.pokiHidden = YES;
+    runner.nivoHidden = YES;
     runner.own.processIdentifier = getpid() + 2;
     runner.otherWindow = [AXNode new];
     runner.otherWindow.frame = CGRectMake(0, 0, 469, 669);
     scene.peer = CGRectNull;
     scene.panePlacementKnown = NO;
     runner.scene = scene;
-    NSString *scenario = switchBeforeRead ? @"first read after Clock replaces Poki" : @"same target after Clock replaces Poki";
+    NSString *scenario = switchBeforeRead ? @"first read after Clock replaces Nivo" : @"same target after Clock replaces Nivo";
     if (!checkShot(runner, 2, crop, 255, scenario, YES)) return NO;
     NSString *xml = [runner sourceXML:NULL code:NULL];
     if (![xml containsString:@"label=\"Calculator\" x=\"24\" y=\"80\""]) return NO;
@@ -427,7 +427,7 @@ static BOOL checkCompanionBindingRetry(PKDisplayGeometry scene, CGSize crop) {
 
 @interface CoverWeChatFixture : PKInProcess
 @property(nonatomic) PKDisplayGeometry scene;
-@property(nonatomic) BOOL pokiVisible;
+@property(nonatomic) BOOL nivoVisible;
 @property(nonatomic, strong) AXNode *wechat;
 @property(nonatomic, strong) AXNode *springBoard;
 @property(nonatomic, strong) AXNode *wechatSnapshot;
@@ -437,7 +437,7 @@ static BOOL checkCompanionBindingRetry(PKDisplayGeometry scene, CGSize crop) {
 @end
 @implementation CoverWeChatFixture
 - (PKDisplayGeometry)sceneDisplayGeometry { return self.scene; }
-- (BOOL)isPokiSceneVisible { return self.pokiVisible; }
+- (BOOL)isNivoSceneVisible { return self.nivoVisible; }
 - (NSData *)daemonJPEGForScreen:(id)screen { return nil; }
 - (id)current:(uint64_t *)generation outcome:(PKOutcome **)outcome {
     if (generation) *generation = 1;
@@ -447,7 +447,7 @@ static BOOL checkCompanionBindingRetry(PKDisplayGeometry scene, CGSize crop) {
 - (NSString *)bundleForPID:(int)pid session:(id)session {
     if (pid == self.wechat.processIdentifier) return @"com.tencent.xin";
     if (pid == self.springBoard.processIdentifier) return @"com.apple.springboard";
-    return pid == getpid() ? @"local.poki" : @"";
+    return pid == getpid() ? @"local.nivo" : @"";
 }
 - (NSArray *)activeApplications { return self.activeApps ?: (self.wechat ? @[self.wechat] : @[]); }
 - (id)systemApplication { return self.springBoard; }
@@ -480,7 +480,7 @@ static CoverWeChatFixture *coverWeChat(PKDisplayGeometry scene) {
 
 static BOOL checkCoverWeChatUnavailableAXFallback(PKDisplayGeometry coverScene, CGSize coverPixels) {
     CoverWeChatFixture *runner = coverWeChat(coverScene);
-    runner.pokiVisible = NO;
+    runner.nivoVisible = NO;
     // Simulate WeChat answering kAXErrorServerNotFound (nil snapshot) right after launch.
     runner.wechatSnapshot = nil;
     PKDisplayGeometry geometry = [runner readDisplayGeometry];
@@ -516,7 +516,7 @@ static BOOL checkCoverWeChatUnavailableAXFallback(PKDisplayGeometry coverScene, 
 
 static BOOL checkCoverCompatKeyboardAndLeadingOffset(PKDisplayGeometry coverScene, CGSize coverPixels) {
     CoverWeChatFixture *runner = coverWeChat(coverScene);
-    runner.pokiVisible = NO;
+    runner.nivoVisible = NO;
     AXNode *compat = [AXNode new];
     compat.elementType = 4;
     compat.frame = CGRectMake(0, 0, 386, 678);
@@ -550,7 +550,7 @@ static BOOL checkCoverCompatKeyboardAndLeadingOffset(PKDisplayGeometry coverScen
 
 static BOOL checkCoverPortraitOrientationPNGFallback(PKDisplayGeometry coverScene, CGSize coverPixels) {
     CoverWeChatFixture *runner = coverWeChat(coverScene);
-    runner.pokiVisible = NO;
+    runner.nivoVisible = NO;
     ReadySession *session = [runner valueForKey:@"sessions"];
     session.omitOrientationRPC = YES;
     AXNode *compat = [AXNode new];
@@ -569,7 +569,7 @@ static BOOL checkCoverLaunchSkipsAXSnapshotAndIgnoresTransientLandscape(PKDispla
     PKDisplayGeometry transient = coverScene;
     transient.orientation = UIInterfaceOrientationLandscapeLeft;
     CoverWeChatFixture *transientRunner = coverWeChat(transient);
-    transientRunner.pokiVisible = YES;
+    transientRunner.nivoVisible = YES;
     if (![transientRunner.duoPlacement isEqualToString:@"fullscreen"] || transientRunner.hasDuoCompanion) {
         printf("FAIL cover with transient landscape orientation misclassified: placement=%s hasCompanion=%d\n",
                transientRunner.duoPlacement.UTF8String ?: "(nil)", transientRunner.hasDuoCompanion);
@@ -577,7 +577,7 @@ static BOOL checkCoverLaunchSkipsAXSnapshotAndIgnoresTransientLandscape(PKDispla
     }
 
     CoverWeChatFixture *runner = coverWeChat(coverScene);
-    runner.pokiVisible = YES;
+    runner.nivoVisible = YES;
     AXNode *own = [AXNode new];
     own.processIdentifier = getpid();
     runner.activeApps = @[own];
@@ -597,7 +597,7 @@ static BOOL checkCoverLaunchSkipsAXSnapshotAndIgnoresTransientLandscape(PKDispla
 
 static BOOL checkCoverSceneToBackgroundHandoffDuringScreenshot(PKDisplayGeometry coverScene, CGSize coverPixels) {
     CoverWeChatFixture *runner = coverWeChat(coverScene);
-    runner.pokiVisible = YES;
+    runner.nivoVisible = YES;
     AXNode *compat = [AXNode new];
     compat.elementType = 4;
     compat.frame = CGRectMake(0, 0, 386, 678);
@@ -607,7 +607,7 @@ static BOOL checkCoverSceneToBackgroundHandoffDuringScreenshot(PKDisplayGeometry
     root.children = @[compat];
     runner.wechatSnapshot = root;
     __weak CoverWeChatFixture *weakRunner = runner;
-    onScreenCapture = ^{ weakRunner.pokiVisible = NO; };
+    onScreenCapture = ^{ weakRunner.nivoVisible = NO; };
     if (!checkShot(runner, 1, coverPixels, 0, @"cover scene->background handoff mid-screenshot", NO)) return NO;
     ReadySession *session = [runner valueForKey:@"sessions"];
     PKOutcome *tap = [runner touch:@[@[[PKTouchPoint at:CGPointMake(120, 240) offset:0], [PKTouchPoint at:CGPointMake(120, 240) offset:0.05]]]
@@ -668,13 +668,13 @@ int main(void) {
         runner.currentGeometry = geometry;
         runner.targetPane = CGRectMake(482, 0, 469, 669);
         CGSize crop = CGSizeMake(1407, 2006);
-        if (!checkShot(runner, 2, crop, 255, @"Poki left, target right", YES)) return 1;
+        if (!checkShot(runner, 2, crop, 255, @"Nivo left, target right", YES)) return 1;
 
         geometry.bounds.size.width = 389;
         geometry.nativeSize.height = 1167;
         runner.currentGeometry = geometry;
         runner.targetPane = CGRectMake(0, 0, 469, 669);
-        if (!checkShot(runner, 2, crop, 0, @"Poki right, target left", YES)) return 1;
+        if (!checkShot(runner, 2, crop, 0, @"Nivo right, target left", YES)) return 1;
         BOOL launchPlacement = checkLaunchPlacement(geometry);
         BOOL recoveredEdge = checkRecoveredCompanionEdge(geometry, crop);
         geometry.bounds.size.width = 469;
@@ -686,7 +686,7 @@ int main(void) {
         geometry.panePlacementKnown = YES;
         BOOL inset = checkInsetWindow(geometry, crop);
         BOOL activation = checkCompanionActivation(geometry);
-        BOOL opensCalculator = checkTaskOpensCalculatorBesidePoki(geometry);
+        BOOL opensCalculator = checkTaskOpensCalculatorBesideNivo(geometry);
         BOOL afterSwitch = checkCompanionAfterSwitch(geometry, crop, NO);
         BOOL switchBeforeRead = checkCompanionAfterSwitch(geometry, crop, YES);
         BOOL bindingRetry = checkCompanionBindingRetry(geometry, crop);

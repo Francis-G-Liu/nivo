@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The fixed device suite for the computer-use profile (POKI_TOOL_PROFILE=cua): three generic tasks on
+// The fixed device suite for the computer-use profile (NIVO_TOOL_PROFILE=cua): three generic tasks on
 // built-in apps, each started fresh, driven the way a model drives the tools, one decision per tool call, each decision
 // made only from the previous answer. Run it on the server after every build:
 //
@@ -15,14 +15,14 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { endpointFile } from '../../src/config.mjs';
 
 const arg = name => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
-let url = arg('url'), token = arg('token') ?? process.env.POKI_SUITE_TOKEN;
+let url = arg('url'), token = arg('token') ?? process.env.NIVO_SUITE_TOKEN;
 if (!url) { const entry = JSON.parse(await readFile(endpointFile, 'utf8')); url = entry.url; token ??= entry.token; }
 const only = arg('task');
 
 const client = new Client({ name: 'cua-suite', version: '1' });
-await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { 'x-poki-mcp-session': 'cua-suite', ...(token ? { Authorization: `Bearer ${token}` } : {}) } } }));
+await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { 'x-nivo-mcp-session': 'cua-suite', ...(token ? { Authorization: `Bearer ${token}` } : {}) } } }));
 const listed = (await client.listTools()).tools.map(t => t.name);
-if (!listed.includes('do') || !listed.includes('look')) { console.error(`This server does not list look and do (it lists ${listed.join(', ')}). Start it with POKI_TOOL_PROFILE=cua.`); process.exit(2); }
+if (!listed.includes('do') || !listed.includes('look')) { console.error(`This server does not list look and do (it lists ${listed.join(', ')}). Start it with NIVO_TOOL_PROFILE=cua.`); process.exit(2); }
 
 const textOf = result => result.content?.find(b => b.type === 'text')?.text ?? '';
 // The element number of the first line whose label matches, as a model would pick it from the list.

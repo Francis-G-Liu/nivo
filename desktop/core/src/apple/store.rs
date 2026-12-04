@@ -8,7 +8,7 @@ use crate::{Error, Result, paths};
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "os-keychain")]
-const SERVICE: &str = "nz.zheha.poki.setup";
+const SERVICE: &str = "com.francisliu.nivo.setup";
 #[cfg(any(feature = "os-keychain", test))]
 const ACCOUNT_V1: &str = "apple-account";
 #[cfg(any(feature = "os-keychain", test))]
@@ -207,7 +207,7 @@ pub fn clear_pending() -> Result<()> {
     secret_delete(PENDING_SECRET)
 }
 
-/// The host's vault (Poki on the iPhone) holds the account under this name.
+/// The host's vault (Nivo on the iPhone) holds the account under this name.
 const VAULT_NAME: &str = "apple-account";
 
 #[cfg(test)]
@@ -233,7 +233,7 @@ fn test_vault() -> Option<std::sync::Arc<crate::vault::memory::Memory>> {
     TEST_VAULT.with(|cell| cell.borrow().clone())
 }
 
-/// A secret of Poki Setup's own: the host's vault when one is installed, else the system keychain
+/// A secret of Nivo Setup's own: the host's vault when one is installed, else the system keychain
 /// (macOS Keychain, Windows Credential Manager), or a 0600 file in file mode.
 pub fn secret_get(name: &str) -> Option<String> {
     #[cfg(test)]
@@ -297,8 +297,8 @@ pub fn secret_delete(name: &str) -> Result<()> {
     secret_delete_with_keychain(&OsKeychain, name)
 }
 
-/// Tests and headless machines: POKI_SETUP_FILE_SECRETS=1 keeps the account in a 0600 file.
-fn file_mode() -> bool { !cfg!(feature = "os-keychain") || std::env::var("POKI_SETUP_FILE_SECRETS").map(|v| v == "1").unwrap_or(false) }
+/// Tests and headless machines: NIVO_SETUP_FILE_SECRETS=1 keeps the account in a 0600 file.
+fn file_mode() -> bool { !cfg!(feature = "os-keychain") || std::env::var("NIVO_SETUP_FILE_SECRETS").map(|v| v == "1").unwrap_or(false) }
 
 fn file_path() -> Result<std::path::PathBuf> { Ok(paths::state_dir()?.join("account.json")) }
 
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn file_round_trip() {
         let (_lock, _dir) = crate::paths::test_home();
-        unsafe { std::env::set_var("POKI_SETUP_FILE_SECRETS", "1") };
+        unsafe { std::env::set_var("NIVO_SETUP_FILE_SECRETS", "1") };
         assert!(load().unwrap().session.is_none());
         let mut a = Account::default();
         a.team_id = Some("ABC".into());

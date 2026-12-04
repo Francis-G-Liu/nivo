@@ -3,11 +3,11 @@ name: Issue template check
 # Issue events only: this never runs on pushes or pull requests.
 # "opened" fires only for issues created after this file is on the default branch,
 # so existing issues are never touched. It adds the area: label that matches the
-# "Affected area in Poki" answer. "edited" acts only on issues this check already
+# "Affected area in Nivo" answer. "edited" acts only on issues this check already
 # labeled state:needs-info, to take the label off once they match a form.
 #
-# The labels and the comment come from the Poki Repo Bot GitHub App (secrets POKI_BOT_APP_ID and
-# POKI_BOT_PRIVATE_KEY; it needs Issues write). If its token cannot be made or GitHub rejects it,
+# The labels and the comment come from the Nivo Repo Bot GitHub App (secrets NIVO_BOT_APP_ID and
+# NIVO_BOT_PRIVATE_KEY; it needs Issues write). If its token cannot be made or GitHub rejects it,
 # the workflow's own token is used and they come from github-actions.
 on:
   issues:
@@ -33,8 +33,8 @@ jobs:
         continue-on-error: true
         uses: actions/create-github-app-token@v1
         with:
-          app-id: ${{ secrets.POKI_BOT_APP_ID }}
-          private-key: ${{ secrets.POKI_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.NIVO_BOT_APP_ID }}
+          private-key: ${{ secrets.NIVO_BOT_PRIVATE_KEY }}
       - uses: actions/checkout@v4
         with:
           sparse-checkout-cone-mode: false

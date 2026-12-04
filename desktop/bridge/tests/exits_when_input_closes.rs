@@ -6,11 +6,11 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 #[tokio::test]
 async fn the_helper_exits_once_the_app_closes_its_input() {
-    let home = std::env::temp_dir().join(format!("poki-bridge-exit-{}", std::process::id()));
+    let home = std::env::temp_dir().join(format!("nivo-bridge-exit-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_poki-setup-bridge"))
-        .env("POKI_SETUP_HOME", &home)
-        .env("POKI_SETUP_FILE_SECRETS", "1")
+    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_nivo-setup-bridge"))
+        .env("NIVO_SETUP_HOME", &home)
+        .env("NIVO_SETUP_FILE_SECRETS", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

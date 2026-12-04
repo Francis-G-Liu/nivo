@@ -8,8 +8,8 @@ import zipfile
 
 
 def verify(path, version, build):
-    app = "Payload/Poki.app/Info.plist"
-    extension = re.compile(r"Payload/Poki\.app/PlugIns/[^/]+\.appex/Info\.plist")
+    app = "Payload/Nivo.app/Info.plist"
+    extension = re.compile(r"Payload/Nivo\.app/PlugIns/[^/]+\.appex/Info\.plist")
     with zipfile.ZipFile(path) as ipa:
         plists = [name for name in ipa.namelist() if name == app or extension.fullmatch(name)]
         if app not in plists or len(set(plists)) != len(plists):

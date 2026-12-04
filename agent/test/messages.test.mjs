@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { MessageSource } from '../message-source.mjs';
 
 test('BlueBubbles limits reads and replies to one sender, skips history and resumes consumed IDs', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-message-test-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-message-test-'));
   const fixture = await makeMessages({ selfChat: true });
   const before = { ...process.env };
   process.env.BLUEBUBBLES_URL = fixture.url;

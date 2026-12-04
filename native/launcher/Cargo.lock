@@ -2540,13 +2540,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "poki-launcher"
+name = "nivo-launcher"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "idevice",
  "plist",
- "poki-setup-core",
+ "nivo-setup-core",
  "rustls",
  "serde",
  "serde_json",
@@ -2555,7 +2555,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "poki-setup-core"
+name = "nivo-setup-core"
 version = "0.2.10"
 dependencies = [
  "aes",

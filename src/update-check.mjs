@@ -1,7 +1,7 @@
 // Ported from GitHub CLI v2.83.0, internal/update/update.go (MIT).
 // https://github.com/cli/cli/blob/152d328db80d4d4d7318c7700b6644ee827618a7/internal/update/update.go
 // Copyright (c) 2019 GitHub Inc. See third_party/LICENSE.github-cli.
-// Poki uses JSON, anonymous requests, cached notices, and silent failures for MCP clients.
+// Nivo uses JSON, anonymous requests, cached notices, and silent failures for MCP clients.
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stateDir } from './config.mjs';
@@ -9,8 +9,8 @@ import { version } from './build-info.mjs';
 
 const day = 24 * 60 * 60 * 1000;
 const stateFile = join(stateDir, 'update-check.json');
-// GitHub's Latest can be an app release, so the newest vX.Y.Z tag names Poki MCP's newest release.
-const api = 'https://api.github.com/repos/JosssphZhou/poki';
+// GitHub's Latest can be an app release, so the newest vX.Y.Z tag names Nivo MCP's newest release.
+const api = 'https://api.github.com/repos/Francis-G-Liu/nivo';
 let pending;
 let state;
 
@@ -26,12 +26,12 @@ function notice(release) {
   if (difference < 0 || (difference === 0 && !current.prerelease)) return;
   const firstLine = String(release.body ?? '').split(/\r?\n/).map(line => line.trim()).find(line => line && !/^#{1,6}\s/.test(line)) ?? '';
   const summary = firstLine.replace(/^[-*+]\s+/, '').replace(/[\x00-\x1f\x7f-\x9f]/g, '').match(/^.*?[.!?](?:\s|$)|^.+$/)?.[0].trim() ?? '';
-  return { version: latest.numbers.join('.'), summary: summary.slice(0, 300), url: `https://github.com/JosssphZhou/poki/releases/tag/${encodeURIComponent(release.tag_name)}`, command: 'poki update' };
+  return { version: latest.numbers.join('.'), summary: summary.slice(0, 300), url: `https://github.com/Francis-G-Liu/nivo/releases/tag/${encodeURIComponent(release.tag_name)}`, command: 'nivo update' };
 }
 
 async function github(path) {
   const response = await fetch(`${api}${path}`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'poki-update-check' },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'nivo-update-check' },
     signal: AbortSignal.timeout(1500), redirect: 'error',
   });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
@@ -59,7 +59,7 @@ async function checkForUpdate() {
 }
 
 export async function updateNotice() {
-  if (process.env.POKI_NO_UPDATE_CHECK === '1') return;
+  if (process.env.NIVO_NO_UPDATE_CHECK === '1') return;
   pending ??= checkForUpdate().catch(() => undefined).finally(() => { pending = undefined; });
   return pending;
 }

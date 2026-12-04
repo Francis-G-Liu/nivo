@@ -1,4 +1,4 @@
-//! Poki Setup's core behind a pipe, for the native macOS app (SwiftUI).
+//! Nivo Setup's core behind a pipe, for the native macOS app (SwiftUI).
 //!
 //! One JSON object per line on stdin: `{"id": 1, "cmd": "account", "args": {...}}`.
 //! One JSON object per line on stdout:
@@ -8,9 +8,9 @@
 //!
 //! Requests run concurrently; the Apple account is behind one lock, as in the Tauri shell.
 //! Logs go to stderr. The process ends when stdin closes.
-use poki_setup_core::apple::anisette::Source;
-use poki_setup_core::error::Failure;
-use poki_setup_core::{Error, Progress, Reporter, devbuilds, device, keeper, mcp, pairshare, relay, release, setup, support};
+use nivo_setup_core::apple::anisette::Source;
+use nivo_setup_core::error::Failure;
+use nivo_setup_core::{Error, Progress, Reporter, devbuilds, device, keeper, mcp, pairshare, relay, release, setup, support};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -27,19 +27,19 @@ struct Request {
 
 type R = Result<Value, Failure>;
 
-/// Where Poki keeps its agent backup, inside its container.
-const AGENT_BACKUP: &str = "Documents/AgentBackup/poki-agent-backup.json";
+/// Where Nivo keeps its agent backup, inside its container.
+const AGENT_BACKUP: &str = "Documents/AgentBackup/nivo-agent-backup.json";
 
-/// The files Poki and the installer (bin/install-iphone.mjs) hand each other in Poki's container:
-/// Poki's hello (its version, a public key and how its connection is) and a model key sealed to that
-/// key. Only these names, so the commands cannot reach anything else in Poki's sandbox.
-const HANDOFF_FILES: [&str; 2] = ["poki-hello.json", "model-key.json"];
+/// The files Nivo and the installer (bin/install-iphone.mjs) hand each other in Nivo's container:
+/// Nivo's hello (its version, a public key and how its connection is) and a model key sealed to that
+/// key. Only these names, so the commands cannot reach anything else in Nivo's sandbox.
+const HANDOFF_FILES: [&str; 2] = ["nivo-hello.json", "model-key.json"];
 
 fn handoff_path(name: &str) -> Result<String, Failure> {
     if !HANDOFF_FILES.contains(&name) {
-        return Err(Failure::new("bad_request", format!("not a Poki hand-off file: {name}")));
+        return Err(Failure::new("bad_request", format!("not a Nivo hand-off file: {name}")));
     }
-    Ok(format!("Documents/PokiSetup/{name}"))
+    Ok(format!("Documents/NivoSetup/{name}"))
 }
 
 fn time_stamp() -> String {
@@ -50,11 +50,11 @@ fn time_stamp() -> String {
 #[derive(Default)]
 struct Shared {
     signer: Mutex<Option<setup::Signer>>,
-    pending: Mutex<Option<poki_setup_core::apple::gsa::Pending>>,
+    pending: Mutex<Option<nivo_setup_core::apple::gsa::Pending>>,
     handoff: Mutex<Option<pairshare::Server>>,
     logs: Mutex<Option<tokio::task::JoinHandle<()>>>,
     busy: Mutex<bool>,
-    update: Mutex<Option<poki_setup_core::update::Prepared>>,
+    update: Mutex<Option<nivo_setup_core::update::Prepared>>,
 }
 
 #[derive(Clone)]
@@ -81,7 +81,7 @@ fn arg<T: for<'de> Deserialize<'de>>(args: &Value, key: &str) -> Result<T, Failu
     serde_json::from_value(args.get(key).cloned().unwrap_or(Value::Null)).map_err(|e| Failure::new("bad_request", format!("{key}: {e}")))
 }
 
-async fn with_signer<T>(state: &Shared, f: impl AsyncFnOnce(&mut setup::Signer) -> poki_setup_core::Result<T>) -> Result<T, Failure> {
+async fn with_signer<T>(state: &Shared, f: impl AsyncFnOnce(&mut setup::Signer) -> nivo_setup_core::Result<T>) -> Result<T, Failure> {
     let mut guard = state.signer.lock().await;
     if guard.is_none() {
         *guard = Some(setup::Signer::open()?);
@@ -103,11 +103,11 @@ async fn with_signer<T>(state: &Shared, f: impl AsyncFnOnce(&mut setup::Signer) 
 /// Tells the app whenever any client (this one, the CLI, a second app) saved the account, so an
 /// open Account page shows a stored sign-in-again state without waiting for its next request.
 fn watch_account(out: Out) -> tokio::task::JoinHandle<()> {
-    let mut seen = poki_setup_core::apple::store::revision();
+    let mut seen = nivo_setup_core::apple::store::revision();
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            let now = poki_setup_core::apple::store::revision();
+            let now = nivo_setup_core::apple::store::revision();
             if now != seen {
                 seen = now;
                 out.send(json!({ "event": "account_changed" }));
@@ -119,10 +119,10 @@ fn watch_account(out: Out) -> tokio::task::JoinHandle<()> {
 #[tokio::main]
 async fn main() {
     // Log to stderr (the app's Helper Log) and to the log file the Support Bundle collects.
-    let file = poki_setup_core::paths::log_dir().ok().and_then(|d| std::fs::OpenOptions::new().create(true).append(true).open(d.join("poki-setup.log")).ok());
+    let file = nivo_setup_core::paths::log_dir().ok().and_then(|d| std::fs::OpenOptions::new().create(true).append(true).open(d.join("nivo-setup.log")).ok());
     use tracing_subscriber::fmt::writer::MakeWriterExt;
     let writer = std::io::stderr.and(std::sync::Mutex::new(FileOrSink(file)));
-    tracing_subscriber::fmt().with_writer(writer).with_ansi(false).with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "poki_setup_core=info".into())).init();
+    tracing_subscriber::fmt().with_writer(writer).with_ansi(false).with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "nivo_setup_core=info".into())).init();
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
     let out = Out(tx);
     let writer = tokio::spawn(async move {
@@ -133,7 +133,7 @@ async fn main() {
             }
         }
     });
-    out.send(json!({ "event": "ready", "data": { "version": poki_setup_core::full_version() } }));
+    out.send(json!({ "event": "ready", "data": { "version": nivo_setup_core::full_version() } }));
     let watch = watch_account(out.clone());
     let state = Arc::new(Shared::default());
     let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
@@ -182,14 +182,14 @@ struct PhoneRow {
 async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
     match cmd {
         "app_info" => ok(json!({
-            "version": poki_setup_core::full_version(),
+            "version": nivo_setup_core::full_version(),
             "update_only": 1,
             "os": std::env::consts::OS,
             "arch": std::env::consts::ARCH,
-            "data_dir": poki_setup_core::paths::data_dir().display().to_string(),
+            "data_dir": nivo_setup_core::paths::data_dir().display().to_string(),
             "can_use_system_anisette": cfg!(target_os = "macos"),
-            "default_anisette": poki_setup_core::apple::anisette::DEFAULT_REMOTE,
-            "anisette_servers": poki_setup_core::apple::anisette::FALLBACK_REMOTES,
+            "default_anisette": nivo_setup_core::apple::anisette::DEFAULT_REMOTE,
+            "anisette_servers": nivo_setup_core::apple::anisette::FALLBACK_REMOTES,
         })),
         "phones" => {
             let list = device::Phone::list().await?;
@@ -212,7 +212,7 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
         }
         "share_pairing" => {
             let udid: String = arg(a, "udid")?;
-            let record = device::pairing::for_poki(&udid)?.ok_or_else(|| Error::msg("Pair with the iPhone first."))?;
+            let record = device::pairing::for_nivo(&udid)?.ok_or_else(|| Error::msg("Pair with the iPhone first."))?;
             let mut guard = state.handoff.lock().await;
             if let Some(old) = guard.take() {
                 old.stop();
@@ -222,7 +222,7 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             *guard = Some(server);
             ok(h)
         }
-        "approve_certificate_replacement" => ok(poki_setup_core::apple::identity::approve_replacement()?),
+        "approve_certificate_replacement" => ok(nivo_setup_core::apple::identity::approve_replacement()?),
         "stop_sharing" => {
             if let Some(s) = state.handoff.lock().await.take() {
                 s.stop();
@@ -333,13 +333,13 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             let ipa: Option<String> = arg(a, "ipa")?;
             let hand_off: bool = arg::<Option<bool>>(a, "hand_off")?.unwrap_or(false);
             let r = out.reporter("install");
-            // Poki counts pairing as done only with the disk image in place, so it goes in with the pairing file.
+            // Nivo counts pairing as done only with the disk image in place, so it goes in with the pairing file.
             let seed_ddi: bool = arg::<Option<bool>>(a, "seed_ddi")?.unwrap_or(true);
             // A test build from Developer > Test Builds: downloaded (once) during the install.
             let test_build: Option<devbuilds::BuildRef> = arg(a, "test_build")?;
-            // The person was asked (or chose Close Poki Without Asking): close Poki before replacing it.
-            let close_poki: bool = arg::<Option<bool>>(a, "close_poki")?.unwrap_or(false);
-            let opts = setup::Options { udid, ipa: ipa.map(Into::into), signing_zip: None, wait: None, hand_off, seed_ddi, test_build, close_poki };
+            // The person was asked (or chose Close Nivo Without Asking): close Nivo before replacing it.
+            let close_nivo: bool = arg::<Option<bool>>(a, "close_nivo")?.unwrap_or(false);
+            let opts = setup::Options { udid, ipa: ipa.map(Into::into), signing_zip: None, wait: None, hand_off, seed_ddi, test_build, close_nivo };
             let result = with_signer(state, async |s| setup::run(s, opts, &r).await).await;
             *state.busy.lock().await = false;
             let done = result?;
@@ -360,7 +360,7 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             let r = out.reporter("sign");
             let built = with_signer(state, async |s| {
                 let team = s.team().await?;
-                let beside = std::path::Path::new(&ipa).with_file_name("Poki-signing.zip");
+                let beside = std::path::Path::new(&ipa).with_file_name("Nivo-signing.zip");
                 let zipp = beside.is_file().then_some(beside);
                 setup::sign_for_team(s, &team, None, std::path::Path::new(&ipa), zipp.as_deref(), std::path::Path::new(&out_path), &r).await
             })
@@ -371,14 +371,14 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
         "update_inspect" => {
             let udid: Option<String> = arg(a, "udid")?;
             let reporter = Reporter::silent();
-            let plan = with_signer(state, async |s| poki_setup_core::update::prepare(s, udid.as_deref(), &reporter).await).await?;
+            let plan = with_signer(state, async |s| nivo_setup_core::update::prepare(s, udid.as_deref(), &reporter).await).await?;
             let summary = plan.summary();
             *state.update.lock().await = Some(plan);
             ok(summary)
         }
         "update_readback" => {
             let udid: String = arg(a, "udid")?;
-            let app = poki_setup_core::update::readback(&udid).await?;
+            let app = nivo_setup_core::update::readback(&udid).await?;
             ok(json!({"version": app.version, "build": app.build}))
         }
         "renew" => {
@@ -414,26 +414,26 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             keeper::remove(&udid)?;
             ok(true)
         }
-        // The agent's memory (routines, notes, non-secret settings) as Poki exports it.
+        // The agent's memory (routines, notes, non-secret settings) as Nivo exports it.
         "backup_agent" => {
             let udid: String = arg(a, "udid")?;
             let out_dir: String = arg(a, "out_dir")?;
-            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Poki on this iPhone with Poki Setup first."))?;
+            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Nivo on this iPhone with Nivo Setup first."))?;
             let phone = setup::pick_phone(Some(&udid)).await?;
-            let bytes = device::container::read_file(&phone, &rec.bundle_id, AGENT_BACKUP).await.map_err(|e| Error::msg(format!("Poki has not exported a backup yet. Open Poki once, then try again. ({e})")))?;
+            let bytes = device::container::read_file(&phone, &rec.bundle_id, AGENT_BACKUP).await.map_err(|e| Error::msg(format!("Nivo has not exported a backup yet. Open Nivo once, then try again. ({e})")))?;
             let stamp = time_stamp();
-            let path = std::path::Path::new(&out_dir).join(format!("poki-agent-backup-{}-{stamp}.json", rec.phone_name.replace(['/', ':'], "-")));
+            let path = std::path::Path::new(&out_dir).join(format!("nivo-agent-backup-{}-{stamp}.json", rec.phone_name.replace(['/', ':'], "-")));
             std::fs::write(&path, &bytes).map_err(Error::from)?;
             ok(json!({ "path": path.display().to_string(), "bytes": bytes.len() }))
         }
         "restore_agent" => {
             let udid: String = arg(a, "udid")?;
             let file: String = arg(a, "file")?;
-            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Poki on this iPhone with Poki Setup first."))?;
+            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Nivo on this iPhone with Nivo Setup first."))?;
             let bytes = std::fs::read(&file).map_err(Error::from)?;
-            let v: Value = serde_json::from_slice(&bytes).map_err(|e| Error::msg(format!("That file is not a Poki agent backup: {e}")))?;
-            if !v.get("schema").and_then(|s| s.as_str()).map(|s| s.starts_with("poki.agent-backup/")).unwrap_or(false) {
-                return Err("That file is not a Poki agent backup (no poki.agent-backup schema).".into());
+            let v: Value = serde_json::from_slice(&bytes).map_err(|e| Error::msg(format!("That file is not a Nivo agent backup: {e}")))?;
+            if !v.get("schema").and_then(|s| s.as_str()).map(|s| s.starts_with("nivo.agent-backup/")).unwrap_or(false) {
+                return Err("That file is not a Nivo agent backup (no nivo.agent-backup schema).".into());
             }
             let phone = setup::pick_phone(Some(&udid)).await?;
             device::container::write_file(&phone, &rec.bundle_id, AGENT_BACKUP, &bytes).await?;
@@ -443,7 +443,7 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             use base64::Engine;
             let udid: String = arg(a, "udid")?;
             let path = handoff_path(&arg::<String>(a, "name")?)?;
-            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Poki on this iPhone with Poki Setup first."))?;
+            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Nivo on this iPhone with Nivo Setup first."))?;
             let phone = setup::pick_phone(Some(&udid)).await?;
             let bytes = device::container::read_file(&phone, &rec.bundle_id, &path).await?;
             ok(base64::engine::general_purpose::STANDARD.encode(bytes))
@@ -453,7 +453,7 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             let udid: String = arg(a, "udid")?;
             let path = handoff_path(&arg::<String>(a, "name")?)?;
             let bytes = base64::engine::general_purpose::STANDARD.decode(arg::<String>(a, "data")?).map_err(|e| Failure::new("bad_request", format!("data: {e}")))?;
-            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Poki on this iPhone with Poki Setup first."))?;
+            let rec = keeper::get(&udid)?.ok_or_else(|| Error::msg("Set up Nivo on this iPhone with Nivo Setup first."))?;
             let phone = setup::pick_phone(Some(&udid)).await?;
             device::container::write_file(&phone, &rec.bundle_id, &path, &bytes).await?;
             ok(true)
@@ -490,8 +490,8 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
             r.done("release", None);
             ok(json!({ "ipa": ipa }))
         }
-        // Before an install asks whether to close Poki: true, false, or null when the device cannot say.
-        "poki_running" => ok(setup::poki_running(&arg::<String>(a, "udid")?).await?),
+        // Before an install asks whether to close Nivo: true, false, or null when the device cannot say.
+        "nivo_running" => ok(setup::nivo_running(&arg::<String>(a, "udid")?).await?),
         "test_build_next" => ok(devbuilds::next_to_sync().await?),
         "test_build_synced" => ok(devbuilds::mark_synced(arg(a, "run_id")?)?),
         "test_builds_delete_downloads" => ok(devbuilds::delete_downloads()?),
@@ -568,7 +568,7 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
                     out2.send(json!({ "event": "log_lines", "data": batch }));
                 }
                 if let Ok(Err(e)) = stream.await {
-                    out2.send(json!({ "event": "log_lines", "data": [format!("[Poki Setup] The log stream ended: {e}")] }));
+                    out2.send(json!({ "event": "log_lines", "data": [format!("[Nivo Setup] The log stream ended: {e}")] }));
                 }
             });
             *state.logs.lock().await = Some(handle);
@@ -598,8 +598,8 @@ async fn dispatch(state: &Shared, out: &Out, cmd: &str, a: &Value) -> R {
         }
         "check_update" => check_update().await,
         "install_update" => ok(release::install_desktop_update(&out.reporter("update")).await?),
-        "agent_prompt" => ok(json!({ "prompt": poki_setup_core::agent::prompt_for(poki_setup_core::agent::cli_path().as_deref()) })),
-        "agent_next" => ok(poki_setup_core::agent::next(None).await),
+        "agent_prompt" => ok(json!({ "prompt": nivo_setup_core::agent::prompt_for(nivo_setup_core::agent::cli_path().as_deref()) })),
+        "agent_next" => ok(nivo_setup_core::agent::next(None).await),
         "ping" => ok("pong"),
         other => Err(Failure::new("bad_request", format!("unknown command {other}"))),
     }
@@ -635,20 +635,20 @@ mod tests {
     #[tokio::test]
     async fn the_open_app_hears_when_another_client_saves_the_account() {
         let _home = HOME_LOCK.lock().await;
-        let dir = std::env::temp_dir().join(format!("poki-bridge-watch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nivo-bridge-watch-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // SAFETY: tests that touch the environment hold HOME_LOCK.
         unsafe {
-            std::env::set_var("POKI_SETUP_HOME", &dir);
-            std::env::set_var("POKI_SETUP_FILE_SECRETS", "1");
+            std::env::set_var("NIVO_SETUP_HOME", &dir);
+            std::env::set_var("NIVO_SETUP_FILE_SECRETS", "1");
         }
-        poki_setup_core::apple::store::save(&Default::default()).unwrap();
+        nivo_setup_core::apple::store::save(&Default::default()).unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let watch = watch_account(Out(tx));
 
-        let mut stored = poki_setup_core::apple::store::load().unwrap();
+        let mut stored = nivo_setup_core::apple::store::load().unwrap();
         stored.needs_reauth = true;
-        poki_setup_core::apple::store::save(&stored).unwrap();
+        nivo_setup_core::apple::store::save(&stored).unwrap();
         let event = tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv()).await.expect("account_changed within 5 s").unwrap();
         assert_eq!(event, json!({ "event": "account_changed" }).to_string());
         watch.abort();
@@ -658,12 +658,12 @@ mod tests {
     #[tokio::test]
     async fn an_open_bridge_shows_sign_in_again_once_another_client_saved_it() {
         let _home = HOME_LOCK.lock().await;
-        let dir = std::env::temp_dir().join(format!("poki-bridge-reauth-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nivo-bridge-reauth-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // SAFETY: tests that touch the environment hold HOME_LOCK.
         unsafe {
-            std::env::set_var("POKI_SETUP_HOME", &dir);
-            std::env::set_var("POKI_SETUP_FILE_SECRETS", "1");
+            std::env::set_var("NIVO_SETUP_HOME", &dir);
+            std::env::set_var("NIVO_SETUP_FILE_SECRETS", "1");
         }
         let account = json!({
             "session": {"apple_id": "person@example.com", "adsid": "000123-abc", "gs_idms_token": "tok", "first_name": "Test", "last_name": "Person", "sk": "Bw==", "c": "Yw=="},
@@ -672,7 +672,7 @@ mod tests {
             "team_id": "TEAM123",
             "anisette": {"kind": "remote", "url": "http://127.0.0.1:9"}
         });
-        let state_dir = poki_setup_core::paths::state_dir().unwrap();
+        let state_dir = nivo_setup_core::paths::state_dir().unwrap();
         std::fs::write(state_dir.join("account.json"), account.to_string()).unwrap();
 
         let state = Shared::default();
@@ -682,9 +682,9 @@ mod tests {
         assert_eq!(before["signed_in"], true);
 
         // The CLI, in another process, verified a code Apple took without opening the session.
-        let mut stored = poki_setup_core::apple::store::load().unwrap();
+        let mut stored = nivo_setup_core::apple::store::load().unwrap();
         stored.needs_reauth = true;
-        poki_setup_core::apple::store::save(&stored).unwrap();
+        nivo_setup_core::apple::store::save(&stored).unwrap();
 
         let after = dispatch(&state, &out, "account", &json!({})).await.unwrap_or_else(|f| panic!("{}", f.message));
         assert_eq!(after["signed_in"], false, "the open app must stop showing the account as signed in");
@@ -694,9 +694,9 @@ mod tests {
 
     #[test]
     fn the_container_commands_reach_only_the_two_hand_off_files() {
-        assert_eq!(handoff_path("poki-hello.json").ok().as_deref(), Some("Documents/PokiSetup/poki-hello.json"));
-        assert_eq!(handoff_path("model-key.json").ok().as_deref(), Some("Documents/PokiSetup/model-key.json"));
-        for name in ["signing-identity.json", "../Library/Application Support/Poki/pairing.plist", "/etc/passwd", "", "poki-hello.json/.."] {
+        assert_eq!(handoff_path("nivo-hello.json").ok().as_deref(), Some("Documents/NivoSetup/nivo-hello.json"));
+        assert_eq!(handoff_path("model-key.json").ok().as_deref(), Some("Documents/NivoSetup/model-key.json"));
+        for name in ["signing-identity.json", "../Library/Application Support/Nivo/pairing.plist", "/etc/passwd", "", "nivo-hello.json/.."] {
             assert!(handoff_path(name).is_err(), "{name} is refused");
         }
     }

@@ -4,7 +4,7 @@
 //! an OS-assigned port on localhost. Each scenario owns its process-wide port in a separate process.
 
 use idevice::remote_pairing::RpPairingFile;
-use poki_launcher::{Config, Launcher, poki_set_remote_pairing_port};
+use nivo_launcher::{Config, Launcher, nivo_set_remote_pairing_port};
 use serde_json::{Value, json};
 use std::{
     io::Write,
@@ -18,7 +18,7 @@ use std::{
 // The supervisor and peer threads can outlive a test function, including on panic.
 // Exiting the child keeps their retries and cleanup isolated from every other listener.
 fn in_scenario_process(name: &str) -> bool {
-    const SCENARIO: &str = "POKI_LAUNCHER_SOAK_CHILD";
+    const SCENARIO: &str = "NIVO_LAUNCHER_SOAK_CHILD";
     if std::env::var(SCENARIO).as_deref() == Ok(name) {
         return true;
     }
@@ -41,13 +41,13 @@ fn in_scenario_process(name: &str) -> bool {
 
 fn loopback_listener() -> TcpListener {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    poki_set_remote_pairing_port(listener.local_addr().unwrap().port());
+    nivo_set_remote_pairing_port(listener.local_addr().unwrap().port());
     listener
 }
 
 fn pairing_file(name: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("poki-soak-{}-{name}.plist", std::process::id()));
-    std::fs::write(&path, RpPairingFile::generate("Poki").to_bytes()).unwrap();
+    let path = std::env::temp_dir().join(format!("nivo-soak-{}-{name}.plist", std::process::id()));
+    std::fs::write(&path, RpPairingFile::generate("Nivo").to_bytes()).unwrap();
     path
 }
 

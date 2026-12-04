@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// One language for Poki-owned UI. System UI keeps iOS's per-app language, and stored conversation
+/// One language for Nivo-owned UI. System UI keeps iOS's per-app language, and stored conversation
 /// content stays as written. Resources still live in the existing String Catalogs.
 @Observable final class AppLocalization {
     static let shared = AppLocalization()
@@ -59,12 +59,12 @@ import Observation
         appGroupDefaults.set(language, forKey: Self.effectiveKey)
     }
 
-    #if !POKI_APP
+    #if !NIVO_APP
     private static let widgetCache = LocalizationCache(supported: languages)
     #endif
 
     private static var resolved: LocalizationCache.Value {
-        #if POKI_APP
+        #if NIVO_APP
         return shared.resolved
         #else
         // Re-read this cheap key: defaults notifications do not reliably cross process boundaries.
@@ -88,7 +88,7 @@ import Observation
     static var bundle: Bundle { resolved.bundle }
 
     static func publish() {
-        #if POKI_APP
+        #if NIVO_APP
         shared.publish()
         #else
         SharedContainer.defaults.set(language, forKey: effectiveKey)

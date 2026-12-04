@@ -1,10 +1,10 @@
 # Background accessibility prototype
 
-Poki operates an app that stays in the background while the owner keeps using the phone. The target app is never brought to the front.
+Nivo operates an app that stays in the background while the owner keeps using the phone. The target app is never brought to the front.
 
 ## How it works
 
-- Poki's XCTest session keeps testmanagerd's background assertion on the target app, so it is not suspended.
+- Nivo's XCTest session keeps testmanagerd's background assertion on the target app, so it is not suspended.
 - The target is read and driven through accessibility: element snapshots, `performAction`, attribute setters and scroll actions.
 
 ## What works on the phone (iPhone18,1, iOS 27.3)

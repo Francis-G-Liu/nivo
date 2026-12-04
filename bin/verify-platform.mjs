@@ -10,10 +10,10 @@ import { root } from '../src/config.mjs';
 
 const device = process.argv[2];
 if (!device) throw new Error('Usage: verify-platform.mjs QA_SIMULATOR_UDID');
-const bundle = 'local.pokimcp.fixture';
+const bundle = 'local.nivomcp.fixture';
 const directory = join(root,'.runtime',`platform-acceptance-${Date.now()}`);
 await mkdir(directory,{recursive:true,mode:0o700});
-const client = new Client({name:'poki-mcp-platform-acceptance',version:'0.2.0'});
+const client = new Client({name:'nivo-mcp-platform-acceptance',version:'0.2.0'});
 const records=[]; const started=Date.now();
 async function call(name,args={}) {
   const result=await client.callTool({name,arguments:{device,...args}},{timeout:700000});
@@ -31,24 +31,24 @@ async function call(name,args={}) {
   try{return JSON.parse(result.content.find(c=>c.type==='text').text);}catch{return result;}
 }
 try {
-  await client.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/stdio.mjs')],env:{...process.env,POKI_MCP_SESSION:`platform-${Date.now()}`}}));
+  await client.connect(new StdioClientTransport({command:process.execPath,args:[join(root,'src/stdio.mjs')],env:{...process.env,NIVO_MCP_SESSION:`platform-${Date.now()}`}}));
   const devices=await call('list_devices',{include_all_simulators:true});
-  assert.ok(devices.devices.some(d=>d.id===device&&d.kind==='simulator'&&d.name==='Poki MCP QA'));
+  assert.ok(devices.devices.some(d=>d.id===device&&d.kind==='simulator'&&d.name==='Nivo MCP QA'));
   await call('start_simulator',{simulator:device});
   await call('select_device');
   const before=await call('get_device_info',{include_settings:true});
   const clipboard=await call('get_clipboard');
   // iOS 27 simulators leave the pasteboard empty after simctl pbcopy. On any other OS the same error is a failure.
-  const clipboardWrites=await call('set_clipboard',{text:'Poki MCP platform verification'}).then(()=>true,error=>{
+  const clipboardWrites=await call('set_clipboard',{text:'Nivo MCP platform verification'}).then(()=>true,error=>{
     if(!/^27\./.test(before.osVersion)||!/Clipboard readback differs/.test(error.message)) throw error;
     console.log('set_clipboard: known iOS 27 Simulator limit, write not verified');
     return false;
   });
   if(clipboardWrites) {
-    assert.equal((await call('get_clipboard')).text,'Poki MCP platform verification');
+    assert.equal((await call('get_clipboard')).text,'Nivo MCP platform verification');
     await call('set_clipboard',{text:clipboard.text});
   }
-  const build=await call('build_and_run',{project_path:join(root,'bin/fixture-app/PokiMCPFixture.xcodeproj'),scheme:'PokiMCPFixture'});
+  const build=await call('build_and_run',{project_path:join(root,'bin/fixture-app/NivoMCPFixture.xcodeproj'),scheme:'NivoMCPFixture'});
   assert.equal(build.bundle_id,bundle);
   if (process.argv.includes('--with-core')) {
     const coreLog=join(directory,'core.log');
@@ -86,7 +86,7 @@ try {
   assert.equal((await call('get_foreground_app')).bundle_id,'com.apple.Preferences');
   await call('open_url',{url:'App-prefs:'});
   assert.equal((await call('get_foreground_app')).bundle_id,'com.apple.Preferences');
-  await call('launch_app',{name:'Poki MCP Test',arguments:['-QA','YES'],environment:{MCP_QA:'1'},language:'en',locale:'en_US'});
+  await call('launch_app',{name:'Nivo MCP Test',arguments:['-QA','YES'],environment:{MCP_QA:'1'},language:'en',locale:'en_US'});
   await call('wait_for',{text:'Count: 0',timeout_seconds:15});
   await call('scroll_to',{text:'Create test crash',max_scrolls:15});
   const oldReports=await call('list_crashes',{process:bundle,limit:30});

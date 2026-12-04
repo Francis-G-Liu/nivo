@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { makeMessages } from './fixtures/messages.mjs';
 
 test('An idle self-chat supervisor exits on SIGTERM without calling device cleanup', { timeout: 15000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-idle-supervisor-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-idle-supervisor-'));
   const api = await makeMessages({ selfChat: true });
   const config = join(directory, 'config.json');
   const calls = join(directory, 'device-calls.txt');
@@ -18,7 +18,7 @@ test('An idle self-chat supervisor exits on SIGTERM without calling device clean
   const child = spawn(process.execPath, ['--import', './agent/test/fixtures/supervisor-no-device.mjs',
     'agent/scripts/self-chat.mjs', '--config', config, '--state', directory], { cwd: resolve(import.meta.dirname, '../..'),
     env: { ...process.env, IDEVICE_TOOLS: process.execPath, OPENAI_API_KEY: 'sk-local-idle-fixture', BLUEBUBBLES_URL: api.url,
-      BLUEBUBBLES_PASSWORD: api.password, POKI_TEST_DEVICE_CALLS: calls }, stdio: ['ignore', 'pipe', 'pipe'] });
+      BLUEBUBBLES_PASSWORD: api.password, NIVO_TEST_DEVICE_CALLS: calls }, stdio: ['ignore', 'pipe', 'pipe'] });
   const exited = once(child, 'exit');
   let transcript = '', stopped = false;
   const receive = data => {
@@ -41,7 +41,7 @@ test('An idle self-chat supervisor exits on SIGTERM without calling device clean
 });
 
 test('Self-chat refuses readiness when the physical device executable is missing', { timeout: 15000 }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-missing-device-tool-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-missing-device-tool-'));
   const config = join(directory, 'config.json');
   await writeFile(config, JSON.stringify({ device: 'synthetic-device', model: 'gpt-5.4', auth: 'api-key' }));
   const child = spawn(process.execPath, ['agent/scripts/self-chat.mjs', '--config', config, '--state', directory],

@@ -8,32 +8,32 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../scripts/release/publish-r2.mjs', import.meta.url));
-const mac = 'PokiSetup-0.2.8-1913-macos.dmg';
-const windows = 'PokiSetup-0.2.8-1913-windows-x64-setup.exe';
+const mac = 'NivoSetup-0.2.8-1913-macos.dmg';
+const windows = 'NivoSetup-0.2.8-1913-windows-x64-setup.exe';
 const desktopSums = 'SHA256SUMS-desktop.txt';
 
 async function fixture(t, tag = 'app-0.4.1-beta.1') {
-  const root = await mkdtemp(join(tmpdir(), 'poki-publish-'));
+  const root = await mkdtemp(join(tmpdir(), 'nivo-publish-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const keys = generateKeyPairSync('ed25519');
   const config = { url: 'https://releases.example.com/catalog.json', public_key: keys.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('hex') };
-  const release = { tag_name: tag, name: 'Poki Beta', html_url: `https://github.com/JosssphZhou/poki/releases/tag/${tag}`, published_at: '2026-01-01T00:00:00Z', draft: false, prerelease: true, assets: [] };
+  const release = { tag_name: tag, name: 'Nivo Beta', html_url: `https://github.com/Francis-G-Liu/nivo/releases/tag/${tag}`, published_at: '2026-01-01T00:00:00Z', draft: false, prerelease: true, assets: [] };
   await mkdir(join(root, 'assets'));
   await mkdir(join(root, 'output'));
-  const files = tag.startsWith('desktop-') ? [mac, windows, desktopSums] : ['Poki-external-0.4.1-1300.ipa', 'Poki-signing.zip', 'SHA256SUMS', 'poki-relay-worker.js'];
+  const files = tag.startsWith('desktop-') ? [mac, windows, desktopSums] : ['Nivo-external-0.4.1-1300.ipa', 'Nivo-signing.zip', 'SHA256SUMS', 'nivo-relay-worker.js'];
   for (const name of files) {
     const body = Buffer.from(name === desktopSums
       ? release.assets.map(asset => `${asset.digest.slice(7)}  ${asset.name}\n`).join('')
       : `synthetic publication fixture: ${name}`);
     await writeFile(join(root, 'assets', name), body);
-    release.assets.push({ name, size: body.length, state: 'uploaded', digest: `sha256:${createHash('sha256').update(body).digest('hex')}`, browser_download_url: `https://github.com/JosssphZhou/poki/releases/download/${tag}/${name}` });
+    release.assets.push({ name, size: body.length, state: 'uploaded', digest: `sha256:${createHash('sha256').update(body).digest('hex')}`, browser_download_url: `https://github.com/Francis-G-Liu/nivo/releases/download/${tag}/${name}` });
   }
   await writeFile(join(root, 'source.json'), JSON.stringify(config));
   await writeFile(join(root, 'release.json'), JSON.stringify(release));
   return { root, keys, release,
     run(extra = [], key = keys.privateKey) {
       return spawnSync(process.execPath, [script, '--release', join(root, 'release.json'), '--assets', join(root, 'assets'), '--output', join(root, 'output'), '--config', join(root, 'source.json'), ...extra], {
-        encoding: 'utf8', env: { ...process.env, POKI_RELEASE_SIGNING_KEY: key.export({ type: 'pkcs8', format: 'pem' }) },
+        encoding: 'utf8', env: { ...process.env, NIVO_RELEASE_SIGNING_KEY: key.export({ type: 'pkcs8', format: 'pem' }) },
       });
     },
   };
@@ -92,10 +92,10 @@ test('ineligible or incomplete Setup releases leave the catalog intact', async t
         asset.name = name;
       }
       if (failure === 'extra asset') {
-        const name = 'Poki-signing.zip';
+        const name = 'Nivo-signing.zip';
         const body = 'unexpected asset';
         await writeFile(join(f.root, 'assets', name), body);
-        f.release.assets.push({ name, size: body.length, state: 'uploaded', digest: `sha256:${createHash('sha256').update(body).digest('hex')}`, browser_download_url: `https://github.com/JosssphZhou/poki/releases/download/desktop-v0.2.8/${name}` });
+        f.release.assets.push({ name, size: body.length, state: 'uploaded', digest: `sha256:${createHash('sha256').update(body).digest('hex')}`, browser_download_url: `https://github.com/Francis-G-Liu/nivo/releases/download/desktop-v0.2.8/${name}` });
       }
       if (failure === 'incomplete checksum list' || failure === 'mismatched checksum') {
         const path = join(f.root, 'assets', desktopSums);
@@ -130,7 +130,7 @@ test('the release CLI produces a verifiable catalog and retains historical relea
   assert.ok(verify(null, bytes, f.keys.publicKey, Buffer.from(envelope.signature, 'base64')));
   const catalog = JSON.parse(bytes);
   assert.deepEqual(catalog.releases.map(r => r.tag_name), ['app-0.4.1-beta.1', 'ios-beta-0.4.0-1260']);
-  assert.equal(catalog.releases[0].assets[0].browser_download_url, 'https://releases.example.com/releases/app-0.4.1-beta.1/Poki-external-0.4.1-1300.ipa');
+  assert.equal(catalog.releases[0].assets[0].browser_download_url, 'https://releases.example.com/releases/app-0.4.1-beta.1/Nivo-external-0.4.1-1300.ipa');
   assert.equal(catalog.releases[0].assets[0].sha256, f.release.assets[0].digest.slice(7));
   assert.equal(await readFile(join(f.root, 'output/previous-catalog.json'), 'utf8'), previous);
 });
@@ -144,7 +144,7 @@ test('untrusted publication inputs cannot replace a prepared catalog', async t =
       let key = f.keys.privateKey;
       const extra = [];
       if (failure === 'key') key = generateKeyPairSync('ed25519').privateKey;
-      if (failure === 'file') await writeFile(join(f.root, 'assets/Poki-signing.zip'), 'corrupt archive');
+      if (failure === 'file') await writeFile(join(f.root, 'assets/Nivo-signing.zip'), 'corrupt archive');
       if (failure === 'draft') f.release.draft = true;
       if (failure === 'preview') f.release.tag_name = 'app-0.4.1-alpha.1300';
       if (failure === 'path') f.release.assets[0].name = '../outside.ipa';
@@ -170,7 +170,7 @@ test('a published release cannot be replaced with different bytes under the same
   const previousFile = join(f.root, 'previous.json');
   await writeFile(previousFile, original);
   const changed = Buffer.from('a different but GitHub-matching signing archive');
-  const asset = f.release.assets.find(a => a.name === 'Poki-signing.zip');
+  const asset = f.release.assets.find(a => a.name === 'Nivo-signing.zip');
   asset.size = changed.length;
   asset.digest = `sha256:${createHash('sha256').update(changed).digest('hex')}`;
   await writeFile(join(f.root, 'assets', asset.name), changed);

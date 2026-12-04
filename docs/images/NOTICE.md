@@ -1,6 +1,6 @@
 # Images in this folder
 
-`poki-app-icon.png`, `poki-icon.png`, `poki-home.gif`, `poki-order-demo.gif`, `poki-hero.gif`, `poki-hero.zh-CN.gif`, `why-1-errands.png`, `why-2-routines.png`, `why-3-standalone.png`, `roadmap.png` and `roadmap.zh-CN.png` are Poki brand assets. They are not covered by the AGPL-3.0-only license that applies to Poki's code. You can use them unchanged to write about or link to Poki; any other use needs written permission. See [BRAND.md](../../BRAND.md).
+`nivo-app-icon.png`, `nivo-icon.png`, `nivo-home.gif`, `nivo-order-demo.gif`, `nivo-hero.gif`, `nivo-hero.zh-CN.gif`, `why-1-errands.png`, `why-2-routines.png`, `why-3-standalone.png`, `roadmap.png` and `roadmap.zh-CN.png` are Nivo brand assets. They are not covered by the AGPL-3.0-only license that applies to Nivo's code. You can use them unchanged to write about or link to Nivo; any other use needs written permission. See [BRAND.md](../../BRAND.md).
 
 `acknowledgments.png` shows contributors' profile pictures, which belong to them.
 

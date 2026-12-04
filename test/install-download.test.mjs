@@ -10,14 +10,14 @@ import { run } from '../src/install/run.mjs';
 const asset = name => ({ name, browser_download_url: `https://github.com/assets/${name}`, url: `https://api.github.com/assets/${name}` });
 const hash = text => createHash('sha256').update(text).digest('hex');
 async function scratch(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-download-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-download-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }
 
 test('DMG 504 falls back to the asset API but still rejects a checksum mismatch', async t => {
   const dir = await scratch(t);
-  const name = 'PokiSetup-0.2.1-999999-macos.dmg';
+  const name = 'NivoSetup-0.2.1-999999-macos.dmg';
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (!['github.com', 'api.github.com'].includes(new URL(url).hostname)) return new Response('', { status: 503 });
     if (url.includes('/releases?')) return Response.json([{ tag_name: 'app-0.4.2-beta.700', prerelease: true, assets: [asset(name), asset('SHA256SUMS-desktop.txt')] }]);
@@ -43,13 +43,13 @@ createInterface({ input: process.stdin }).on('line', line => {
  const r = JSON.parse(line);
  if (r.cmd === 'install') {
   if (!r.args.ipa) { console.log(JSON.stringify({id:r.id,err:{kind:'http',message:'GitHub 504'}})); return; }
-  if (readFileSync(r.args.ipa, 'utf8') !== 'IPA' || readFileSync(join(dirname(r.args.ipa), 'Poki-signing.zip'), 'utf8') !== 'SIGNING') throw Error('wrong local release');
+  if (readFileSync(r.args.ipa, 'utf8') !== 'IPA' || readFileSync(join(dirname(r.args.ipa), 'Nivo-signing.zip'), 'utf8') !== 'SIGNING') throw Error('wrong local release');
  }
  child.stdin.write(line + '\\n');
 }).on('close', () => child.stdin.end());
 `);
-  const name = 'Poki-external-0.2.8-501.ipa';
-  const bodies = { [name]: 'IPA', 'Poki-signing.zip': 'SIGNING', SHA256SUMS: `${hash('IPA')}  ${name}\n` };
+  const name = 'Nivo-external-0.2.8-501.ipa';
+  const bodies = { [name]: 'IPA', 'Nivo-signing.zip': 'SIGNING', SHA256SUMS: `${hash('IPA')}  ${name}\n` };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (!['github.com', 'api.github.com'].includes(new URL(url).hostname)) return new Response('', { status: 503 });
     if (url.includes('/releases/tags/')) return Response.json({ tag_name: decodeURIComponent(url.split('/').at(-1)), assets: Object.keys(bodies).map(asset) });
@@ -57,7 +57,7 @@ createInterface({ input: process.stdin }).on('line', line => {
     assert.equal(options.headers.Accept, 'application/octet-stream');
     return new Response(bodies[url.split('/').at(-1)]);
   });
-  for (const [key, value] of Object.entries({ POKI_FAKE_DELAY_MS: '5', POKI_INSTALL_POLL_MS: '5', POKI_INSTALL_RETRY_MS: '1', POKI_INSTALL_WAIT_MS: '2000' })) {
+  for (const [key, value] of Object.entries({ NIVO_FAKE_DELAY_MS: '5', NIVO_INSTALL_POLL_MS: '5', NIVO_INSTALL_RETRY_MS: '1', NIVO_INSTALL_WAIT_MS: '2000' })) {
     const previous = process.env[key]; process.env[key] = value;
     t.after(() => previous === undefined ? delete process.env[key] : process.env[key] = previous);
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A scripted OpenAI-compatible model for the on-device agent's end-to-end check (ios-agent-chat.yml).
 
-Poki's chat is pointed at http://127.0.0.1:8765/v1 as a custom endpoint. Each conversation follows the
+Nivo's chat is pointed at http://127.0.0.1:8765/v1 as a custom endpoint. Each conversation follows the
 same script, by how many tool results it already carries:
 
   0  report_plan   1  do (open Settings)   2  look   3  finish_task   4+  a plain answer
@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.rstrip("/").endswith("/models"):
-            self.reply_json({"object": "list", "data": [{"id": "poki-mock", "object": "model"}]})
+            self.reply_json({"object": "list", "data": [{"id": "nivo-mock", "object": "model"}]})
         else:
             self.reply_json({"ok": True})
 
@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
         with open(self.log_path, "a") as f:
             f.write(json.dumps(line) + "\n")
         step = line["tool_results"]
-        model = body.get("model") or "poki-mock"
+        model = body.get("model") or "nivo-mock"
         if step < len(SCRIPT):
             name, arguments = SCRIPT[step]
             call = {"index": 0, "id": f"call_{int(time.time() * 1000)}_{step}", "type": "function",

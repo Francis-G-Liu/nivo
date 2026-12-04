@@ -1,5 +1,5 @@
-# Checks, on a simulator, Poki Runner's own host executable (native/ios-runner/host/main.m) in place of
-# Xcode's XCTRunner: started as a test (as Poki starts it) WebDriverAgent must still come up; opened by
+# Checks, on a simulator, Nivo Runner's own host executable (native/ios-runner/host/main.m) in place of
+# Xcode's XCTRunner: started as a test (as Nivo starts it) WebDriverAgent must still come up; opened by
 # hand it must show its screen and start no test. Also prints where XCTest's runner app delegate lives.
 name: Runner host check
 
@@ -21,8 +21,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-      - name: Apply Poki's runner patch
-        run: cd native/ios-runner/WebDriverAgent && git apply < "$GITHUB_WORKSPACE/native/ios-runner/patches/wda-poki-runner.patch" && git diff --stat
+      - name: Apply Nivo's runner patch
+        run: cd native/ios-runner/WebDriverAgent && git apply < "$GITHUB_WORKSPACE/native/ios-runner/patches/wda-nivo-runner.patch" && git diff --stat
       - name: Boot a simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
@@ -35,8 +35,8 @@ jobs:
             -scheme WebDriverAgentRunner -destination "id=$UDID" -derivedDataPath build/wda \
             CODE_SIGNING_ALLOWED=NO | grep -E "error:|BUILD (SUCCEEDED|FAILED)|\*\* " || true
           test -d "$PRODUCTS/$RUNNER"
-      - name: Brand as Poki (as the device build does)
-        run: BRAND_PLATFORM=iphonesimulator native/ios-runner/branding/brand.sh "$PRODUCTS/$RUNNER" docs/images/poki-icon.png docs/images/runner/AppIcon-1024.png > /dev/null
+      - name: Brand as Nivo (as the device build does)
+        run: BRAND_PLATFORM=iphonesimulator native/ios-runner/branding/brand.sh "$PRODUCTS/$RUNNER" docs/images/nivo-icon.png docs/images/runner/AppIcon-1024.png > /dev/null
       - name: Where XCTRunner's pieces live
         run: |
           BIN="$PRODUCTS/$RUNNER/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PRODUCTS/$RUNNER/Info.plist")"
@@ -50,7 +50,7 @@ jobs:
           for f in $(find "$PLAT/Library" -name '*.framework' -maxdepth 3) ; do
             b="$f/$(basename "$f" .framework)"; [ -f "$b" ] && nm -gU "$b" 2>/dev/null | grep -q 'XCTRunnerAppDelegate' && echo "XCTRunnerAppDelegate in $f"
           done; true
-      - name: Tell the test Poki started it (POKI_LAUNCHER=1, as the launcher does)
+      - name: Tell the test Nivo started it (NIVO_LAUNCHER=1, as the launcher does)
         run: |
           python3 - "$(ls build/wda/Build/Products/*.xctestrun | head -1)" <<'PY'
           import plistlib, sys
@@ -60,7 +60,7 @@ jobs:
           targets += [v for k, v in run.items() if isinstance(v, dict) and "TestBundlePath" in v]
           for t in targets:
               for key in ("EnvironmentVariables", "TestingEnvironmentVariables"):
-                  t.setdefault(key, {})["POKI_LAUNCHER"] = "1"
+                  t.setdefault(key, {})["NIVO_LAUNCHER"] = "1"
           with open(path, "wb") as f: plistlib.dump(run, f)
           print("targets:", len(targets))
           PY
@@ -70,20 +70,20 @@ jobs:
           for i in $(seq 1 120); do curl -s -m 2 localhost:8100/status > /dev/null && { echo "stock: WDA answered after $i s"; break; }; sleep 1; done
           curl -s -m 2 localhost:8100/status | head -c 300; echo
           pkill -f test-without-building || true; sleep 5; tail -20 stock.log
-      - name: With PokiRunnerHost, started as a test
+      - name: With NivoRunnerHost, started as a test
         run: |
           APP="$PRODUCTS/$RUNNER"
           native/ios-runner/host/install.sh "$APP" iphonesimulator
-          codesign -f -s - "$APP/Frameworks/libPokiRunnerHost.dylib" && codesign -f -s - "$APP"
-          xcodebuild test-without-building -xctestrun "$(ls build/wda/Build/Products/*.xctestrun | head -1)" -destination "id=$UDID" > poki.log 2>&1 &
-          ok=0; for i in $(seq 1 120); do curl -s -m 2 localhost:8100/status > /dev/null && { echo "poki host: WDA answered after $i s"; ok=1; break; }; sleep 1; done
+          codesign -f -s - "$APP/Frameworks/libNivoRunnerHost.dylib" && codesign -f -s - "$APP"
+          xcodebuild test-without-building -xctestrun "$(ls build/wda/Build/Products/*.xctestrun | head -1)" -destination "id=$UDID" > nivo.log 2>&1 &
+          ok=0; for i in $(seq 1 120); do curl -s -m 2 localhost:8100/status > /dev/null && { echo "nivo host: WDA answered after $i s"; ok=1; break; }; sleep 1; done
           curl -s -m 2 localhost:8100/status | head -c 300; echo
           mkdir -p shots; xcrun simctl io "$UDID" screenshot shots/as-test-home.png || true
           xcrun simctl launch "$UDID" "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" || true
           sleep 8; xcrun simctl io "$UDID" screenshot shots/as-test-opened.png || true
-          pkill -f test-without-building || true; sleep 5; tail -30 poki.log
-          echo "POKI_HOST_TEST=$ok" >> "$GITHUB_ENV"
-      - name: Poki host opened by hand
+          pkill -f test-without-building || true; sleep 5; tail -30 nivo.log
+          echo "NIVO_HOST_TEST=$ok" >> "$GITHUB_ENV"
+      - name: Nivo host opened by hand
         run: |
           APP="$PRODUCTS/$RUNNER"; ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
           xcrun simctl terminate "$UDID" "$ID" || true
@@ -92,8 +92,8 @@ jobs:
           xcrun simctl io "$UDID" screenshot shots/by-hand.png
           if curl -s -m 2 localhost:8100/status > /dev/null; then echo "by hand: WDA is up (a test started)"; byhand=bad; else echo "by hand: no test, WDA is not up"; byhand=ok; fi
           xcrun simctl spawn "$UDID" launchctl list | grep -i webdriver || true
-          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "PokiRunnerHost"' | tail -40 || true
-          echo "POKI_HOST_BYHAND=$byhand" >> "$GITHUB_ENV"
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "NivoRunnerHost"' | tail -40 || true
+          echo "NIVO_HOST_BYHAND=$byhand" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -103,5 +103,5 @@ jobs:
             *.log
       - name: Verdict
         run: |
-          echo "as a test: $POKI_HOST_TEST, by hand: $POKI_HOST_BYHAND"
-          [ "$POKI_HOST_TEST" = 1 ] && [ "$POKI_HOST_BYHAND" = ok ]
+          echo "as a test: $NIVO_HOST_TEST, by hand: $NIVO_HOST_BYHAND"
+          [ "$NIVO_HOST_TEST" = 1 ] && [ "$NIVO_HOST_BYHAND" = ok ]

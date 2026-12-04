@@ -633,10 +633,10 @@
    "bundleId": "com.apple.Preferences",
    "trace": [
     {
-     "tool": "poki_mcp_status",
+     "tool": "nivo_mcp_status",
      "args": {},
      "result": {
-      "implementation": "Poki MCP 0.1.1",
+      "implementation": "Nivo MCP 0.1.1",
       "commit": "45ad796",
       "native_build": "2026-11-07T05:02:57.917Z",
       "registered_device_tools": 50,
@@ -1065,10 +1065,10 @@
    "bundleId": "com.apple.Preferences",
    "trace": [
     {
-     "tool": "poki_mcp_status",
+     "tool": "nivo_mcp_status",
      "args": {},
      "result": {
-      "implementation": "Poki MCP 0.1.1",
+      "implementation": "Nivo MCP 0.1.1",
       "commit": "361d570",
       "native_build": "2026-11-07T05:02:57.917Z",
       "registered_device_tools": 50,
@@ -1401,10 +1401,10 @@
    "bundleId": "com.apple.Preferences",
    "trace": [
     {
-     "tool": "poki_mcp_status",
+     "tool": "nivo_mcp_status",
      "args": {},
      "result": {
-      "implementation": "Poki MCP 0.1.1",
+      "implementation": "Nivo MCP 0.1.1",
       "commit": "45ad796",
       "native_build": "2026-11-07T05:02:57.917Z",
       "registered_device_tools": 50,

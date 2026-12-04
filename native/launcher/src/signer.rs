@@ -1,13 +1,13 @@
-//! Poki keeps its own signing: Poki Setup's core (desktop/core) on the phone. It signs in to the
+//! Nivo keeps its own signing: Nivo Setup's core (desktop/core) on the phone. It signs in to the
 //! Apple account with remote anisette, asks the developer portal for the certificate and the 7-day
-//! profiles, re-signs Poki (the installed copy for a refresh, the channel's release for an update)
+//! profiles, re-signs Nivo (the installed copy for a refresh, the channel's release for an update)
 //! ahead of time, and installs it over the loopback when the person says so.
 //!
 //! Secrets never touch a file: the app installs a [`Vault`] backed by its Keychain before the
-//! first call (poki_signer_set_vault). One request at a time; see include/poki_launcher.h.
+//! first call (nivo_signer_set_vault). One request at a time; see include/nivo_launcher.h.
 use crate::device::{Device, Pairing};
 use idevice::{installation_proxy::InstallationProxyClient, lockdown::LockdownClient, misagent::MisagentClient, utils::installation};
-use poki_setup_core::{
+use nivo_setup_core::{
     self as core, Progress, Reporter,
     apple::{
         anisette::Source,
@@ -152,9 +152,9 @@ async fn handle_inner(request: Value, emit_arc: EmitFn) -> Out {
             std::fs::create_dir_all(&dir)?;
             // SAFETY: set once, before any request reads them; the app makes this call at launch.
             unsafe {
-                std::env::set_var("POKI_SETUP_HOME", &dir);
+                std::env::set_var("NIVO_SETUP_HOME", &dir);
                 if let Some(name) = request["device_name"].as_str() {
-                    std::env::set_var("POKI_DEVICE_NAME", name);
+                    std::env::set_var("NIVO_DEVICE_NAME", name);
                 }
             }
             *HOME.lock().unwrap() = Some(dir);
@@ -299,7 +299,7 @@ async fn udid(device: &mut Device) -> std::result::Result<String, Failure> {
     v.as_string().map(String::from).filter(|s| !s.is_empty()).ok_or_else(|| fail("the phone did not say its UDID", "device"))
 }
 
-/// Every app on the phone, as installation_proxy lists it (the service Poki Runner's lookup used):
+/// Every app on the phone, as installation_proxy lists it (the service Nivo Runner's lookup used):
 /// its bundle id, its Home Screen name, its bundle name and whether it is a User or a System app. The
 /// chat's agent launches apps by these ids instead of ids a model recalls (a tester's 淘宝 and 美团,
 /// Nov 2026), and the app's icons and capsules know every installed app by name. Only these four
@@ -330,7 +330,7 @@ fn installed_entries(list: &[plist::Value]) -> Vec<Value> {
         .collect()
 }
 
-/// Takes the signing key Poki Setup left in the container (Documents/PokiSetup/signing-identity.json),
+/// Takes the signing key Nivo Setup left in the container (Documents/NivoSetup/signing-identity.json),
 /// keeps it in the Keychain and deletes the file, so the phone and the computer share one
 /// certificate (a free team allows one).
 async fn import_identity(request: &Value) -> Out {
@@ -341,7 +341,7 @@ async fn import_identity(request: &Value) -> Out {
         Err(e) => return Err(e.into()),
     };
     let v: Value = serde_json::from_str(&text).map_err(|e| fail(format!("signing-identity.json: {e}"), "config"))?;
-    if v["schema"].as_str() != Some("poki.signing-identity/1") {
+    if v["schema"].as_str() != Some("nivo.signing-identity/1") {
         return Err(fail("signing-identity.json has an unknown schema", "config"));
     }
     let team = str_of(&v, "team_id")?.to_string();
@@ -355,7 +355,7 @@ async fn import_identity(request: &Value) -> Out {
     Ok(json!({"imported": true, "team_id": team, "apple_id": v["apple_id"]}))
 }
 
-/// Builds the next signed Poki ahead of time. kind "refresh" re-signs the installed app
+/// Builds the next signed Nivo ahead of time. kind "refresh" re-signs the installed app
 /// (`app_path`, Bundle.main); kind "update" takes the newest release on the chosen channel.
 /// The result lands in `<home>/ready/<kind>/` with a manifest; nothing is installed.
 async fn prepare(request: &Value, reporter: &Reporter) -> Out {
@@ -397,7 +397,7 @@ async fn prepare(request: &Value, reporter: &Reporter) -> Out {
 
     let (ipa, signing_zip, tag) = match kind {
         "refresh" => {
-            reporter.step("release", "Packing the installed Poki");
+            reporter.step("release", "Packing the installed Nivo");
             let app = PathBuf::from(str_of(request, "app_path")?);
             let ipa = out_dir.join("installed.ipa");
             let (a, i) = (app.clone(), ipa.clone());
@@ -406,7 +406,7 @@ async fn prepare(request: &Value, reporter: &Reporter) -> Out {
             (ipa, None, "installed".to_string())
         }
         "update" => {
-            reporter.step("release", "Getting the newest Poki");
+            reporter.step("release", "Getting the newest Nivo");
             let rel = release::latest().await?;
             let (ipa, zip) = release::fetch(&rel, reporter).await?;
             reporter.done("release", Some(rel.tag.clone()));
@@ -431,7 +431,7 @@ async fn prepare(request: &Value, reporter: &Reporter) -> Out {
         }
         Err(e) => return Err(e.into()),
     };
-    let out = out_dir.join("Poki-signed.ipa");
+    let out = out_dir.join("Nivo-signed.ipa");
     // Unpacking, signing and packing run synchronously inside; block_in_place moves the runtime's
     // other work (the runner's launcher) to another thread meanwhile instead of stalling it.
     let handle = tokio::runtime::Handle::current();
@@ -471,7 +471,7 @@ async fn prepare(request: &Value, reporter: &Reporter) -> Out {
 }
 
 /// Installs a prepared build: its profiles through misagent, then the app as an upgrade through
-/// installation_proxy (Poki's data stays). iOS ends Poki when the new copy lands.
+/// installation_proxy (Nivo's data stays). iOS ends Nivo when the new copy lands.
 async fn install(request: &Value, reporter: &Reporter) -> Out {
     let phone: Phone = serde_json::from_value(request.clone()).map_err(|e| fail(e.to_string(), "config"))?;
     let manifest_path = PathBuf::from(str_of(request, "manifest")?);
@@ -490,7 +490,7 @@ async fn install(request: &Value, reporter: &Reporter) -> Out {
     }
     reporter.done("profiles", None);
 
-    reporter.step("install", "Updating Poki");
+    reporter.step("install", "Updating Nivo");
     let r = reporter.clone();
     let cb = move |(percent, _): (u64, ())| {
         let r = r.clone();
@@ -576,7 +576,7 @@ mod tests {
         let _ = core::vault::install(Box::new(TestVault::default()));
         let vault = core::vault::installed().expect("vault installed");
 
-        let dir = std::env::temp_dir().join(format!("poki-signer-log-scope-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nivo-signer-log-scope-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 

@@ -6,5 +6,5 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-ENV POKI_MCP_STATE_DIR=/state
+ENV NIVO_MCP_STATE_DIR=/state
 EXPOSE 47825

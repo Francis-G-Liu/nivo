@@ -1,9 +1,9 @@
 # Publishes a merged promotion (propose-promotion.yml, promotion-gate.yml): the record in
 # .github/channels.json whose tag does not exist yet. Beta keeps the numeric build in its IPA name:
-#   beta    Poki-external-0.3.0-712.ipa on app-0.3.0-beta.1, a prerelease, with the Gym scorecards
-#   stable  Poki-external-0.3.0-712.ipa on app-0.3.0, a full release (never marked Latest: GitHub's
-#           Latest is Poki MCP's v* release, which the Mac server's update check reads)
-# Poki Setup files come along from the source release. Created as a draft, checked, then published.
+#   beta    Nivo-external-0.3.0-712.ipa on app-0.3.0-beta.1, a prerelease, with the Gym scorecards
+#   stable  Nivo-external-0.3.0-712.ipa on app-0.3.0, a full release (never marked Latest: GitHub's
+#           Latest is Nivo MCP's v* release, which the Mac server's update check reads)
+# Nivo Setup files come along from the source release. Created as a draft, checked, then published.
 # A stable waits for approval in the "stable" environment (Settings > Environments > stable >
 # Required reviewers).
 name: Publish promotion
@@ -58,10 +58,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.POKI_R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.POKI_R2_SECRET_ACCESS_KEY }}
-      POKI_R2_ENDPOINT: ${{ secrets.POKI_R2_ENDPOINT }}
-      POKI_R2_BUCKET: poki-releases
+      AWS_ACCESS_KEY_ID: ${{ secrets.NIVO_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.NIVO_R2_SECRET_ACCESS_KEY }}
+      NIVO_R2_ENDPOINT: ${{ secrets.NIVO_R2_ENDPOINT }}
+      NIVO_R2_BUCKET: nivo-releases
       AWS_EC2_METADATA_DISABLED: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +70,7 @@ jobs:
           node-version: '24'
       - name: Upload and verify only an isolated signed catalog
         env:
-          POKI_RELEASE_SIGNING_KEY: ${{ secrets.POKI_RELEASE_SIGNING_KEY }}
+          NIVO_RELEASE_SIGNING_KEY: ${{ secrets.NIVO_RELEASE_SIGNING_KEY }}
         run: |
           set -euo pipefail
           mkdir -p evidence
@@ -129,8 +129,8 @@ jobs:
             fi
             if [ -n "$run" ]; then
               echo "IPA source: Pre-alpha run $run ($SHA)"
-              gh run download "$run" --name Poki-unsigned --dir src
-              cp src/Poki-external-unsigned.ipa "dist/Poki-external-$BASE-$BUILD.ipa"
+              gh run download "$run" --name Nivo-unsigned --dir src
+              cp src/Nivo-external-unsigned.ipa "dist/Nivo-external-$BASE-$BUILD.ipa"
             else
               if [ -z "$release" ]; then
                 release="$SOURCE"
@@ -141,19 +141,19 @@ jobs:
               source_sha="$(gh api "repos/$GH_REPO/commits/$release" --jq .sha)"
               [ "$source_sha" = "$SHA" ] || { echo "::error::release $release is not the promoted commit"; exit 1; }
               echo "IPA source: release $release ($SOURCE, $SHA)"
-              ipa="Poki-external-$BASE-$BUILD.ipa"
-              gh release download "$release" --dir src --pattern "$ipa" --pattern Poki-signing.zip --pattern SHA256SUMS
+              ipa="Nivo-external-$BASE-$BUILD.ipa"
+              gh release download "$release" --dir src --pattern "$ipa" --pattern Nivo-signing.zip --pattern SHA256SUMS
               awk -v name="$ipa" '$2 == name { print; found=1 } END { exit !found }' src/SHA256SUMS > src/IPA-SHA256SUMS
               (cd src && sha256sum --check IPA-SHA256SUMS)
               # Older release manifests omit the signing archive; GitHub supplies its digest.
-              signing_digest="$(gh api "repos/$GH_REPO/releases/tags/$release" --jq '.assets[] | select(.name == "Poki-signing.zip") | .digest')"
+              signing_digest="$(gh api "repos/$GH_REPO/releases/tags/$release" --jq '.assets[] | select(.name == "Nivo-signing.zip") | .digest')"
               [[ "$signing_digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::missing signing archive SHA-256"; exit 1; }
-              (cd src && printf '%s  Poki-signing.zip\n' "${signing_digest#sha256:}" | sha256sum --check -)
+              (cd src && printf '%s  Nivo-signing.zip\n' "${signing_digest#sha256:}" | sha256sum --check -)
               cp "src/$ipa" "dist/$ipa"
             fi
-            python3 pipeline/.github/scripts/verify-ipa-version.py "dist/Poki-external-$BASE-$BUILD.ipa" "$BASE" "$BUILD"
-            cp src/Poki-signing.zip dist/
-            gh release download app-alpha-latest --dir dist --pattern 'PokiSetup-*' --pattern 'SHA256SUMS-desktop.txt' || echo "::warning::no Poki Setup files on app-alpha-latest"
+            python3 pipeline/.github/scripts/verify-ipa-version.py "dist/Nivo-external-$BASE-$BUILD.ipa" "$BASE" "$BUILD"
+            cp src/Nivo-signing.zip dist/
+            gh release download app-alpha-latest --dir dist --pattern 'NivoSetup-*' --pattern 'SHA256SUMS-desktop.txt' || echo "::warning::no Nivo Setup files on app-alpha-latest"
             # The Gym scorecards from the merged PR's gate, the baseline for the next beta.
             pr_head="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].head.sha')"
             gate="$(gh run list --workflow promotion-gate.yml --commit "$pr_head" --json databaseId --jq '.[].databaseId' | while read -r id; do
@@ -169,18 +169,18 @@ jobs:
             fi
           else
             gh release download "$SOURCE" --dir src
-            # Installed Poki 0.4.0 and earlier read the build from the file name and refuse an
+            # Installed Nivo 0.4.0 and earlier read the build from the file name and refuse an
             # update whose name carries none, so a stable keeps the beta's numeric build.
-            ipa="Poki-external-$LABEL${BUILD:+-$BUILD}.ipa"
-            cp src/Poki-external-*.ipa "dist/$ipa"
+            ipa="Nivo-external-$LABEL${BUILD:+-$BUILD}.ipa"
+            cp src/Nivo-external-*.ipa "dist/$ipa"
             if [ -n "$BUILD" ]; then
               python3 pipeline/.github/scripts/verify-ipa-version.py "dist/$ipa" "$BASE" "$BUILD"
             fi
-            cp src/Poki-signing.zip dist/
-            cp src/PokiSetup-* src/SHA256SUMS-desktop.txt dist/ 2>/dev/null || true
+            cp src/Nivo-signing.zip dist/
+            cp src/NivoSetup-* src/SHA256SUMS-desktop.txt dist/ 2>/dev/null || true
           fi
-          cp deploy/cf-relay/worker.js dist/poki-relay-worker.js
-          (cd dist && sha256sum Poki-external-*.ipa poki-relay-worker.js > SHA256SUMS && cat SHA256SUMS)
+          cp deploy/cf-relay/worker.js dist/nivo-relay-worker.js
+          (cd dist && sha256sum Nivo-external-*.ipa nivo-relay-worker.js > SHA256SUMS && cat SHA256SUMS)
           ls -la dist
       - name: Notes
         run: |
@@ -193,12 +193,12 @@ jobs:
             echo
             if [ "$CHANNEL" = beta ]; then
               n="${LABEL##*beta.}"
-              echo "Beta $n of Poki $BASE, for the Beta channel in Poki Setup. It is Alpha build $BUILD (\`$SOURCE\`), unchanged, after the Poki Gym."
+              echo "Beta $n of Nivo $BASE, for the Beta channel in Nivo Setup. It is Alpha build $BUILD (\`$SOURCE\`), unchanged, after the Nivo Gym."
             else
-              echo "Poki $BASE. It is \`$SOURCE\`, unchanged, after its time on the Beta channel."
+              echo "Nivo $BASE. It is \`$SOURCE\`, unchanged, after its time on the Beta channel."
             fi
             echo
-            echo "Install Poki-external with Poki Setup, or sign it with your own tool (entitlements in Poki-signing.zip). See native/ios-app/README.md."
+            echo "Install Nivo-external with Nivo Setup, or sign it with your own tool (entitlements in Nivo-signing.zip). See native/ios-app/README.md."
             if [ -n "$prev" ] && git merge-base --is-ancestor "$prev" HEAD 2>/dev/null; then
               echo
               echo "<details><summary>Full changelog</summary>"
@@ -214,9 +214,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$CHANNEL" = beta ]; then
-            title="Poki v$BASE Beta ${LABEL##*beta.}"; kind=(--prerelease --latest=false)
+            title="Nivo v$BASE Beta ${LABEL##*beta.}"; kind=(--prerelease --latest=false)
           else
-            title="Poki v$BASE"; kind=(--latest=false)
+            title="Nivo v$BASE"; kind=(--latest=false)
           fi
           gh release create "$TAG" dist/* --target "$SHA" --draft --title "$title" --notes-file notes.md "${kind[@]}"
           have="$(gh release view "$TAG" --json assets --jq '.assets | length')"

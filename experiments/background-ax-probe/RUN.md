@@ -32,7 +32,7 @@ Action 2025 crashes apps and is left out of every sweep. The first `Probe` schem
 ## On-device run (iPhone18,1, iOS 27.3 24C5037i), 2026-11-22 03:44-03:51 ET
 
 Owner approved the phone run. Target: the original Calculator. Handset front app: Settings throughout.
-Only addition to the phone: the probe's XCTest runner (`local.pokimcp.axprobe.uitests.xctrunner`),
+Only addition to the phone: the probe's XCTest runner (`local.nivomcp.axprobe.uitests.xctrunner`),
 uninstalled after the run. Raw lines: `device-run-results.txt`.
 
 | Run | Mark | Assertion | Snapshot of background Calculator | AXPress "7" | Handset front |
@@ -109,7 +109,7 @@ not guessed: `+[XCUIAccessibilityAction scrollToVisibleAction]` = 2003, `increme
 | - | - |
 | H1 scroll, background Settings | 2006, 2007 and 2003 all returned ok=true, but the tree's first and last labels did not change. **No scrolling observed.** The tree may already hold the whole list (Settings' first list), so this does not separate "scroll ignored" from "nothing to scroll". Open. |
 | H2 two-level navigation | General opened (nav bar "General", back button and About cell present at +2, +10, +30 s, so the first push completed). The About cell (type button) from a **fresh** read after 30 s returned ok=true, but the tree still showed General at +2 and +10 s. Hypothesis (a), a stale element, is ruled out. Open between (b) the second push not completing and (c) the cell needing another action. |
-| H3 attach to a background-launched app | Calculator killed, then launched from the Mac with `devicectl device process launch --no-activate`. It never came to the front (state 2, then 3 once the assertion took). The test attached by bundle id without launching it: assertion granted, read 39-40 elements, **press 5 -> 5, press 5 -> 55**. **Poki does not need to flash the target forward.** |
+| H3 attach to a background-launched app | Calculator killed, then launched from the Mac with `devicectl device process launch --no-activate`. It never came to the front (state 2, then 3 once the assertion took). The test attached by bundle id without launching it: assertion granted, read 39-40 elements, **press 5 -> 5, press 5 -> 55**. **Nivo does not need to flash the target forward.** |
 | H4a LookUp (third-party) | Background read with Settings in front: 72 elements (word list, tab bar). The tab-switch press was not attempted: my filter found no button children in the tab bar. |
 | H4b Notion (third-party, web-view heavy) | Background read with Settings in front: **354 elements, including the owner's page titles**. No tab bar found. No press. |
 
@@ -203,7 +203,7 @@ Why, from the fixture's own log of its window:
 **The backgrounded app's window has no render context at all.** There is nothing a touch could be addressed
 to. A touch either falls back to the screen position (and hits the front app) or is dropped.
 
-**Hard rule for Poki: never use `AXElement press` or `simulateTap` on a background target. They become screen
+**Hard rule for Nivo: never use `AXElement press` or `simulateTap` on a background target. They become screen
 touches on whatever app is in front.**
 
 Tap-only UIKit controls in a background app are therefore not operable by any route found. Background
@@ -468,7 +468,7 @@ an outside way into `_keyboardActivate`, which only the switch's FKA key command
 
 ## Background back button (Nov 22 2026, 2 pm to 5:50 pm ET)
 
-Our fixture (`local.pokimcp.axfixture`) on the UIKit tab with Detail pushed, kept running in the background by the testmanagerd background assertion, with Settings in front throughout.
+Our fixture (`local.nivomcp.axfixture`) on the UIKit tab with Detail pushed, kept running in the background by the testmanagerd background assertion, with Settings in front throughout.
 
 - Escape (action 2013) on the fixture's navigation bar is accepted in the background, but the pop is held as a deferred transition until the navigation controller's view lays out. Without a layout pass the fixture stays on Detail.
 - Reading parameterized attribute 95005 on the application element with `{"AXAuditClippingTest": {"AXAuditShouldRunTestOption": true}}` runs the system accessibility audit's layout pass (`_axAuditCheckDynamicTextSupport:andClippingIssues:spinRunloop:` lays out the frontmost view controller's view), and that releases the held pop.

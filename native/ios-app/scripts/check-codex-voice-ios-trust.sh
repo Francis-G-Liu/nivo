@@ -8,7 +8,7 @@ case "$target" in aarch64-apple-ios|aarch64-apple-ios-sim) ;; *) exit 2 ;; esac
 export PATH="$HOME/.cargo/bin:$PATH"
 cd "$workspace"
 dependencies=$(cargo +stable tree --locked --offline --target "$target" \
-    --package poki-codex-voice --invert webpki-roots@1.0.10 --prefix none)
+    --package nivo-codex-voice --invert webpki-roots@1.0.10 --prefix none)
 if ! grep -Eq '^tokio-tungstenite v' <<< "$dependencies"; then
     echo "FAIL: $target realtime WebSocket does not resolve the bundled public roots" >&2
     exit 1

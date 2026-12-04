@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { watch } from 'node:fs';
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { PokiClient } from '../poki-client.mjs';
+import { NivoClient } from '../nivo-client.mjs';
 import { MessageSource } from '../message-source.mjs';
 import { makeMessages, addMessage } from '../test/fixtures/messages.mjs';
 
@@ -17,16 +17,16 @@ const root = resolve(import.meta.dirname, '../..');
 const output = resolve(destination);
 await mkdir(output, { recursive: true, mode: 0o700 });
 assert.equal((await readdir(output)).length, 0, 'Use a new evidence directory');
-const env = { ...process.env, POKI_MCP_STATE_DIR: join(output, 'mcp'), POKI_AGENT_AUTH: 'chatgpt' };
+const env = { ...process.env, NIVO_MCP_STATE_DIR: join(output, 'mcp'), NIVO_AGENT_AUTH: 'chatgpt' };
 delete env.OPENAI_BASE_URL;
-delete env.POKI_AGENT_SERVICE_TIER;
-process.env.POKI_MCP_STATE_DIR = env.POKI_MCP_STATE_DIR;
+delete env.NIVO_AGENT_SERVICE_TIER;
+process.env.NIVO_MCP_STATE_DIR = env.NIVO_MCP_STATE_DIR;
 const daemon = spawn(process.execPath, ['src/daemon.mjs', '--port', '0'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
 const daemonExit = once(daemon, 'exit');
 let daemonLog = '';
 daemon.stdout.on('data', chunk => { daemonLog += chunk; });
 daemon.stderr.on('data', chunk => { daemonLog += chunk; });
-const observer = new PokiClient();
+const observer = new NivoClient();
 let db, worker, recorder;
 const parsed = result => {
   assert.ok(!result.isError, result.content.find(item => item.type === 'text')?.text);
@@ -42,12 +42,12 @@ async function waitForScreen(predicate, description) {
   assert.fail(description);
 }
 async function reset() {
-  parsed(await call('launch_app', { bundle_id: 'local.pokimcp.fixture' }));
+  parsed(await call('launch_app', { bundle_id: 'local.nivomcp.fixture' }));
   assert.ok(parsed(await call('wait_for', { text: '重置测试状态', timeout_seconds: 30 })).matched);
   await call('hide_keyboard');
   parsed(await call('tap_text', { text: '重置测试状态' }));
-  parsed(await call('launch_app', { bundle_id: 'local.pokimcp.fixture' }));
-  return waitForScreen(screen => screen.foreground?.bundle_id === 'local.pokimcp.fixture' &&
+  parsed(await call('launch_app', { bundle_id: 'local.nivomcp.fixture' }));
+  return waitForScreen(screen => screen.foreground?.bundle_id === 'local.nivomcp.fixture' &&
     screen.elements.some(e => e.identifier === 'fixture-text' && e.value === '输入测试文字') &&
     screen.elements.some(e => e.label === '已保存：'), 'The fixture must be reset before a task');
 }
@@ -117,7 +117,7 @@ try {
   await once(recorder.stderr, 'data');
   const checks = {};
   if (scenario === 'all') {
-    const prompt = text => `In Fernbrook (local.pokimcp.fixture), enter "${text}" in the test text field and verify the saved text. Do nothing else.`;
+    const prompt = text => `In Fernbrook (local.nivomcp.fixture), enter "${text}" in the test text field and verify the saved text. Do nothing else.`;
     const first = await run('first-message', prompt('Cedar'));
     assert.equal(first.result.phase, 'completed', first.result.result);
     assert.ok(first.screen.elements.some(e => e.label === '已保存：Cedar'));
@@ -131,11 +131,11 @@ try {
     assert.ok(repeat.screen.elements.some(e => e.label === '已保存：Birch'));
     Object.assign(checks, { firstMessage: true, learnedRoute: true, zeroModelRepeat: true });
   }
-  const returned = await run('system-prompt', 'In Fernbrook (local.pokimcp.fixture), open the simulated sign-in, complete it with the app controls and verify the result.');
+  const returned = await run('system-prompt', 'In Fernbrook (local.nivomcp.fixture), open the simulated sign-in, complete it with the app controls and verify the result.');
   assert.equal(returned.result.phase, 'completed', returned.result.result);
   assert.ok(returned.screen.elements.some(e => e.label === '已完成模拟登录'));
   await writeFile(join(output, 'acceptance.json'), JSON.stringify({ ...checks, systemPromptHandled: true,
-    real: ['ChatGPT via pi', 'Poki MCP', 'dedicated simulator'], fake: ['BlueBubbles HTTP service', 'reply outbox', 'fictional sign-in app'], device }, null, 2));
+    real: ['ChatGPT via pi', 'Nivo MCP', 'dedicated simulator'], fake: ['BlueBubbles HTTP service', 'reply outbox', 'fictional sign-in app'], device }, null, 2));
 } finally {
   if (worker) { worker.kill('SIGTERM'); await once(worker, 'exit').catch(() => {}); }
   if (recorder) { recorder.kill('SIGINT'); await once(recorder, 'exit').catch(() => {}); }

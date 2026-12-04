@@ -21,7 +21,7 @@ static void deliver(id<UNUserNotificationCenterDelegate> delegate, NSUInteger in
         exit(0);
     }
     UNMutableNotificationContent *content = [UNMutableNotificationContent new];
-    content.userInfo = index == 0 ? @{@"poki_link": @"poki://setup"} : @{@"approval": @"test-approval"};
+    content.userInfo = index == 0 ? @{@"nivo_link": @"nivo://setup"} : @{@"approval": @"test-approval"};
     TestNotification *notification = [TestNotification new];
     notification.request = [UNNotificationRequest requestWithIdentifier:@"test" content:content trigger:nil];
     TestResponse *response = [TestResponse new];

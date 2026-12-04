@@ -56,9 +56,9 @@ const numberOf = (result, label) => Number(text(result).split('\n').find(line =>
 
 test('look and do answer the same way on WebDriverAgent: numbered elements, screenshot, actions sent', { timeout: 20000 }, async t => {
   const wda = await fakeWda(t);
-  const saved = { backend: process.env.POKI_CUA_BACKEND, url: process.env.POKI_WDA_URL };
-  process.env.POKI_CUA_BACKEND = 'wda'; process.env.POKI_WDA_URL = wda.url;
-  t.after(() => { for (const [k, v] of [['POKI_CUA_BACKEND', saved.backend], ['POKI_WDA_URL', saved.url]]) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
+  const saved = { backend: process.env.NIVO_CUA_BACKEND, url: process.env.NIVO_WDA_URL };
+  process.env.NIVO_CUA_BACKEND = 'wda'; process.env.NIVO_WDA_URL = wda.url;
+  t.after(() => { for (const [k, v] of [['NIVO_CUA_BACKEND', saved.backend], ['NIVO_WDA_URL', saved.url]]) if (v === undefined) delete process.env[k]; else process.env[k] = v; });
   const phone = new AnyPhone();
   const home = await phone.call('look', {});
   assert.match(text(home), /^app: SpringBoard/m);
@@ -93,8 +93,8 @@ test('look and do answer the same way on WebDriverAgent: numbered elements, scre
 
 test('an input WDA refuses is not_sent, and one it never answered is unknown', { timeout: 20000 }, async t => {
   const wda = await fakeWda(t);
-  process.env.POKI_CUA_BACKEND = 'wda'; process.env.POKI_WDA_URL = wda.url;
-  t.after(() => { delete process.env.POKI_CUA_BACKEND; delete process.env.POKI_WDA_URL; });
+  process.env.NIVO_CUA_BACKEND = 'wda'; process.env.NIVO_WDA_URL = wda.url;
+  t.after(() => { delete process.env.NIVO_CUA_BACKEND; delete process.env.NIVO_WDA_URL; });
   const phone = new AnyPhone();
   await phone.call('look', {});
   const refused = await phone.call('do', { actions: [{ button: 'siri' }] });
@@ -108,8 +108,8 @@ test('an input WDA refuses is not_sent, and one it never answered is unknown', {
 
 test('a runner that stops taking connections is reported as down, its action not sent and nothing after it', { timeout: 20000 }, async t => {
   const wda = await fakeWda(t);
-  process.env.POKI_CUA_BACKEND = 'wda'; process.env.POKI_WDA_URL = wda.url;
-  t.after(() => { delete process.env.POKI_CUA_BACKEND; delete process.env.POKI_WDA_URL; });
+  process.env.NIVO_CUA_BACKEND = 'wda'; process.env.NIVO_WDA_URL = wda.url;
+  t.after(() => { delete process.env.NIVO_CUA_BACKEND; delete process.env.NIVO_WDA_URL; });
   const phone = new AnyPhone();
   await phone.call('look', {});
   wda.server.close(); wda.server.closeAllConnections(); await once(wda.server, 'close');

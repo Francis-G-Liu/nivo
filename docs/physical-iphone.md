@@ -4,7 +4,7 @@ For remote access, see [Remote iPhone over LAN or Tailscale](remote-iphone.md). 
 
 Physical iPhone support has been verified only with the Chinese interface in portrait orientation. Read the [verification record and known limits](verification.md) first.
 
-This page pairs an iPhone with Poki MCP on a Mac. The Poki app on the iPhone is installed with the [install-poki skill](../skills/install-poki/SKILL.md) or Poki Setup and does not need Xcode.
+This page pairs an iPhone with Nivo MCP on a Mac. The Nivo app on the iPhone is installed with the [install-nivo skill](../skills/install-nivo/SKILL.md) or Nivo Setup and does not need Xcode.
 
 Run `./bin/setup` first. It needs full Xcode and the Rust toolchain, and you do not need to set any environment variables. See the [requirements](install.md#requirements).
 
@@ -38,7 +38,7 @@ In **Settings > Display & Brightness > Auto-Lock**, choose a longer interval or 
 
 When the iPhone locks or sleeps, accessibility and input can fail or time out. Waking the screen does not unlock the phone. Unlock it manually, return to the target app, and read the screen again before retrying. Repeated retries while the phone is locked can spend time reconnecting to device services without completing the action.
 
-After updating Poki or rebuilding the native helper, stop the running service and restart it with `npm start`. An existing service keeps its loaded JavaScript until it restarts. If it reports that it is running old code, restart it before retrying the phone task.
+After updating Nivo or rebuilding the native helper, stop the running service and restart it with `npm start`. An existing service keeps its loaded JavaScript until it restarts. If it reports that it is running old code, restart it before retrying the phone task.
 
 ## Post-Pairing Wi-Fi Operation
 

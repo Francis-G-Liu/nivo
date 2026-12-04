@@ -6,7 +6,7 @@ Follow System uses `Bundle.main.preferredLocalizations`, so iOS's per-app langua
 precedence over the first language in the device's global list. An unsupported saved selection
 falls back to the effective app language. iOS can relaunch the app when its per-app language changes.
 
-An explicit selection updates Poki-owned screens immediately. `uiLanguage` lives in UserDefaults
+An explicit selection updates Nivo-owned screens immediately. `uiLanguage` lives in UserDefaults
 and the existing SettingsVault backup. The effective language is mirrored into the existing App
 Group for the widget extension. A quiet content update refreshes an existing Live Activity without
 starting another activity or changing its automation/approval state. New notification content and
@@ -26,7 +26,7 @@ its creation-time language. System-owned permission prompts and pickers remain c
 - Resolve navigation titles explicitly with `AppLocalization.text`, since a cached localized
   navigation title can otherwise retain its previous language. Do not translate user-chosen titles.
 - Existing runtime status keys use `AppLocalization.bundle`. Unknown keys fall back to their original
-  text. This is for known Poki/runtime status vocabulary, not for matching or translating user input.
+  text. This is for known Nivo/runtime status vocabulary, not for matching or translating user input.
 - UI date/list formatting uses `AppLocalization.locale`; the user's region and locale conventions
   are retained. Machine timestamps and protocol values keep their original formats.
 - Text uses Allo (Shared/Typeface.swift) in every language: Allo Text for body text, Allo Rounded
@@ -47,7 +47,7 @@ alter speech recognition, model prompts, provider routing, credentials or approv
 ## Adding a language
 
 1. Add translations to the existing `Shared/Localizable.xcstrings`, `Shared/Status.xcstrings`,
-   `Shared/LiveActivity.xcstrings`, `Poki/Chat/Chat.xcstrings` and `Poki/InfoPlist.xcstrings` catalogs.
+   `Shared/LiveActivity.xcstrings`, `Nivo/Chat/Chat.xcstrings` and `Nivo/InfoPlist.xcstrings` catalogs.
    English source keys are the fallback; a missing explicit English value is not a missing translation.
 2. Declare the shipped language in `CFBundleLocalizations` in `project-base.yml`. XcodeGen compiles
    the same shared catalogs into the app and widget. The Language page discovers the resulting bundle
@@ -74,18 +74,18 @@ a measured frame-time improvement.
 
 ## Focused verification
 
-Generate the intended signing variant with XcodeGen, then run the `Poki` scheme on an **existing**
-Simulator with `-only-testing:PokiTests/LanguageTests`. The tests cover native resource resolution,
+Generate the intended signing variant with XcodeGen, then run the `Nivo` scheme on an **existing**
+Simulator with `-only-testing:NivoTests/LanguageTests`. The tests cover native resource resolution,
 system/unsupported language matching, region preservation, shared preferences, activity/approval
 state, untouched introduction identity, and language changes during a local scripted model request.
 `GreetingTests` and `LiveActivityTests` provide nearby regressions; no live model account is needed.
-`VoiceModelTests.testATalksWordsFollowTheLanguageChosenInPoki` drives a scripted talk and reads the
+`VoiceModelTests.testATalksWordsFollowTheLanguageChosenInNivo` drives a scripted talk and reads the
 talk bar's words, step lines and connection-lost note in each language;
-`VoiceModelTests.testWhyATalkCouldNotStartFollowsTheLanguageChosenInPoki` reads the reason under the
+`VoiceModelTests.testWhyATalkCouldNotStartFollowsTheLanguageChosenInNivo` reads the reason under the
 talk bar with no model, with a bridge that no longer knows the address and with one that times out;
 run them under an English and a Chinese simulator language.
-`scripts/check-shortcut-editor-language.mjs` opens a home pill's Edit popup through Poki MCP with
-Poki and the iPhone in different languages, and reads None at the top of the app choices and on the
+`native/ios-app/scripts/check-shortcut-editor-language.mjs` opens a home pill's Edit popup through Nivo MCP with
+Nivo and the iPhone in different languages, and reads None at the top of the app choices and on the
 app row once picked.
 
 In Settings › Language, switch English → 简体中文 → 繁體中文 → Follow System. Check the active navigation title,

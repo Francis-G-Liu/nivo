@@ -1,4 +1,4 @@
-# The Live Activity's screenshots: builds the Poki app for the iOS Simulator and photographs every
+# The Live Activity's screenshots: builds the Nivo app for the iOS Simulator and photographs every
 # phase of the Live Activity, both as the app's own preview (the widget's views at the system's sizes)
 # and as a real Live Activity on the simulator's Dynamic Island and Lock Screen, including the expanded
 # island an alert opens.
@@ -24,7 +24,7 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
-      - name: PokiLauncher for the simulator
+      - name: NivoLauncher for the simulator
         run: |
           set -euo pipefail
           native/launcher/fetch-idevice.sh
@@ -44,21 +44,21 @@ jobs:
           mkdir -p build
           # Signed ad hoc, so the App Group (the thumbnail file) and Live Activities work.
           xcodebuild build \
-            -project native/ios-app/Poki.xcodeproj -scheme Poki -configuration Debug \
+            -project native/ios-app/Nivo.xcodeproj -scheme Nivo -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ARCHS=arm64 2>&1 | tee build/sim.log | grep -E "error:|warning: .*Activity|BUILD (SUCCEEDED|FAILED)" || true
           grep -q 'BUILD SUCCEEDED' build/sim.log
-          test -d build/sim/Build/Products/Debug-iphonesimulator/Poki.app/PlugIns/PokiWidgets.appex
+          test -d build/sim/Build/Products/Debug-iphonesimulator/Nivo.app/PlugIns/NivoWidgets.appex
 
       - name: Screenshots
         run: |
           set -uo pipefail
-          APP=build/sim/Build/Products/Debug-iphonesimulator/Poki.app
+          APP=build/sim/Build/Products/Debug-iphonesimulator/Nivo.app
           RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys;r=[x for x in json.load(sys.stdin)["runtimes"] if x["isAvailable"] and x["platform"]=="iOS"];print(r[-1]["identifier"])')
           # The newest iPhone Pro (it has the Dynamic Island), by model number, not by list order.
           TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json,re,sys;d=[x for x in json.load(sys.stdin)["devicetypes"] if re.fullmatch(r"iPhone \d+ Pro",x["name"])];d.sort(key=lambda x:int(re.search(r"\d+",x["name"]).group()));print(d[-1]["identifier"])')
           echo "runtime $RUNTIME, device $TYPE"
-          UDID=$(xcrun simctl create poki-la "$TYPE" "$RUNTIME")
+          UDID=$(xcrun simctl create nivo-la "$TYPE" "$RUNTIME")
           boot() { xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null; xcrun simctl ui "$UDID" appearance dark; }
           boot
           open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
@@ -71,8 +71,8 @@ jobs:
           for look in dark light; do
             xcrun simctl ui "$UDID" appearance "$look"
             for s in start working step approval yourturn passcode done ready idle problem pairing code setup; do
-              xcrun simctl terminate "$UDID" nz.zheha.poki > /dev/null 2>&1 || true
-              xcrun simctl launch "$UDID" nz.zheha.poki -pokiScreen activity -pokiActivityState "$s" > /dev/null
+              xcrun simctl terminate "$UDID" com.francisliu.nivo > /dev/null 2>&1 || true
+              xcrun simctl launch "$UDID" com.francisliu.nivo -nivoScreen activity -nivoActivityState "$s" > /dev/null
               sleep 3
               shot "shots/preview/$s-$look.png"
             done
@@ -81,12 +81,12 @@ jobs:
           osascript -e 'tell application "Simulator" to activate' || true
           # 2. Real Live Activities: compact island, the alert's expanded island, then the Lock Screen.
           for s in working approval yourturn code done setup problem ready; do
-            xcrun simctl terminate "$UDID" nz.zheha.poki > /dev/null 2>&1 || true
-            xcrun simctl launch "$UDID" nz.zheha.poki -pokiScreen activity -pokiActivityDemo "$s" > /dev/null
+            xcrun simctl terminate "$UDID" com.francisliu.nivo > /dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" com.francisliu.nivo -nivoScreen activity -nivoActivityDemo "$s" > /dev/null
             sleep 2
             xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
             sleep 1.5
-            alert() { xcrun simctl spawn "$UDID" notifyutil -p nz.zheha.poki.demo-alert; }
+            alert() { xcrun simctl spawn "$UDID" notifyutil -p com.francisliu.nivo.demo-alert; }
             # An alert while another app is in front expands the island; then the compact island.
             alert; sleep 0.4; shot "shots/real/$s-alert.png"
             shot "shots/real/$s-compact.png"

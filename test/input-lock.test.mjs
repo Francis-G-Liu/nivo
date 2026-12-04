@@ -5,7 +5,7 @@ import { Coordination } from '../src/coordination.mjs';
 import { inputLockFromEnv, deviceKey } from '../src/input-lock.mjs';
 import { fixture } from './fixture.mjs';
 
-const lockOn = (env = {}) => inputLockFromEnv({ POKI_INPUT_LOCK: '1', POKI_INPUT_LOCK_WAIT_MS: '1000', ...env });
+const lockOn = (env = {}) => inputLockFromEnv({ NIVO_INPUT_LOCK: '1', NIVO_INPUT_LOCK_WAIT_MS: '1000', ...env });
 
 // A session stand-in: dispatch records when each tool starts and ends and takes `ms` to run.
 function session(label, log, ms = 40) {
@@ -21,14 +21,14 @@ function session(label, log, ms = 40) {
   };
 }
 
-test('input lock is off unless POKI_INPUT_LOCK=1, and reads its limits from the environment', () => {
+test('input lock is off unless NIVO_INPUT_LOCK=1, and reads its limits from the environment', () => {
   assert.equal(inputLockFromEnv({}), undefined);
-  const lock = inputLockFromEnv({ POKI_INPUT_LOCK: '1', POKI_INPUT_LOCK_WAIT_MS: '250', POKI_MAX_CONCURRENT_READS: '2' });
+  const lock = inputLockFromEnv({ NIVO_INPUT_LOCK: '1', NIVO_INPUT_LOCK_WAIT_MS: '250', NIVO_MAX_CONCURRENT_READS: '2' });
   assert.equal(lock.waitMs, 250);
   assert.equal(lock.maxReads, 2);
-  assert.equal(inputLockFromEnv({ POKI_INPUT_LOCK: '1' }).waitMs, 30000);
-  assert.equal(inputLockFromEnv({ POKI_INPUT_LOCK: '1' }).maxReads, 4);
-  assert.throws(() => inputLockFromEnv({ POKI_INPUT_LOCK: '1', POKI_INPUT_LOCK_WAIT_MS: 'soon' }), /POKI_INPUT_LOCK_WAIT_MS/);
+  assert.equal(inputLockFromEnv({ NIVO_INPUT_LOCK: '1' }).waitMs, 30000);
+  assert.equal(inputLockFromEnv({ NIVO_INPUT_LOCK: '1' }).maxReads, 4);
+  assert.throws(() => inputLockFromEnv({ NIVO_INPUT_LOCK: '1', NIVO_INPUT_LOCK_WAIT_MS: 'soon' }), /NIVO_INPUT_LOCK_WAIT_MS/);
 });
 
 test('the lock is keyed by the id each step resolves to, and covers every device when that is unclear', async () => {
@@ -81,7 +81,7 @@ test('with the lock, one session keeps its own order even for reads', async () =
 });
 
 test('a session that waits too long gets an error naming the holder and its tool', async () => {
-  const coordinator = new Coordination(); coordinator.inputLock = lockOn({ POKI_INPUT_LOCK_WAIT_MS: '50' });
+  const coordinator = new Coordination(); coordinator.inputLock = lockOn({ NIVO_INPUT_LOCK_WAIT_MS: '50' });
   const log = [], a = session('agent-a', log, 300), b = session('agent-b', log);
   const first = coordinator.call(a, 'drag', {});
   await sleep(5);
@@ -112,8 +112,8 @@ test('an unknown device excludes input to every device', async () => {
   (await lock.acquire('*', { session: 'u', tool: 'tap' }))();
 });
 
-test('reads are capped at POKI_MAX_CONCURRENT_READS', async () => {
-  const coordinator = new Coordination(); coordinator.inputLock = lockOn({ POKI_MAX_CONCURRENT_READS: '2' });
+test('reads are capped at NIVO_MAX_CONCURRENT_READS', async () => {
+  const coordinator = new Coordination(); coordinator.inputLock = lockOn({ NIVO_MAX_CONCURRENT_READS: '2' });
   const log = [], sessions = ['a', 'b', 'c'].map(name => session(name, log, 30));
   let peak = 0, running = 0;
   for (const s of sessions) { const run = s.dispatch.bind(s); s.dispatch = async (...args) => { peak = Math.max(peak, ++running); try { return await run(...args); } finally { running--; } }; }
@@ -138,7 +138,7 @@ test('an aborted wait leaves the queue and does not run', async () => {
 });
 
 test('a phone named by one session and given by its UDID in another takes one input lock', { timeout: 30000 }, async t => {
-  const f = await fixture(t, { extraEnv: () => ({ POKI_INPUT_LOCK: '1', POKI_INPUT_LOCK_WAIT_MS: '500' }) });
+  const f = await fixture(t, { extraEnv: () => ({ NIVO_INPUT_LOCK: '1', NIVO_INPUT_LOCK_WAIT_MS: '500' }) });
   const b = await f.connect();
   await f.call('list_devices');
   await f.set({ block: 'tap' });

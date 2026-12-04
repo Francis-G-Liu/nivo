@@ -18,13 +18,13 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invali
 await warnIfNativeStale();
 const sessions = new Map();
 const coordinator = new Coordination();
-const token = process.env.POKI_MCP_TOKEN?.trim() || randomBytes(32).toString('hex');
+const token = process.env.NIVO_MCP_TOKEN?.trim() || randomBytes(32).toString('hex');
 // A short token is the only thing standing between the network and the device, and it is cheap
 // to type in a shell by mistake.
-if (token.length < 32) throw new Error('POKI_MCP_TOKEN must be at least 32 characters long.');
+if (token.length < 32) throw new Error('NIVO_MCP_TOKEN must be at least 32 characters long.');
 const expected = Buffer.from(`Bearer ${token}`);
-const requestedBind = process.env.POKI_BIND_HOST?.trim() ?? '';
-if (process.env.POKI_BIND_HOST !== undefined && !requestedBind) throw new Error('POKI_BIND_HOST is empty. Unset it to listen on 127.0.0.1.');
+const requestedBind = process.env.NIVO_BIND_HOST?.trim() ?? '';
+if (process.env.NIVO_BIND_HOST !== undefined && !requestedBind) throw new Error('NIVO_BIND_HOST is empty. Unset it to listen on 127.0.0.1.');
 // Local clients are pinned to one name. `src/stdio.mjs` reads mcp.json, refuses any endpoint whose
 // hostname is not `127.0.0.1`, and then sends `Host: 127.0.0.1:PORT`. `localhost` and `::1` are
 // different addresses as far as that request and the Host check are concerned, so only `127.0.0.1`
@@ -33,19 +33,19 @@ const localHost = '127.0.0.1';
 const wildcard = new Set(['0.0.0.0', '::']);
 const answersLocalClients = host => host === localHost || wildcard.has(host);
 const requested = (requestedBind || localHost).split(',').map(part => part.trim()).filter(Boolean);
-if (!requested.length) throw new Error('POKI_BIND_HOST must name at least one address.');
-if (requested.some(host => wildcard.has(host)) && requested.length > 1) throw new Error('POKI_BIND_HOST: a wildcard address already covers every interface, so it cannot be combined with another one.');
+if (!requested.length) throw new Error('NIVO_BIND_HOST must name at least one address.');
+if (requested.some(host => wildcard.has(host)) && requested.length > 1) throw new Error('NIVO_BIND_HOST: a wildcard address already covers every interface, so it cannot be combined with another one.');
 const bindHosts = [...new Set(requested.some(answersLocalClients) ? requested : [...requested, localHost])];
-const hostAllow = (process.env.POKI_HOST_ALLOW ?? '').split(',').map(part => part.trim()).filter(Boolean);
+const hostAllow = (process.env.NIVO_HOST_ALLOW ?? '').split(',').map(part => part.trim()).filter(Boolean);
 // Binding beyond loopback without an allowlist answers 403 to every client, which reads as
 // "the daemon is broken" rather than "you forgot a variable".
-if (!hostAllow.length && bindHosts.some(host => !answersLocalClients(host))) throw new Error(`POKI_BIND_HOST=${bindHosts.join(',')} serves beyond ${localHost}, so POKI_HOST_ALLOW must list the Host headers your clients send.`);
+if (!hostAllow.length && bindHosts.some(host => !answersLocalClients(host))) throw new Error(`NIVO_BIND_HOST=${bindHosts.join(',')} serves beyond ${localHost}, so NIVO_HOST_ALLOW must list the Host headers your clients send.`);
 const uncovered = hostAllow.length ? bindHosts.filter(host => !wildcard.has(host) && !hostAllow.includes(host)) : [];
 // The same one-name rule applies to the allowlist: an entry for `localhost` or `::1` does not cover
 // the `Host: 127.0.0.1:PORT` that every local client sends. Checked before `uncovered` so the error
 // names the rule instead of reporting the automatically added 127.0.0.1 as an odd bind address.
-if (hostAllow.length && !hostAllow.includes(localHost)) throw new Error(`POKI_HOST_ALLOW (${hostAllow.join(',')}) must include ${localHost}, because local clients connect through http://${localHost} and send that Host header.`);
-if (uncovered.length) throw new Error(`POKI_HOST_ALLOW (${hostAllow.join(',')}) does not cover POKI_BIND_HOST=${uncovered.join(',')}; every request to ${uncovered.length === 1 ? 'that address' : 'those addresses'} would be rejected.`);
+if (hostAllow.length && !hostAllow.includes(localHost)) throw new Error(`NIVO_HOST_ALLOW (${hostAllow.join(',')}) must include ${localHost}, because local clients connect through http://${localHost} and send that Host header.`);
+if (uncovered.length) throw new Error(`NIVO_HOST_ALLOW (${hostAllow.join(',')}) does not cover NIVO_BIND_HOST=${uncovered.join(',')}; every request to ${uncovered.length === 1 ? 'that address' : 'those addresses'} would be rejected.`);
 const validHost = hostAllow.length ? hostHeaderValidation(hostAllow) : localhostHostValidation();
 const validOrigin = localhostOriginValidation();
 const active = new Set();
@@ -59,7 +59,7 @@ async function handle(req, res) {
     return;
   }
   if (!['/mcp', '/session/close', '/request/cancel'].includes(req.url)) { res.writeHead(404); res.end(); return; }
-  const session = req.headers['x-poki-mcp-session'];
+  const session = req.headers['x-nivo-mcp-session'];
   if (typeof session !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(session)) { res.writeHead(400); res.end('Invalid session'); return; }
   if (!sessions.has(session)) sessions.set(session, new Devices(coordinator));
   const devices = sessions.get(session);
@@ -71,7 +71,7 @@ async function handle(req, res) {
   }
   if (req.url === '/request/cancel') {
     if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
-    const id = req.headers['x-poki-request'];
+    const id = req.headers['x-nivo-request'];
     if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) { res.writeHead(400); res.end(); return; }
     devices.cancelledRequests ??= new Set();
     devices.cancelledRequests.add(id);
@@ -128,7 +128,7 @@ async function stop() {
 process.on('SIGINT', () => void stop());
 process.on('SIGTERM', () => void stop());
 
-const supervisedBy = Number(process.env.POKI_PARENT_PID ?? '');
+const supervisedBy = Number(process.env.NIVO_PARENT_PID ?? '');
 if (Number.isInteger(supervisedBy) && supervisedBy > 0) {
   const watchdog = setInterval(() => {
     try { process.kill(supervisedBy, 0); } catch {

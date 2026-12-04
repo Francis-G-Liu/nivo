@@ -39,7 +39,7 @@ impl Pin {
 }
 
 fn client() -> Result<reqwest::Client> {
-    Ok(reqwest::Client::builder().user_agent("PokiSetup")
+    Ok(reqwest::Client::builder().user_agent("NivoSetup")
         .redirect(reqwest::redirect::Policy::none()).build()?)
 }
 
@@ -52,7 +52,7 @@ pub(crate) async fn get(url: &str, timeout: Duration) -> Result<reqwest::Respons
         return Err(Error::ReleaseUnavailable("R2 is unavailable. Using GitHub for this update."));
     }
     if response.status().is_redirection() {
-        return Err(Error::msg(format!("The release source answered with a redirect ({}), which Poki does not follow.", response.status().as_u16())));
+        return Err(Error::msg(format!("The release source answered with a redirect ({}), which Nivo does not follow.", response.status().as_u16())));
     }
     Ok(response.error_for_status()?)
 }
@@ -242,7 +242,7 @@ mod tests {
     async fn a_file_on_another_origin_is_refused() {
         let server = Server::start().await;
         let other = Server::start().await;
-        server.put("/catalog.json", Reply::Body(signed(vec![release("app-alpha-latest", vec![asset("Poki-signing.zip", &other.url("/releases/1/Poki-signing.zip"), b"zip")])])));
+        server.put("/catalog.json", Reply::Body(signed(vec![release("app-alpha-latest", vec![asset("Nivo-signing.zip", &other.url("/releases/1/Nivo-signing.zip"), b"zip")])])));
         let said = refusal(&at(&server, "/catalog.json", public_key())).await;
         assert!(said.contains("outside the release source"), "{said}");
     }
@@ -250,8 +250,8 @@ mod tests {
     #[tokio::test]
     async fn a_file_path_outside_releases_is_refused() {
         let server = Server::start().await;
-        for (path, expected) in [("/other/Poki-signing.zip", "outside the release source"), ("/releases/1/../Poki-signing.zip", "unsafe path")] {
-            server.put("/catalog.json", Reply::Body(signed(vec![release("app-alpha-latest", vec![asset("Poki-signing.zip", &server.url(path), b"zip")])])));
+        for (path, expected) in [("/other/Nivo-signing.zip", "outside the release source"), ("/releases/1/../Nivo-signing.zip", "unsafe path")] {
+            server.put("/catalog.json", Reply::Body(signed(vec![release("app-alpha-latest", vec![asset("Nivo-signing.zip", &server.url(path), b"zip")])])));
             let said = refusal(&at(&server, "/catalog.json", public_key())).await;
             assert!(said.contains(expected), "{path}: {said}");
         }
@@ -266,8 +266,8 @@ mod tests {
         assert!(said.contains("redirect"), "{said}");
 
         server.put("/releases/1/moved.zip", Reply::Body(b"zip".to_vec()));
-        server.put("/releases/1/Poki-signing.zip", Reply::Redirect("/releases/1/moved.zip".into()));
-        let said = get(&server.url("/releases/1/Poki-signing.zip"), Duration::from_secs(5)).await.unwrap_err().to_string();
+        server.put("/releases/1/Nivo-signing.zip", Reply::Redirect("/releases/1/moved.zip".into()));
+        let said = get(&server.url("/releases/1/Nivo-signing.zip"), Duration::from_secs(5)).await.unwrap_err().to_string();
         assert!(said.contains("redirect"), "{said}");
     }
 }

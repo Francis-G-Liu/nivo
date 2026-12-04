@@ -1,5 +1,5 @@
-// A second backend for the computer-use profile (POKI_CUA_BACKEND=wda): WebDriverAgent running on
-// the phone, reached over HTTP at POKI_WDA_URL (W3C WebDriver plus WDA's extensions).
+// A second backend for the computer-use profile (NIVO_CUA_BACKEND=wda): WebDriverAgent running on
+// the phone, reached over HTTP at NIVO_WDA_URL (W3C WebDriver plus WDA's extensions).
 //
 // It is a view of the device context with the few methods cua.mjs uses answered by WDA instead of
 // the bridge: capture (a screenshot), bridge ax (the source tree, flattened) and launch_app, input
@@ -85,9 +85,9 @@ const keyText = { return: '\n', enter: '\n', delete: '\b', backspace: '\b', tab:
 
 // The device context as seen through WDA, kept per device context so its state (refs, last read)
 // lasts across calls.
-export function wdaContext(ctx, url = process.env.POKI_WDA_URL) {
+export function wdaContext(ctx, url = process.env.NIVO_WDA_URL) {
   if (ctx.wdaView) return ctx.wdaView;
-  if (!url) throw new Error('POKI_CUA_BACKEND=wda needs POKI_WDA_URL, the WebDriverAgent address, such as http://100.x.y.z:8100.');
+  if (!url) throw new Error('NIVO_CUA_BACKEND=wda needs NIVO_WDA_URL, the WebDriverAgent address, such as http://100.x.y.z:8100.');
   const wda = new Wda(url);
   const view = Object.create(ctx);
   Object.assign(view, {

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const [clientRoot, device, output] = process.argv.slice(2);
-assert(clientRoot && device && output, 'Usage: check-home-keyboard.mjs POKI_MCP_ROOT SIMULATOR_NAME OUTPUT_DIR');
+assert(clientRoot && device && output, 'Usage: check-home-keyboard.mjs NIVO_MCP_ROOT SIMULATOR_NAME OUTPUT_DIR');
 assert(device.startsWith('ESP-447 '), 'Use the dedicated ESP-447 simulator');
 const directory = resolve(output);
 mkdirSync(directory, { recursive: true });
@@ -15,9 +15,9 @@ function call(name, args = {}) {
   return JSON.parse(raw);
 }
 const ideas = elements => elements.filter(e => /Messages|Starbucks|Instagram|Slack|Notes/.test(e.label ?? e.text ?? ''));
-const input = elements => elements.find(e => /TextArea|TextField/.test(e.type) && /Poki/.test(e.label ?? ''));
+const input = elements => elements.find(e => /TextArea|TextField/.test(e.type) && /Nivo/.test(e.label ?? ''));
 try {
-  call('launch_app', { bundle_id: 'nz.zheha.poki', arguments: ['-pokiChat', 'empty', '-approvals.mode.v2', 'off',
+  call('launch_app', { bundle_id: 'com.francisliu.nivo', arguments: ['-nivoChat', 'empty', '-approvals.mode.v2', 'off',
     '-AppleLanguages', '(zh-Hans)', '-AppleLocale', 'zh_CN'] });
   const before = call('list_elements', { source: 'ocr' });
   assert(ideas(before.elements).length > 0, 'Home must show suggestions before typing');

@@ -4,7 +4,7 @@ use plist::{Dictionary, Value};
 
 const ALWAYS: &[&str] = &["application-identifier", "com.apple.developer.team-identifier", "get-task-allow", "keychain-access-groups"];
 
-/// `requested` is what the app was built asking for (from Poki-signing.zip or the defaults);
+/// `requested` is what the app was built asking for (from Nivo-signing.zip or the defaults);
 /// `profile` is the profile's Entitlements dictionary.
 pub fn merge(requested: &Dictionary, profile: &Dictionary) -> Dictionary {
     let mut out = Dictionary::new();
@@ -28,8 +28,8 @@ pub fn to_xml(d: &Dictionary) -> String {
     String::from_utf8(out).expect("utf8")
 }
 
-/// What Poki asks for when no entitlements export is at hand.
-pub fn poki_defaults(app_group: &str) -> Dictionary {
+/// What Nivo asks for when no entitlements export is at hand.
+pub fn nivo_defaults(app_group: &str) -> Dictionary {
     let mut d = Dictionary::new();
     d.insert("com.apple.security.application-groups".into(), Value::Array(vec![app_group.into()]));
     d
@@ -41,13 +41,13 @@ mod tests {
     #[test]
     fn keeps_identity_and_requested_only() {
         let mut profile = Dictionary::new();
-        profile.insert("application-identifier".into(), "T.nz.zheha.poki.T".into());
+        profile.insert("application-identifier".into(), "T.com.francisliu.nivo.T".into());
         profile.insert("com.apple.developer.team-identifier".into(), "T".into());
         profile.insert("get-task-allow".into(), true.into());
         profile.insert("keychain-access-groups".into(), Value::Array(vec!["T.*".into()]));
-        profile.insert("com.apple.security.application-groups".into(), Value::Array(vec!["group.nz.zheha.poki.T".into()]));
+        profile.insert("com.apple.security.application-groups".into(), Value::Array(vec!["group.com.francisliu.nivo.T".into()]));
         profile.insert("com.apple.developer.associated-domains".into(), "*".into());
-        let requested = poki_defaults("group.nz.zheha.poki");
+        let requested = nivo_defaults("group.com.francisliu.nivo");
         let merged = merge(&requested, &profile);
         assert_eq!(merged.len(), 5);
         assert!(!merged.contains_key("com.apple.developer.associated-domains"));

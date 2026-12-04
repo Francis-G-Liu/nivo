@@ -47,7 +47,7 @@ function connect(path) {
 async function socketFor(target) {
   // macOS Unix socket names are limited to 104 bytes, regardless of the state directory's length.
   if (!target.remote && closing) throw new Error('Local native helpers are shutting down.');
-  const directory = `/tmp/poki-${target.remote ? 'remote' : 'native'}-${process.getuid()}`;
+  const directory = `/tmp/nivo-${target.remote ? 'remote' : 'native'}-${process.getuid()}`;
   await mkdir(directory, { mode: 0o700, recursive: true });
   const info = await lstat(directory);
   if (!info.isDirectory() || info.uid !== process.getuid() || (info.mode & 0o077)) throw new Error('Remote socket directory must be private and owned by this user.');
@@ -65,8 +65,8 @@ async function socketFor(target) {
       } catch (error) { if (error.code !== 'ENOENT') throw error; }
       if (!target.remote && closing) throw new Error('Local native helpers are shutting down.');
       const args = target.remote ? ['--remote-server', target.remote, path] : ['--local-server', target.id, path];
-      const child = spawn(join(root, 'build/poki-native'), args, { detached: Boolean(target.remote), stdio: [target.remote ? 'ignore' : 'pipe', 'pipe', process.env.POKI_MCP_NATIVE_TRACE ? 'inherit' : 'pipe'] });
-      if (process.env.POKI_MCP_NATIVE_TRACE) console.error(JSON.stringify({ event: 'native_helper_started', pid: child.pid, transport: target.remote ? 'remote' : 'local' }));
+      const child = spawn(join(root, 'build/nivo-native'), args, { detached: Boolean(target.remote), stdio: [target.remote ? 'ignore' : 'pipe', 'pipe', process.env.NIVO_MCP_NATIVE_TRACE ? 'inherit' : 'pipe'] });
+      if (process.env.NIVO_MCP_NATIVE_TRACE) console.error(JSON.stringify({ event: 'native_helper_started', pid: child.pid, transport: target.remote ? 'remote' : 'local' }));
       // Keep draining stderr for the helper's lifetime: a closed pipe would turn its later writes into a panic.
       let stderr = '';
       child.stderr?.on('data', chunk => { stderr = (stderr + chunk).slice(-4000); }).unref();
@@ -87,7 +87,7 @@ async function socketFor(target) {
           child.once('close', (code, signal) => {
             const status = signal ? `signal ${signal}` : `exit code ${code}`;
             const tail = stderr.trim().split('\n').slice(-5).join('\n');
-            const hint = signal === 'SIGKILL' ? ' This can happen when build/poki-native is overwritten while an older helper still runs. Run ./bin/build-native again, then restart Poki.' : '';
+            const hint = signal === 'SIGKILL' ? ' This can happen when build/nivo-native is overwritten while an older helper still runs. Run ./bin/build-native again, then restart Nivo.' : '';
             done(new Error(`${target.remote ? 'Remote' : 'Native'} helper stopped before becoming ready (${status}).${hint}${tail ? `\nHelper stderr:\n${tail}` : ''}`));
           });
           lines.once('line', line => { if (line === '{"ready":true}') done(); else done(new Error('Invalid remote helper greeting.')); });

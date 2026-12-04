@@ -20,9 +20,9 @@ export class PiSession extends EventEmitter {
     this.sdk = await import('@earendil-works/pi-coding-agent');
     this.config = modelConfig(this.options);
     this.serviceTier = this.config.serviceTier === 'fast' ? 'priority' : this.config.serviceTier;
-    if (this.config.auth === 'api-key' && !process.env.OPENAI_API_KEY?.trim()) throw new Error('Set OPENAI_API_KEY in your environment, or choose POKI_AGENT_AUTH=chatgpt and sign in with poki login.');
+    if (this.config.auth === 'api-key' && !process.env.OPENAI_API_KEY?.trim()) throw new Error('Set OPENAI_API_KEY in your environment, or choose NIVO_AGENT_AUTH=chatgpt and sign in with nivo login.');
     this.runtime = await this.sdk.ModelRuntime.create({ modelsPath: null, allowModelNetwork: false,
-      ...(this.config.auth === 'api-key' ? { credentials: new InMemoryCredentialStore() } : { authPath: process.env.POKI_AGENT_AUTH_FILE }),
+      ...(this.config.auth === 'api-key' ? { credentials: new InMemoryCredentialStore() } : { authPath: process.env.NIVO_AGENT_AUTH_FILE }),
     });
     if (this.config.auth === 'api-key') {
       this.provider = 'openai';
@@ -30,7 +30,7 @@ export class PiSession extends EventEmitter {
     } else {
       const credentials = await this.runtime.listCredentials();
       this.provider = ['openai', 'openai-codex'].find(provider => credentials.some(c => c.providerId === provider && c.type === 'oauth'));
-      if (!this.provider) throw new Error('ChatGPT is not signed in. Run poki login and choose ChatGPT. Then run Poki Agent again.');
+      if (!this.provider) throw new Error('ChatGPT is not signed in. Run nivo login and choose ChatGPT. Then run Nivo Agent again.');
     }
     const originalStream = this.runtime.streamSimple.bind(this.runtime);
     this.runtime.streamSimple = (model, context, options) => {
@@ -114,7 +114,7 @@ export class PiSession extends EventEmitter {
         else payload.service_tier = this.serviceTier;
         const toolName = tool => tool?.name ?? tool?.function?.name ?? `<${tool?.type ?? 'unknown'}>`;
         const actual = [...new Set([...(payload.tools ?? []), ...(payload.input ?? []).filter(item => item.type === 'additional_tools').flatMap(item => item.tools ?? [])].map(toolName))];
-        if (actual.length !== names.length || actual.some(name => !names.includes(name))) throw new Error(`pi tools do not match Poki: expected=${names.join(',')} actual=${actual.join(',')}`);
+        if (actual.length !== names.length || actual.some(name => !names.includes(name))) throw new Error(`pi tools do not match Nivo: expected=${names.join(',')} actual=${actual.join(',')}`);
         this.responseStarted = performance.now();
         this.requestedServiceTier = payload.service_tier ?? null;
         this.requestEffort = payload.reasoning?.effort ?? null;

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """make-bear-blink.py: makes the blinking bear's pictures from the bear's own cutouts (ESP-468).
 
-For every face with open eyes, it finds the two dark pupils in Poki/Bear/PokiBearCutSmall-<face>.png
+For every face with open eyes, it finds the two dark pupils in Nivo/Bear/NivoBearCutSmall-<face>.png
 and the white eye round each, fills both eyes with the face's own colour from around them
-(PokiBearLids-<face>.png), and prints where the eyes are, as the Swift table `BearEyes.table` in
-Poki/Bear/BlinkingFace.swift. The face draws the filled picture and lays each whole eye, white and
+(NivoBearLids-<face>.png), and prints where the eyes are, as the Swift table `BearEyes.table` in
+Nivo/Bear/BlinkingFace.swift. The face draws the filled picture and lays each whole eye, white and
 pupil, back over it from the original, so the eye can be squeezed shut for a blink without leaving
 its white behind. Run it again when the cutouts change; it needs Pillow, NumPy and SciPy.
 """
@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-BEAR = Path(__file__).resolve().parent.parent / "Poki" / "Bear"
+BEAR = Path(__file__).resolve().parent.parent / "Nivo" / "Bear"
 FACES = ["hello", "ready", "thinking", "on-your-phone", "checking", "needs-you",
          "tripped", "cant-reach", "listening", "speaking"]
 # A pupil is a dark blob of at least this many pixels; the smile is smaller.
@@ -88,19 +88,19 @@ def fill(rgba, hole):
 def main():
     rows = []
     for face in FACES:
-        image = Image.open(BEAR / f"PokiBearCutSmall-{face}.png").convert("RGBA")
+        image = Image.open(BEAR / f"NivoBearCutSmall-{face}.png").convert("RGBA")
         rgba = np.asarray(image).astype(float)
         side = rgba.shape[0]
         eyes = [eye(rgba, pupil) for pupil in pupils(rgba)]
         out = rgba.copy()
         out[..., :3] = fill(rgba, eyes[0] | eyes[1])
-        Image.fromarray(out.round().clip(0, 255).astype(np.uint8)).save(BEAR / f"PokiBearLids-{face}.png", optimize=True)
+        Image.fromarray(out.round().clip(0, 255).astype(np.uint8)).save(BEAR / f"NivoBearLids-{face}.png", optimize=True)
         rects = []
         for mask in eyes:
             x, y, w, h = cover(mask)
             rects.append(f"CGRect(x: {x / side:.4f}, y: {y / side:.4f}, width: {w / side:.4f}, height: {h / side:.4f})")
         rows.append(f'        .{camel(face)}: [{", ".join(rects)}],')
-    print("    static let table: [PokiMood: [CGRect]] = [")
+    print("    static let table: [NivoMood: [CGRect]] = [")
     print("\n".join(rows))
     print("    ]")
 

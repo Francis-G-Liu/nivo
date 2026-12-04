@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Beta and Stable promotions for Poki's iPhone app (docs/release-channels.md).
+"""Beta and Stable promotions for Nivo's iPhone app (docs/release-channels.md).
 
 A promotion moves one already-built IPA up a channel without rebuilding it:
   alpha  app-0.3.0-alpha.712  ->  beta    app-0.3.0-beta.1  (prerelease)
@@ -79,8 +79,8 @@ def propose(channel, src=None, override=None):
     rec = {"channel": channel, "proposed": now().strftime("%Y-%m-%dT%H:%M:%SZ")}
     if channel == "beta":
         if not src:
-            ipa = next(n for n in gh("release", "view", "app-alpha-latest", "--json", "assets", "--jq", ".assets[].name").splitlines() if n.startswith("Poki-external-") and n.endswith(".ipa"))
-            stem = ipa[len("Poki-external-"):-len(".ipa")]
+            ipa = next(n for n in gh("release", "view", "app-alpha-latest", "--json", "assets", "--jq", ".assets[].name").splitlines() if n.startswith("Nivo-external-") and n.endswith(".ipa"))
+            stem = ipa[len("Nivo-external-"):-len(".ipa")]
             src = "app-{}-alpha.{}".format(*stem.rsplit("-", 1))
         m = re.fullmatch(r"app-(\d+\.\d+\.\d+)-alpha\.(\d+)", src)
         if not m:
@@ -91,7 +91,7 @@ def propose(channel, src=None, override=None):
         k = 1 + max([int(t.rsplit(".", 1)[1]) for t in taken], default=0)
         label = f"{version}-beta.{k}"
         if tag_exists(f"app-{version}"):
-            sys.exit(f"Poki {version} is already Stable; a beta of it would never be offered. Promote a newer alpha.")
+            sys.exit(f"Nivo {version} is already Stable; a beta of it would never be offered. Promote a newer alpha.")
         rec.update(version=label, tag=f"app-{label}", base_version=version, build=build, source=src, sha=tag_sha(src))
         # Later alphas must sort above this beta, so main moves on to the next version.
         current = VERSION_FILE.read_text().strip()
@@ -237,7 +237,7 @@ def find_changelog_section(text, channel, version, base_version, path_label="CHA
             best = (priority, heading, match, lines[start + 1:end])
     if best is None:
         sys.exit(
-            f"{path_label} has no dated section for Poki {version}. "
+            f"{path_label} has no dated section for Nivo {version}. "
             f"Add '## [{version}] - YYYY-MM-DD' with user-visible changes before releasing."
         )
     _, heading, match, raw_body = best
@@ -280,7 +280,7 @@ def changelog(argv):
 
     path = Path(args.file)
     if not path.is_file():
-        sys.exit(f"{args.file} not found; add a dated section for Poki {version} before releasing.")
+        sys.exit(f"{args.file} not found; add a dated section for Nivo {version} before releasing.")
     heading, body = find_changelog_section(
         path.read_text(encoding="utf-8"),
         channel,
@@ -291,7 +291,7 @@ def changelog(argv):
     if args.extract:
         print(body)
     else:
-        print(f"{args.file} has a dated section for Poki {version}: {heading}")
+        print(f"{args.file} has a dated section for Nivo {version}: {heading}")
 
 
 def soak():

@@ -1,31 +1,31 @@
-# Poki on the phone: interfaces
+# Nivo on the phone: interfaces
 
-Poki runs entirely on the iPhone. Nothing at runtime depends on a server of ours. The only server is a
+Nivo runs entirely on the iPhone. Nothing at runtime depends on a server of ours. The only server is a
 relay that carries MCP requests to the phone and stores nothing, and each person deploys it to their own
-Cloudflare account (`deploy/cf-relay/DEPLOY.md`). Poki has no default relay.
+Cloudflare account (`deploy/cf-relay/DEPLOY.md`). Nivo has no default relay.
 
 ```
-MCP client ──HTTPS──▶ Cloudflare Worker (relay) ──WebSocket (phone dialed out)──▶ Poki app
-                                                                                   ├─ PokiCore (Swift): MCP, look/do, approvals
-                                                                                   ├─ PokiLauncher (Rust): runner launch and keepalive
+MCP client ──HTTPS──▶ Cloudflare Worker (relay) ──WebSocket (phone dialed out)──▶ Nivo app
+                                                                                   ├─ NivoCore (Swift): MCP, look/do, approvals
+                                                                                   ├─ NivoLauncher (Rust): runner launch and keepalive
                                                                                    └─ app shell (SwiftUI): setup, Live Activity, approvals
-Poki app ──TCP 10.7.0.1:* (loopback tunnel)──▶ the phone's own developer services ──▶ WebDriverAgent runner (127.0.0.1:8100)
+Nivo app ──TCP 10.7.0.1:* (loopback tunnel)──▶ the phone's own developer services ──▶ WebDriverAgent runner (127.0.0.1:8100)
 ```
 
 The standalone launcher sets WebDriverAgent's `USE_IP=127.0.0.1`, which binds its HTTP and MJPEG
-listeners to the phone's loopback. PokiCore reaches the runner at `127.0.0.1:8100`; devices on the
+listeners to the phone's loopback. NivoCore reaches the runner at `127.0.0.1:8100`; devices on the
 phone's Wi-Fi or cellular network cannot reach that standalone runner. Mac-hosted control uses the
 native bridge or RemotePairing by default. A Mac may still deliberately launch a separate,
-network-visible WDA for the explicit `POKI_CUA_BACKEND=wda` mode; see `native/ios-runner/README.md`.
+network-visible WDA for the explicit `NIVO_CUA_BACKEND=wda` mode; see `native/ios-runner/README.md`.
 
 Three interfaces, each owned by one side:
 
 | Interface | Defined here, implemented by |
 |---|---|
-| 1. Relay frames (Worker ⇄ phone) | `deploy/cf-relay` (Worker), PokiCore (phone) |
-| 2. PokiCore Swift API | PokiCore; used by the app (`native/ios-app`) |
-| 3. PokiLauncher C ABI | PokiLauncher (`native/launcher`); used by the app |
-| 4. What the launcher needs from the loopback | PokiTunnel (`native/ios-app/PokiTunnel`), or the user's external VPN |
+| 1. Relay frames (Worker ⇄ phone) | `deploy/cf-relay` (Worker), NivoCore (phone) |
+| 2. NivoCore Swift API | NivoCore; used by the app (`native/ios-app`) |
+| 3. NivoLauncher C ABI | NivoLauncher (`native/launcher`); used by the app |
+| 4. What the launcher needs from the loopback | NivoTunnel (`native/ios-app/NivoTunnel`), or the user's external VPN |
 
 Version: 1.4 (2026-11-09: the standalone launcher binds the runner's HTTP and MJPEG listeners to
 the phone's loopback). 1.3 (2026-11-07: the phone goes back to the app a task began in, `do {finish}`
@@ -55,7 +55,7 @@ except the keepalive.
 
 1. Worker → `{"t":"challenge","nonce":"<base64 32 bytes>"}` immediately after the upgrade.
 2. Phone → `{"t":"hello","v":1,"key":"<base64 raw public key>","sig":"<base64 signature>","access":["<hex sha256 of secret>", ...],"app":"<app version>"}`.
-   `sig` signs the bytes of `poki-relay-v1:<label>:` followed by the raw nonce bytes.
+   `sig` signs the bytes of `nivo-relay-v1:<label>:` followed by the raw nonce bytes.
    The Worker checks that base32(key) == label and that the signature verifies; otherwise it closes
    with 4401. `access` has at most 8 entries.
 3. Worker → `{"t":"ready","max_body":4194304,"req_timeout_ms":180000}`.
@@ -80,7 +80,7 @@ Responses (phone → Worker):
 {"t":"res","id":"<same id>","status":200,"headers":{"content-type":"application/json","mcp-session-id":"..."},"body":"<UTF-8 string>"}
 ```
 
-- The phone answers every request exactly once. PokiCore answers MCP POSTs with
+- The phone answers every request exactly once. NivoCore answers MCP POSTs with
   `application/json` (no SSE), `GET` with 405, and `DELETE` with 200 after ending the session.
 - Bodies are at most `max_body` bytes either way; the Worker answers 413 to a larger request, and the
   phone never sends a larger response (screenshots are JPEG, about 20 to 60 kB).
@@ -96,7 +96,7 @@ reconnects with backoff (1, 2, 4 … 30 s, jittered) when no `pong` arrives for 
 | Case | HTTP |
 |---|---|
 | Unknown label, or secret hash not in `access` (indistinguishable) | 404 `{"error":"not found"}` |
-| Phone not connected | 503 with a JSON-RPC error body: `{"jsonrpc":"2.0","id":<request id or null>,"error":{"code":-32001,"message":"The phone is offline: open Poki on the phone, or check its network."}}` |
+| Phone not connected | 503 with a JSON-RPC error body: `{"jsonrpc":"2.0","id":<request id or null>,"error":{"code":-32001,"message":"The phone is offline: open Nivo on the phone, or check its network."}}` |
 | The phone disconnects after the `req` was sent, before its `res` | 502 with the same JSON-RPC shape, code -32004. The request may have run on the phone, so the client should look before it retries. |
 | No `res` within `req_timeout_ms` | 504 with the same JSON-RPC shape, code -32002 |
 | Rate limit | 429 with the JSON-RPC shape, code -32003 |
@@ -105,41 +105,41 @@ reconnects with backoff (1, 2, 4 … 30 s, jittered) when no `pong` arrives for 
 ### Limits (cost)
 
 The cost model in `deploy/cf-relay/DEPLOY.md` assumes Workers Paid, where overage can bill. The Worker
-keeps hard caps (exact numbers are in `deploy/cf-relay/wrangler.toml`): requests per label per minute, concurrent requests per label (PokiCore handles one tool
+keeps hard caps (exact numbers are in `deploy/cf-relay/wrangler.toml`): requests per label per minute, concurrent requests per label (NivoCore handles one tool
 call at a time; 4 in flight is plenty), body size, and connections per label (one). The Worker stores
 nothing: no KV, no D1, no Durable Object storage writes, and no logs of headers, bodies or IPs. The
 Durable Object keeps only the hello's `access` list and label in the WebSocket attachment.
 
 ### Local frames, v1 (USB and Wi-Fi, issue #609)
 
-Poki Setup's `poki-mcp` reaches the phone without the relay when it can: over the USB cable first
+Nivo Setup's `nivo-mcp` reaches the phone without the relay when it can: over the USB cable first
 (usbmuxd forwards TCP port 47100 to the phone, as iproxy does), then over the same Wi-Fi (the app's
-Bonjour service `_poki._tcp`, port 47100), then the relay. The phone listens while Poki is on
-(`LocalListener` in the app; `LocalLink` in PokiCore). Messages are UTF-8 lines (one JSON object per
+Bonjour service `_nivo._tcp`, port 47100), then the relay. The phone listens while Nivo is on
+(`LocalListener` in the app; `LocalLink` in NivoCore). Messages are UTF-8 lines (one JSON object per
 line, or the bare words `ping` and `pong`), at most 16 MB each.
 
-The computer has its own Ed25519 key, made once by Poki Setup; `id` = base32 of its public key, as a
+The computer has its own Ed25519 key, made once by Nivo Setup; `id` = base32 of its public key, as a
 phone's `label` is. The phone listens, so the handshake runs the other way round from the relay's:
 
 1. Phone → `{"t":"challenge","v":1,"nonce":"<base64 32 bytes>","phone":"<phone label>"}`.
-2. Computer → `{"t":"hello","v":1,"key":"<base64 computer public key>","sig":"<base64>","cnonce":"<base64 32 bytes>","client":{"kind":"computer","id":"<base32 of key>","name":"<computer name>","app":"poki-mcp","version":"<version>","transport":"usb"|"wifi","agent":"<MCP clientInfo.name>"}}`.
-   `sig` signs `poki-local-v1:<phone label>:<transport>:` followed by the raw nonce bytes, so a hello
+2. Computer → `{"t":"hello","v":1,"key":"<base64 computer public key>","sig":"<base64>","cnonce":"<base64 32 bytes>","client":{"kind":"computer","id":"<base32 of key>","name":"<computer name>","app":"nivo-mcp","version":"<version>","transport":"usb"|"wifi","agent":"<MCP clientInfo.name>"}}`.
+   `sig` signs `nivo-local-v1:<phone label>:<transport>:` followed by the raw nonce bytes, so a hello
    made for Wi-Fi is refused over USB and the other way round.
 3. A computer the owner has not allowed yet gets `{"t":"waiting"}` and the owner is asked on the phone
    (up to 120 s). Allowed once, its key is remembered; the owner can forget it.
 4. Phone → `{"t":"ready","v":1,"phone":"<label>","key":"<base64 phone public key>","sig":"<base64>","max_body":16777216}`,
-   `sig` signing `poki-local-v1-phone:<computer id>:` followed by the raw cnonce bytes. The computer
-   checks that base32(key) is the label it paired with (Poki Setup keeps it), so it never talks to
+   `sig` signing `nivo-local-v1-phone:<computer id>:` followed by the raw cnonce bytes. The computer
+   checks that base32(key) is the label it paired with (Nivo Setup keeps it), so it never talks to
    another phone. Any failure is `{"t":"close","reason":"..."}` and the connection ends.
 
 After `ready`, the frames are the relay's: `req`, `res` and `cancel` as above, with no `s` field. The
-phone sets the connector header to `local:<computer id>` and `x-poki-transport` to `usb` or `wifi`
+phone sets the connector header to `local:<computer id>` and `x-nivo-transport` to `usb` or `wifi`
 from the handshake, never from the computer's headers. The computer sends `ping` at least every 60 s;
 the phone closes a connection that is silent for 90 s.
 
-## 2. PokiCore Swift API, v1
+## 2. NivoCore Swift API, v1
 
-A Swift package (`native/ios/PokiCore`) with no UIKit or SwiftUI dependency. It builds and tests on
+A Swift package (`native/ios/NivoCore`) with no UIKit or SwiftUI dependency. It builds and tests on
 Linux; iOS-only parts (JPEG encoding, keychain) come from the host protocol.
 
 ```swift
@@ -151,7 +151,7 @@ public struct CoreConfig: Sendable {
     public var taskGap: Double               // a task never finished ends after this long without a call (default 300 s)
 }
 
-/// The relay the person deployed, as entered in the app: https://poki-relay.you.workers.dev.
+/// The relay the person deployed, as entered in the app: https://nivo-relay.you.workers.dev.
 /// There is no default. The phone dials phoneURL (wss://<host>/v1); connector URLs start with
 /// connectorBase (https://<host>/v1).
 public struct RelayAddress: Sendable, Equatable {
@@ -168,10 +168,10 @@ public protocol CoreHost: AnyObject, Sendable {
     func accessHashes() -> [String]
     /// A JPEG of the PNG screenshot scaled to `width` points (ImageIO on iOS).
     func jpeg(fromPNG png: Data, width: Int, quality: Double) throws -> Data
-    /// The runner launcher's state; PokiCore asks for a restart when the runner stops answering.
+    /// The runner launcher's state; NivoCore asks for a restart when the runner stops answering.
     func runnerState() -> RunnerState
     func restartRunner()
-    /// Text read from the screenshot, for elements an app collapsed. Optional: PokiCore's default
+    /// Text read from the screenshot, for elements an app collapsed. Optional: NivoCore's default
     /// answers it with Vision (VNRecognizeTextRequest), so the app need not implement it.
     func recognizeText(inPNG png: Data) async -> [RecognizedText]?
     /// A screenshot apart from the runner (the launcher's tunnel: the DVT screenshot service, or
@@ -179,7 +179,7 @@ public protocol CoreHost: AnyObject, Sendable {
     func screenshotWithoutRunner() async -> Data?
 }
 
-public final class PokiCore: Sendable {
+public final class NivoCore: Sendable {
     public init(config: CoreConfig, host: CoreHost)
     public func start(relay: RelayAddress)    // the person's own relay; connect and keep it connected
     public func stop()
@@ -203,7 +203,7 @@ public enum CoreEvent: Sendable {
 ```
 
 `CoreConfig.accessibilityDeadline` (2 s) is WDA's check that the app's main loop answers before a
-tree is read; 0 turns it off (`POKI_AX_DEADLINE` in the simulator check compares both).
+tree is read; 0 turns it off (`NIVO_AX_DEADLINE` in the simulator check compares both).
 
 `ToolFacts.thumbnail` is a JPEG about 96 pixels wide (a few kB). ActivityKit's content state is
 limited to 4 kB, so the app writes the thumbnail to its app group and the Live Activity reads it from
@@ -269,7 +269,7 @@ Each answer is facts only: the app in front, numbered elements, what each action
 - **Lean lists.** Text an element around it already says (a post's text and then each of its lines),
   scroll bars, and holders that say what the button inside them says are left out; labels over 160
   characters are cut. `full=true` skips this shortening. The app or iOS accessibility snapshot
-  can still supply partial text without a marker. The default omission count only covers text Poki
+  can still supply partial text without a marker. The default omission count only covers text Nivo
   received from the snapshot.
 - **Collapsed elements.** An element with a long label and nothing listed inside it (X shows a reply,
   its buttons included, as one cell) is marked `[collapsed]`. `full=true` adds the text Vision reads
@@ -296,11 +296,11 @@ Each answer is facts only: the app in front, numbered elements, what each action
 - **WDA's waits are off.** Each new session sets `animationCoolOffTimeout` 0 and `waitForIdleTimeout`
   0.5 s. WDA otherwise waited up to 2 s after every gesture for the app to hold still, and up to 10 s
   before events for it to be idle, which an app that never stops animating used in full (2.3 to 4.3 s
-  drags in X). Poki's own short pause before the read stays.
+  drags in X). Nivo's own short pause before the read stays.
 - **Typing** is key presses first (`/wda/keys`, the whole text in one request; CJK, kana, Hangul and
   digits are read back exactly in the tests), and every `type` says what the focused field holds
   afterwards (`the field now reads "…"`, or only its length for a password). `via: "paste"` is the
-  backup the model may choose: PokiCore reads the owner's clipboard first (unreadable: nothing is
+  backup the model may choose: NivoCore reads the owner's clipboard first (unreadable: nothing is
   pasted), puts the text on it, reads it back (a write that did not take answers `not_sent`, with
   "type the text instead"), opens the field's edit menu with a long press, taps Paste (the word in
   12 languages) and watches the field for the text. The owner's clipboard goes back once the text
@@ -331,7 +331,7 @@ Each answer is facts only: the app in front, numbered elements, what each action
   model is never blind; the Voice tab acts for the owner and is not held back), every `look` works, `status` shows `handoff: waiting (kind) since …`, and `{wait_until:
   {handoff_done: true, ms?}}` waits up to 10 s. The model is told to keep polling and go on with the
   task rather than end its work; the `handoff: done at …` line is reported once. When the model
-  stands down is its own call (the owner, Nov 7 2026); PokiCore decides nothing but the sensitive
+  stands down is its own call (the owner, Nov 7 2026); NivoCore decides nothing but the sensitive
   actions above.
 - **Never an answer that halts the model** (the owner's rule, Nov 7 2026): while the runner is up
   and a screenshot comes, every `look` and `do` answers with the picture and something to go on, and
@@ -345,17 +345,17 @@ Each answer is facts only: the app in front, numbered elements, what each action
 - **Approvals**: the owner's time on an approval does not count against the actions or the read;
   a `do` that waited for one may take up to `toolDeadline + approvalWait` (about 140 s), and one
   that had to wait for the runner to start adds that wait too (at most `runnerWait`, 15 s).
-- **Poki's own screen is never worked in by mistake**: a tap near the top of the screen can land on
-  Poki's Live Activity in the Dynamic Island, and the owner's answer to an approval can open Poki
+- **Nivo's own screen is never worked in by mistake**: a tap near the top of the screen can land on
+  Nivo's Live Activity in the Dynamic Island, and the owner's answer to an approval can open Nivo
   (seen on the phone, Nov 6 2026 10:35 pm ET: `Tap "Back"` and `Tap "All Inboxes"` answered
-  `app: Poki`). The Dynamic Island (the top 64 points, middle half of the width) is never listed.
-  After an approval, and after the read that follows the actions, Poki in front where another app
-  was being worked in means that app is activated again (`note: Poki was in front …; Mail was
-  brought back`) and the read is made again; the model never sees Poki's screen as the result of
-  a tap. Working in Poki on purpose (the last read showed Poki) is left alone. The app's bundle id
+  `app: Nivo`). The Dynamic Island (the top 64 points, middle half of the width) is never listed.
+  After an approval, and after the read that follows the actions, Nivo in front where another app
+  was being worked in means that app is activated again (`note: Nivo was in front …; Mail was
+  brought back`) and the read is made again; the model never sees Nivo's screen as the result of
+  a tap. Working in Nivo on purpose (the last read showed Nivo) is left alone. The app's bundle id
   is `CoreConfig.ownBundleID`.
 - **Back to where the owner asked** (ESP-176): the app in front at a task's first `look` or `do`
-  (before any action) is where the owner asked, in Grok, Claude, ChatGPT or Poki's own chat, and
+  (before any action) is where the owner asked, in Grok, Claude, ChatGPT or Nivo's own chat, and
   the MCP session of that call is kept with it. The task ends, and that app is activated again
   (the home screen by the Home button), on the first of: a `do` with `finish: true` and no error,
   after its read (`finish: back in Grok, where the task began` as its second line, said only once Grok is in front, watched for up to 3 s, since the switch animates after WDA answers); a `DELETE` of
@@ -386,7 +386,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
 - **Self-learning**: runs, successes and the last stop are counted; two stops in a row mark a skill
   stale and it is no longer offered until it is saved again. `finish` offers to save a task of two or
   more steps that no skill ran. Any MCP client can list, show, save, edit, rename, forget, export and
-  import skills, and `remember`/`forget_note` the owner's notes (`PokiCore.memoryBrief(for:)` gives
+  import skills, and `remember`/`forget_note` the owner's notes (`NivoCore.memoryBrief(for:)` gives
   the on-device chat the same brief).
 - **A path is a skill sent once.** `do {actions: [{path: {goal, steps: [{tap: "Compose"}, {type: "…",
   into: "Search"}, …]}}]}` runs up to 20 steps across screens in one call, each target named by the
@@ -397,7 +397,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   screen that holds still; the path's `dismiss: ["Not Now", "Later"]` names controls that are closed
   when they are in the way of a step (each such tap is still held by the approval rules);
   `read: ["label"]` answers values from the last screen. A run or path that ended on a check that
-  passed skips the pause before the final read. A step that would send input while Poki is in front
+  passed skips the pause before the final read. A step that would send input while Nivo is in front
   stops the path, as a `do` sending it there is refused; a step not read for itself asks the runner
   which app is in front first. A swipe in a path takes no `in: n`.
 - **Intent.** Any action may carry `intent: "why"`; it is kept with the recorded step and is what a
@@ -414,7 +414,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   `PromptDecider` with 15 s of its own time: it needs an iPhone with 6 GB of memory, its answer
   belongs to the model revision picked when it was asked and is dropped after a switch or a
   removal, and a decision that runs out of time stops the model so the next one does not wait
-  behind it). An account's request goes from the phone straight to its provider. PokiCore also
+  behind it). An account's request goes from the phone straight to its provider. NivoCore also
   speaks the System One format of TypeSafe's Jev and Cloudflare's Clef (`DeciderSettings`), which
   the app does not offer for now. The request holds the goal, the step
   wanted, and the screen's elements as text, with no picture and nothing from a secure field. The
@@ -426,7 +426,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   step's whole time. A fix that led to a finished run is saved in the skill, on the step it
   belongs to (`also`: other forms the target took, `clears`: what was closed before it), and nowhere
   else: nothing is written to the per-app memory. The answer names each fix, how long the decision
-  took and how sure it was. A decision that fails is reported by one of Poki's own sentences ("no
+  took and how sure it was. A decision that fails is reported by one of Nivo's own sentences ("no
   answer in time", "the provider answered 500", "the request did not go through"): what a provider
   or the system said in its own words stays in `DeciderError.detail` and never reaches a run's
   answer or the saved run log. Two more uses, only with a
@@ -457,7 +457,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   action generation and earliest allowed timestamp, and delivers only once the target app, visible
   layout, and pixels settle (ignoring scroll-bar churn and waiting past coasting or launch
   transition frames). If a capture channel without frame timestamps only returns a delayed
-  pre-action image after the screen moved or switched apps, Poki rejects it, clears the cached
+  pre-action image after the screen moved or switched apps, Nivo rejects it, clears the cached
   pre-action screenshot, and omits the picture so subsequent coordinate taps require a fresh `look`.
   After a single local number-key tap on an identified numeric display, reading starts immediately
   and reuses a verified screenshot once a second tree confirms the app, layout, and value (retaking
@@ -468,7 +468,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   repeating the tap. Other taps keep the fixed 0.45 s pause, and turning `quickRead` off restores
   the fixed pause for number-key taps, `scroll_to`, `launch`, and long-pause actions too.
 - **The owner's locks, apps and Recent Updates** (the app's Memory page). A note may name the app it
-  is about (`app`) and the conversation of Poki's own chat it was heard in (`heard: {session, app}`).
+  is about (`app`) and the conversation of Nivo's own chat it was heard in (`heard: {session, app}`).
   The owner locks a note or a skill: no agent forgets, edits, renames or saves over a locked one
   (the answer says so), a newer import does not replace it, and the 50-note and 200-skill caps drop
   the oldest unlocked items instead. An agent's import brings nothing locked and nothing marked as the
@@ -479,9 +479,9 @@ on the phone; the next first `look` of a task in that app names the saved skills
   after the first release and are all optional, so an older file opens with everything in it; a file
   that cannot be read at all is copied aside (`agent-memory.unreadable-<time>.json`), not written over.
 - **Moving and backing up**: `export` answers the whole memory as JSON (schema
-  `poki.agent-backup/2`; `import` still reads `/1` files, whose `routines` list becomes the skills); `import {data}` merges one in (newer wins). The app keeps a copy at
-  `Documents/AgentBackup/poki-agent-backup.json`, which Poki Setup copies off and puts back; a copy put
-  back is merged in at launch. Maintainers get `debugBundle()` (schema `poki.agent-debug/1`, with the
+  `nivo.agent-backup/2`; `import` still reads `/1` files, whose `routines` list becomes the skills); `import {data}` merges one in (newer wins). The app keeps a copy at
+  `Documents/AgentBackup/nivo-agent-backup.json`, which Nivo Setup copies off and puts back; a copy put
+  back is merged in at launch. Maintainers get `debugBundle()` (schema `nivo.agent-debug/1`, with the
   run log) from Settings › Advanced.
 
 ### Deadlines (no hangs)
@@ -500,7 +500,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   deadline like every other step).
 - At the deadline the tool answers anyway, saying which step did not finish and whether it may
   have been delivered, plus the last good read if any. A late runner answer is dropped.
-- Two refused or broken runner requests in a row mark the runner unhealthy: PokiCore calls
+- Two refused or broken runner requests in a row mark the runner unhealthy: NivoCore calls
   `host.restartRunner()`. Two timeouts in a row only start a `GET /status` probe in the background
   (up to 15 s): WDA serves every request on its main thread, so one slow read (a cold app's first
   tree, a keyboard coming up) makes the requests queued behind it time out too. A runner that answers
@@ -530,13 +530,13 @@ on the phone; the next first `look` of a task in that app names the saved skills
   serving a request after the client has stopped waiting. Seen on the phone: a feed's tree took
   longer than a read, and the swipes and taps sent after it waited their turn behind it and landed
   long after the agent had reported them failed. So when an action (or a session open) times out or
-  is cut off by its action time, PokiCore sends `DELETE /session` at once (answered apart from the
+  is cut off by its action time, NivoCore sends `DELETE /session` at once (answered apart from the
   queue): WDA answers everything still queued for that session with "session does not exist" instead
   of running it, and the request it is serving is the last thing it does for it. A read (`GET`) that
   times out keeps the session: nothing behind a read can act, and ending the session only put the
   next session open behind the same slow read (seen on the phone, Nov 7 2026 12:35 am ET: every look
   in WeChat opened a session that queued behind the read before it, and the session count climbed
-  while the reads kept failing). Before the next action PokiCore checks that the runner is through
+  while the reads kept failing). Before the next action NivoCore checks that the runner is through
   (a cheap queued request answered in time); a `do` whose turn does not come within the action time
   answers `not_sent: the runner is still finishing an earlier GET /source from 9 s ago` without
   sending anything, and a `look` says the same in its note and shows the picture (screenshots are
@@ -548,13 +548,13 @@ on the phone; the next first `look` of a task in that app names the saved skills
   health probe sees nothing wrong (seen in the CI gym, Nov 7 2026 2:30 am ET: a 3,000-element
   screen held one `GET /wda/activeAppInfo` for 75 s; every call answered "still finishing an
   earlier" and the screenshot timed out too). A stall older than 15 s (`Runner.wedgedAfter`) with a
-  cheap queued probe (3 s) unanswered is a wedge: PokiCore forgets the runner and asks the host to
+  cheap queued probe (3 s) unanswered is a wedge: NivoCore forgets the runner and asks the host to
   restart it, and the first call that goes through starts with `runner: the runner wedged on GET
   /wda/activeAppInfo (unanswered for 18 s), so it was restarted at 02:31:05; this is the new runner`
   (reported once; a call while it is still starting says the same above `runner: starting`). The
   busy note says so ahead of time: `… from 7 s ago (the runner is restarted on its own if it is not
   through in 15 s)`. A stall never outlives the runner process: a refused connection, a restart
-  PokiCore asked for, or a runner the host reports as starting clears it (seen in the gym: the first
+  NivoCore asked for, or a runner the host reports as starting clears it (seen in the gym: the first
   `do` after a restart still waited on the old runner's request). A busy, hand-off or
   "another call is running" answer that says what to do next is not an error even when the runner
   gives no picture.
@@ -671,7 +671,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   host gives a picture (a restart under load), the answer carries the picture of the read before
   with "the screenshot is the one of the read before, 14 s old (no newer one came)". Exception: with
   `CoreConfig.quickRead` on, after an unconfirmed local number-key tap or after a `scroll_to`,
-  `launch`, or settled long-pause action where only a delayed pre-action image arrives, Poki clears
+  `launch`, or settled long-pause action where only a delayed pre-action image arrives, Nivo clears
   the cached screenshot and returns no image instead of substituting an unconfirmed or pre-action
   picture, so the caller rechecks with `look` before tapping coordinates or repeating input. The host's own path gets up to 15 s of the
   call's remaining time, and starts beside the runner's screenshot when the runner is already busy
@@ -693,7 +693,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   against a "took:" line of 9.2 s. When the time from the request to the answer is over 2 s more
   than the tool's own, the answer ends with "at the MCP: 12.1 s from the request to this answer,
   9.2 s of it the tool's own, 2.5 s waiting for the call before to finish, 0.4 s making the
-  answer". What is left is the relay and the network, outside PokiCore.
+  answer". What is left is the relay and the network, outside NivoCore.
 - **A scroll's drag starts above the bottom chrome and stops when a swipe changed the screen.**
   A drag that started on Safari's address capsule opened the tab overview, and four more swipes
   "stopped moving" on it. Anything wide in the screen's bottom 160 points, whatever its type,
@@ -716,7 +716,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   lookups after it come from that cached dict), not the XCTest query that hung the runner for
   19 s, so reading the field from the tree instead would save nothing there and would need the
   in-process XML to carry focused and placeholder attributes it does not have. The focus wait
-  before typing stays on tree reads. Checked Nov 7 2026 against poki/ios-integration ea223c5.
+  before typing stays on tree reads. Checked Nov 7 2026 against nivo/ios-integration ea223c5.
 - **scroll_to says how far the list moved on each swipe.** "(the list moved 540, 530 pt on the
   swipes)" from the elements the two reads share inside the area (the median shift along the
   swipe's axis, positive the way the finger went); "a screen or more" when they share none. The
@@ -758,7 +758,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   back to `placeholderValue` for *Field and TextView nodes whose value is empty; the focused
   field's dict keeps value and placeholder apart, so a failed type still tells them apart.
 - **In-process reads honour snapshotMaxDepth and snapshotMaxChildren.** POST /appium/settings was a
-  no-op there, so after a read that timed out PokiCore's smaller next read (fewer children, then
+  no-op there, so after a read that timed out NivoCore's smaller next read (fewer children, then
   half the depth) was as big as the first, and the gym's 1,500-element screen stalled the queue
   until the wedge watchdog fired (GET /source over 4.5 s; the next look: "still finishing an
   earlier GET /wda/activeAppInfo from 9 s ago"). InProcessWDA keeps the two settings and
@@ -785,7 +785,7 @@ on the phone; the next first `look` of a task in that app names the saved skills
   abandoned request returns (one hung thread per app at most). The picture no longer depends on
   the snapshot (the viewport keeps its last value), and `frontApp` reports the bundle id and pid
   from the active applications even when the app's snapshot does not come, so a launch sees its
-  app arrive. PokiCore treats the refusal as it treats WebDriverAgent's "did not confirm its main
+  app arrive. NivoCore treats the refusal as it treats WebDriverAgent's "did not confirm its main
   run loop is responsive": one more try within the read, then the note with the picture.
 - **A type waits for a busy runner as long as its action allows.** A type gave up after 3 s with
   "the runner is still finishing an earlier GET /source" while 7 s of its 9 s were left; the
@@ -877,12 +877,12 @@ and falls back to the picture.
 
 ### Touches and typing shaped after a person's
 
-The owner's own apps must take Poki's input as the owner's. Some apps watch for scripted input (a
+The owner's own apps must take Nivo's input as the owner's. Some apps watch for scripted input (a
 tap that holds for exactly 50 ms without moving, drags in a straight line at one speed, text that
 arrives at a fixed 120 characters a second) and answer the owner's session with a captcha, a silent
-refusal or a logged-out account. `Humanize` (PokiCore, on by default) shapes each action after
+refusal or a logged-out account. `Humanize` (NivoCore, on by default) shapes each action after
 measured human movement and sends it as W3C pointer actions (`POST /actions`), which WebDriverAgent
-and Poki's in-process table both turn into one XCPointerEventPath with those waypoints:
+and Nivo's in-process table both turn into one XCPointerEventPath with those waypoints:
 
 | Action | Plain | Shaped |
 |---|---|---|
@@ -896,9 +896,9 @@ and Poki's in-process table both turn into one XCPointerEventPath with those way
 Speed is kept: a tap gains ~25 ms of hold, a drag 15-40 ms of contact; the settle pauses and reads
 are unchanged. Typing is the one trade (a 15-character phrase takes about a second instead of
 0.15 s); the in-process table reads the burst's `frequency` as XCTest's typingSpeed. A runner without
-`/actions` gets the plain endpoints. `POKI_HUMANIZE=off` (or `CoreConfig.humanize = false`) sends
-the exact plain schedules, which the gym runs beside the shaped ones; `POKI_HUMANIZE_SEED=<n>` makes
-a run repeatable. The MCP bridge on a Mac has the same idea behind `POKI_HUMANIZE` in upstream
+`/actions` gets the plain endpoints. `NIVO_HUMANIZE=off` (or `CoreConfig.humanize = false`) sends
+the exact plain schedules, which the gym runs beside the shaped ones; `NIVO_HUMANIZE_SEED=<n>` makes
+a run repeatable. The MCP bridge on a Mac has the same idea behind `NIVO_HUMANIZE` in upstream
 PR #11 for HID input; this is its counterpart for the phone's own XCTest path.
 
 ### Sensitive actions
@@ -915,13 +915,13 @@ PR #11 for HID input; this is its counterpart for the phone's own XCTest path.
 | Any tap in Phone or FaceTime, also on a point with nothing readable under it | approval |
 | Return in a messaging app, as a key or a newline in typed text (WeChat, WhatsApp and Telegram send on it), except in a search field (the one tapped, or typed into by its number, in that `do` before any action in it may have changed the screen) | approval |
 
-The app each action lands in is followed through the `launch`, Home and `run` actions before it in the same `do`, as for the Poki check, and the actions after one of them are checked against that app. After a `launch` or `run` its screen has not been read, so any tap there asks (a tap on the home screen after Home does not). After a tap, key, swipe or drag in the same `do` the screen may have changed: a press at a point (a tap, long press, drag or pinch given as [x, y]) is sent back for a fresh read, and in a messaging app any tap asks. Every other press after such an action, or after a `launch`, Home or `run` (a numbered tap, typing into a numbered field, `back`, a swipe or `scroll_to`), is judged again just before it goes, on a fresh read of what lies where it touches: the read comes no sooner after the action that changed the screen than the pause the final read waits after it (a short wait between them does not shorten it), and it is taken once two reads in a row agree, or after 2 s on a screen that never holds still: one that needs approval there is not sent, nor anything after it, and the answer says to send it again in a new `do`. A press the owner approved goes on while it is still the step they approved. A skill run checks each step it sends by the same rules, on the screen read just before the step (for a step on an element, the read that found it), and stops there so the agent sends that step as an ordinary `do` and the owner is asked. An unanswered request ends by itself when its 120 s are up (`approvalEnded` with no answer), whether or not another call comes.
+The app each action lands in is followed through the `launch`, Home and `run` actions before it in the same `do`, as for the Nivo check, and the actions after one of them are checked against that app. After a `launch` or `run` its screen has not been read, so any tap there asks (a tap on the home screen after Home does not). After a tap, key, swipe or drag in the same `do` the screen may have changed: a press at a point (a tap, long press, drag or pinch given as [x, y]) is sent back for a fresh read, and in a messaging app any tap asks. Every other press after such an action, or after a `launch`, Home or `run` (a numbered tap, typing into a numbered field, `back`, a swipe or `scroll_to`), is judged again just before it goes, on a fresh read of what lies where it touches: the read comes no sooner after the action that changed the screen than the pause the final read waits after it (a short wait between them does not shorten it), and it is taken once two reads in a row agree, or after 2 s on a screen that never holds still: one that needs approval there is not sent, nor anything after it, and the answer says to send it again in a new `do`. A press the owner approved goes on while it is still the step they approved. A skill run checks each step it sends by the same rules, on the screen read just before the step (for a step on an element, the read that found it), and stops there so the agent sends that step as an ordinary `do` and the owner is asked. An unanswered request ends by itself when its 120 s are up (`approvalEnded` with no answer), whether or not another call comes.
 
-The app turns these rules on unless the owner has Agents › Safety › Approvals on Never, which is what a phone that saved no approval setting reads as (a new install, from 0.4.3; before that Ask Me was on by default, and alpha builds had it off). Approvals and the Activity Log sit together in the Agents page's Safety section. Approvals has a selector and a four-stop slider. Ask Me: With Message Reply (the step is refused, the agent asks in the chat, and the owner's yes there or in the notification's reply field lets the next try through), With Confirmation (Allow / Don't Allow on the Live Activity, a notification or the chat), or Never. Sensitivity (the slider, from asks least to asks most): Permissive, Balanced and Strict let the chat model approve steps in Poki's own chat and live call that fit what the owner asked for (auto-approval), and only the rest reach the owner; Ask for Everything approves nothing automatically. An owner who never chose, with none of the approval keys saved, gets Never (new in 0.4.3; before that With Confirmation at Ask for Everything, as 0.3.1 (752) asked for every step), and an owner who saved any one of them is read as before. One who had turned Ask Me off in 752 gets Never, and one who had turned the Auto-Classifier on gets With Message Reply at their sensitivity (Balanced if they never moved it). A choice kept by 0.3.0 or by the test build after 752 (`approvals.mode`, which 752 ignored) counts only where it asks more than that: such an owner gets the stricter of the two, and a choice that cannot be read gets With Confirmation at Ask for Everything. A card for a step that Never does not reach (a message, a call, a password) has Don't ask again, which allows that step and turns approvals off: a hold in the chat, Face ID or the passcode on the Live Activity and the notification. Payments, deletions and Wallet cards do not have it. An outside agent's step is always a confirmation. One answer from the owner covers the sensitive steps that follow within 45 s in the same app. Every decision is on a card in the chat and in the Activity Log, which keeps its latest 5,000 entries and filters by approvals, failures and agent.
+The app turns these rules on unless the owner has Agents › Safety › Approvals on Never, which is what a phone that saved no approval setting reads as (a new install, from 0.4.3; before that Ask Me was on by default, and alpha builds had it off). Approvals and the Activity Log sit together in the Agents page's Safety section. Approvals has a selector and a four-stop slider. Ask Me: With Message Reply (the step is refused, the agent asks in the chat, and the owner's yes there or in the notification's reply field lets the next try through), With Confirmation (Allow / Don't Allow on the Live Activity, a notification or the chat), or Never. Sensitivity (the slider, from asks least to asks most): Permissive, Balanced and Strict let the chat model approve steps in Nivo's own chat and live call that fit what the owner asked for (auto-approval), and only the rest reach the owner; Ask for Everything approves nothing automatically. An owner who never chose, with none of the approval keys saved, gets Never (new in 0.4.3; before that With Confirmation at Ask for Everything, as 0.3.1 (752) asked for every step), and an owner who saved any one of them is read as before. One who had turned Ask Me off in 752 gets Never, and one who had turned the Auto-Classifier on gets With Message Reply at their sensitivity (Balanced if they never moved it). A choice kept by 0.3.0 or by the test build after 752 (`approvals.mode`, which 752 ignored) counts only where it asks more than that: such an owner gets the stricter of the two, and a choice that cannot be read gets With Confirmation at Ask for Everything. A card for a step that Never does not reach (a message, a call, a password) has Don't ask again, which allows that step and turns approvals off: a hold in the chat, Face ID or the passcode on the Live Activity and the notification. Payments, deletions and Wallet cards do not have it. An outside agent's step is always a confirmation. One answer from the owner covers the sensitive steps that follow within 45 s in the same app. Every decision is on a card in the chat and in the Activity Log, which keeps its latest 5,000 entries and filters by approvals, failures and agent.
 
 When an action matches, the plain actions before it in that `do` are sent first (seen on the phone:
 a last selection tap held back with the Delete after it meant the Delete, once approved, would have
-missed a photo), and from the first matching action on nothing is sent. PokiCore emits
+missed a photo), and from the first matching action on nothing is sent. NivoCore emits
 `approvalRequested` for those and holds up to `approvalWait` (115 s: owners took 42 to 47 s, and a
 request lives 120 s). A relay answers its caller itself after `req_timeout_ms`, so a call that came
 through one holds only until the relay's time less a read and a 2 s margin. If approved in time, they
@@ -933,39 +933,39 @@ up on (the relay's `cancel`) sends nothing, whenever the owner answers. If not, 
 later `do` within 2 minutes, run once that approval is granted. Denied: `not_sent … the owner
 declined`.
 
-## 3. PokiLauncher C ABI, v1
+## 3. NivoLauncher C ABI, v1
 
-A Rust static library (`native/launcher`, crate `poki-launcher`, `staticlib`) on idevice. It gets
-the runner up and keeps it up. Header `poki_launcher.h`:
+A Rust static library (`native/launcher`, crate `nivo-launcher`, `staticlib`) on idevice. It gets
+the runner up and keeps it up. Header `nivo_launcher.h`:
 
 ```c
-typedef struct PokiLauncher PokiLauncher;
-typedef void (*poki_launcher_event_cb)(void *context, const char *event_json);
+typedef struct NivoLauncher NivoLauncher;
+typedef void (*nivo_launcher_event_cb)(void *context, const char *event_json);
 
 // config_json: {
 //   "device_address": "10.7.0.1",
 //   "pairing_file": "/path/in/app/container",    // RPPairing (remote pairing) or lockdown pairing plist
-//   "host_name": "Poki",                        // optional; the name the pairing was made with
+//   "host_name": "Nivo",                        // optional; the name the pairing was made with
 //   "ddi_dir": "/path/to/ddi",                  // Image.dmg, BuildManifest.plist, Image.dmg.trustcache
 //   "runner_bundle": null,                      // null: the installed app whose id contains WebDriverAgentRunner and xctrunner
 //   "wda_port": 8100
 // }
-PokiLauncher *poki_launcher_new(const char *config_json, poki_launcher_event_cb cb, void *context);
-int  poki_launcher_start(PokiLauncher *launcher);     // 0 = started; runs on its own threads
-void poki_launcher_restart(PokiLauncher *launcher);   // drop the session and launch again
-void poki_launcher_stop(PokiLauncher *launcher);
-char *poki_launcher_status(PokiLauncher *launcher);   // JSON, free with poki_string_free
-void poki_string_free(char *s);
-void poki_launcher_free(PokiLauncher *launcher);
+NivoLauncher *nivo_launcher_new(const char *config_json, nivo_launcher_event_cb cb, void *context);
+int  nivo_launcher_start(NivoLauncher *launcher);     // 0 = started; runs on its own threads
+void nivo_launcher_restart(NivoLauncher *launcher);   // drop the session and launch again
+void nivo_launcher_stop(NivoLauncher *launcher);
+char *nivo_launcher_status(NivoLauncher *launcher);   // JSON, free with nivo_string_free
+void nivo_string_free(char *s);
+void nivo_launcher_free(NivoLauncher *launcher);
 ```
 
-On-device pairing (iOS 27, like StikPair). Poki plays the "pairable host":
+On-device pairing (iOS 27, like StikPair). Nivo plays the "pairable host":
 
 ```c
-typedef struct PokiPairing PokiPairing;
-// config_json: {"host_name": "Poki", "out_path": "<app container>/pairing.plist", "identity_path": "<app container>/pairing-host.key"}
-PokiPairing *poki_pair_start(const char *config_json, poki_launcher_event_cb cb, void *context);
-void poki_pair_cancel(PokiPairing *pairing);   // stops it if running, and frees it
+typedef struct NivoPairing NivoPairing;
+// config_json: {"host_name": "Nivo", "out_path": "<app container>/pairing.plist", "identity_path": "<app container>/pairing-host.key"}
+NivoPairing *nivo_pair_start(const char *config_json, nivo_launcher_event_cb cb, void *context);
+void nivo_pair_cancel(NivoPairing *pairing);   // stops it if running, and frees it
 ```
 
 Events, in order:
@@ -974,10 +974,10 @@ Events, in order:
   NWListener's service, with `instance` as the name and the TXT record). It needs
   `NSBonjourServices` = `_remotepairing-pairable-host._tcp` and `NSLocalNetworkUsageDescription`.
 - `{"event":"pin","pin":"123456"}`: show it (Live Activity). The person types it on the phone.
-- `{"event":"paired","path":"…"}`: the RPPairing file is saved; give it to `poki_launcher_new` as
+- `{"event":"paired","path":"…"}`: the RPPairing file is saved; give it to `nivo_launcher_new` as
   `pairing_file`.
 - `{"event":"failed","detail":"…"}`.
-`identity_path` keeps the host's 16-byte identity, so the phone recognizes Poki next time. One
+`identity_path` keeps the host's 16-byte identity, so the phone recognizes Nivo next time. One
 pairing per call.
 
 Events (and `status`) are JSON:
@@ -993,9 +993,9 @@ What it does:
    the RemotePairing service off 49152 when it starts it again and names the port only in Bonjour
    (`_remotepairing._tcp`): when the port does not answer but `10.7.0.1` reaches the phone, the app
    looks it up, checks that it answers at `10.7.0.1`, and sets it with
-   `poki_set_remote_pairing_port`. It looks three times at most (at once, after 10 s, after 30 s
+   `nivo_set_remote_pairing_port`. It looks three times at most (at once, after 10 s, after 30 s
    more) and never on cellular alone, where iOS refuses the loopback itself. Only while it looks
-   (`poki_set_pairing_port_search`) does the launcher report a refusal as `pairing_port`; otherwise
+   (`nivo_set_pairing_port_search`) does the launcher report a refusal as `pairing_port`; otherwise
    a refusal keeps its earlier meaning (the loopback's fix, or `local_ddi` on a mounted image).
 2. Opens the CDTunnel in-process (userspace TCP/IP), then RSD.
 3. Mounts the personalized DDI from `ddi_dir` if it is not mounted (needs internet once per boot for
@@ -1017,14 +1017,14 @@ destination swapped. The phone needs nothing else from it: no UDP, no IPv6, no D
 no other addresses. The ports used are 49152 or 62078, plus one dynamic tunnel port per session that
 the phone picks.
 
-- The built-in `PokiTunnel` uses interface `10.7.0.2/32`, includes only `10.7.0.1/32`, excludes
-  the default route, and sets MTU 1500. No DNS, IPv6 or proxy settings are installed. `PokiLoopback`
+- The built-in `NivoTunnel` uses interface `10.7.0.2/32`, includes only `10.7.0.1/32`, excludes
+  the default route, and sets MTU 1500. No DNS, IPv6 or proxy settings are installed. `NivoLoopback`
   validates IPv4/TCP packets from `10.7.0.2` to `10.7.0.1`, rejects fragments and malformed headers,
   and swaps addresses without changing ports, payload or checksums. It has no external socket.
 - The owner enables it in Setup and approves iOS's VPN prompt. `LoopbackTunnel` manages only the
   profile whose provider identifier matches the embedded extension (including rewritten signing
-  identifiers). It never auto-starts on app foregrounding. An explicit Turn Poki on can reconnect a
-  previously selected built-in connection; Stop turns off only Poki's own tunnel.
+  identifiers). It never auto-starts on app foregrounding. An explicit Turn Nivo on can reconnect a
+  previously selected built-in connection; Stop turns off only Nivo's own tunnel.
 - Both the app and extension require provisioned Network Extension entitlements. The separate
   `project-external.yml` omits the tunnel and that entitlement. See `docs/ios-loopback.md` for signing,
   coexistence, and device acceptance.

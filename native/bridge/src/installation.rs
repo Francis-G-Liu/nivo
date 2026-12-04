@@ -66,7 +66,7 @@ pub async fn install(
     {
         afc.mk_dir("PublicStaging").await?;
     }
-    let name = format!("poki-{staging_uuid}");
+    let name = format!("nivo-{staging_uuid}");
     if afc
         .list_dir("PublicStaging")
         .await?
@@ -77,7 +77,7 @@ pub async fn install(
     }
     let directory = format!("PublicStaging/{name}");
     afc.mk_dir(&directory).await?;
-    eprintln!("poki installation staging: {directory}");
+    eprintln!("nivo installation staging: {directory}");
     let package_path = format!("{directory}/package.ipa");
     let upload: Result<()> = async {
         let mut file = afc.open(&package_path, AfcFopenMode::WrOnly).await?;
@@ -127,13 +127,13 @@ mod tests {
     #[tokio::test]
     async fn uppercase_ipa_passes_package_validation() {
         let provider = idevice::provider::UsbmuxdProvider {
-            addr: idevice::usbmuxd::UsbmuxdAddr::UnixSocket("/nonexistent-poki-test-socket".into()),
+            addr: idevice::usbmuxd::UsbmuxdAddr::UnixSocket("/nonexistent-nivo-test-socket".into()),
             tag: 1,
             udid: "test".into(),
             device_id: 0,
             label: "test".into(),
         };
-        let path = std::env::temp_dir().join(format!("poki-missing-{}.IPA", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("nivo-missing-{}.IPA", uuid::Uuid::new_v4()));
         let error = install(
             &provider,
             &path,

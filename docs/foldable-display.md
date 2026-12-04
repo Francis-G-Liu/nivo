@@ -154,7 +154,7 @@ AX subscription and a 4 s read before text input.
   name.
 - On USB, the JavaScript side asks the helper once per phone whether it has a
   second panel (`panels`). Only then does the screenshot go through the helper.
-  Otherwise it runs the same `poki-native screenshot` command as `main`.
+  Otherwise it runs the same `nivo-native screenshot` command as `main`.
 
 The reply to `hostAPIVersion` is main's again: payload type 0, and only that
 spelling is answered. Nothing observed on hardware required the other form.
@@ -173,7 +173,7 @@ second panel still fails with `AX tree exceeded 256 elements`.
 
 Run on commit d1c2167, the code commit before this section was added. The
 daemon and a release build of the native helper both came from a checkout of
-that commit, and `poki_mcp_status` reported it. Two things were not from the
+that commit, and `nivo_mcp_status` reported it. Two things were not from the
 branch:
 
 - The pinned idevice dependency carried a one-line local change to the
@@ -252,7 +252,7 @@ The next section records the run on the rebased code.
 
 Run on 4642454. Its code is the same as at f4d6895, the last commit that changes
 code; only this file differed. The daemon and a release build of the native
-helper came from a checkout of 4642454, and `poki_mcp_status` reported it. As in
+helper came from a checkout of 4642454, and `nivo_mcp_status` reported it. As in
 the previous run, two things were not from the branch: the pinned idevice
 dependency carried the same one-line local change to
 `remotepairing_serial_number`, and the stdio proxy that forwarded the MCP calls

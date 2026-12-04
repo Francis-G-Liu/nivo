@@ -9,8 +9,8 @@ var LABEL = /^[a-z2-7]{52}$/;
 var SECRET = /^[A-Za-z0-9_-]{43}$/;
 var FORWARDED_HEADERS = ["content-type", "accept", "mcp-session-id", "mcp-protocol-version", "last-event-id"];
 var RETURNED_HEADERS = ["content-type", "mcp-session-id", "mcp-protocol-version"];
-var PROOF_CONTEXT = "poki-relay-v1";
-var SCOPE = "poki";
+var PROOF_CONTEXT = "nivo-relay-v1";
+var SCOPE = "nivo";
 var DEFAULTS = {
   MAX_BODY: 4194304,
   // relay frames v1; a received WebSocket message may be up to 32 MiB on Workers
@@ -91,7 +91,7 @@ var json = /* @__PURE__ */ __name((status, body, headers = {}) => new Response(J
 var notFound = /* @__PURE__ */ __name(() => json(404, { error: "not found" }), "notFound");
 var oauthError = /* @__PURE__ */ __name((status, error, description) => json(status, { error, ...description ? { error_description: description } : {} }), "oauthError");
 var RPC_ERRORS = {
-  offline: [503, -32001, "The phone is offline: open Poki on the phone, or check its network."],
+  offline: [503, -32001, "The phone is offline: open Nivo on the phone, or check its network."],
   dropped: [502, -32004, "The phone disconnected after it received the request, so the request may have run. Call look before trying again."],
   timeout: [504, -32002, "The phone did not answer in time."],
   limited: [429, -32003, "Too many requests: wait a little and try again."]
@@ -212,10 +212,10 @@ async function authorize(env, url, label, secretHash, b, device) {
   const resource = p.get("resource");
   if (resource && resource !== b.resource) return back({ error: "invalid_target" });
   const known = await device.fetch(new Request("https://do/knows", { method: "POST", body: JSON.stringify({ secretHash }) }));
-  if (known.status === 503) return new Response("The phone is offline: open Poki on the phone, then try again.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  if (known.status === 503) return new Response("The phone is offline: open Nivo on the phone, then try again.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   if (known.status !== 200) return back({ error: "access_denied" });
   const asked = await device.fetch(new Request("https://do/consent", { method: "POST", body: JSON.stringify({ secretHash, client: client.n ?? "MCP client", callback: new URL(redirect).host || redirect }) }));
-  if (asked.status === 503) return new Response("The phone is offline: open Poki on the phone, then try again.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  if (asked.status === 503) return new Response("The phone is offline: open Nivo on the phone, then try again.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   if (asked.status !== 200) return back({ error: "access_denied", error_description: "the owner did not allow this client on the phone" });
   const cid = hex(await sha256(p.get("client_id")));
   const code = await seal(env, { k: "code", l: label, s: secretHash, c: cid, r: redirect, cc: challenge, exp: Math.floor(Date.now() / 1e3) + 60 });

@@ -1,5 +1,5 @@
 {
-  "ZhehanZhang": {
+  "Francis-G-Liu": {
     "status": "counted",
     "categories": [
       "code"
@@ -7,14 +7,14 @@
     "basis": [
       "main branch"
     ],
-    "summary": "The great co-creator of Poki.",
+    "summary": "The great co-creator of Nivo.",
     "lines": {
-      "en": "The great co-creator of Poki.",
-      "zh-CN": "Poki 伟大的共同创造者。",
-      "zh-TW": "Poki 偉大的共同創造者。",
-      "ja": "Poki の偉大な共同創造者。",
-      "ko": "Poki의 위대한 공동 창작자.",
-      "es": "El gran cocreador de Poki."
+      "en": "The great co-creator of Nivo.",
+      "zh-CN": "Nivo 伟大的共同创造者。",
+      "zh-TW": "Nivo 偉大的共同創造者。",
+      "ja": "Nivo の偉大な共同創造者。",
+      "ko": "Nivo의 위대한 공동 창작자.",
+      "es": "El gran cocreador de Nivo."
     }
   },
   "igc110": {
@@ -48,14 +48,14 @@
       "#17",
       "#19"
     ],
-    "summary": "Made Poki run on a router in #14, so Telegram can drive the iPhone with the Mac powered off; #15, #17 and #19 followed.",
+    "summary": "Made Nivo run on a router in #14, so Telegram can drive the iPhone with the Mac powered off; #15, #17 and #19 followed.",
     "lines": {
-      "en": "Made Poki run on a router in #14, so Telegram can drive the iPhone with the Mac powered off; #15, #17 and #19 followed.",
-      "zh-CN": "在 #14 中让 Poki 能在路由器上运行，Mac 关机时也能通过 Telegram 操作 iPhone；#15、#17 和 #19 随后跟进。",
-      "zh-TW": "在 #14 讓 Poki 能在路由器上執行，Mac 關機時也能透過 Telegram 操作 iPhone；#15、#17 和 #19 隨後跟進。",
-      "ja": "#14 で Poki をルーター上で動かせるようにし、Mac の電源がオフでも Telegram から iPhone を操作できます。#15、#17、#19 が続きました。",
-      "ko": "#14에서 Poki를 라우터에서 실행할 수 있게 만들어 Mac이 꺼져 있어도 Telegram으로 iPhone을 조작할 수 있게 했고, #15, #17, #19가 이어졌습니다.",
-      "es": "Hizo que Poki funcionara en un router en #14, de modo que Telegram controla el iPhone con el Mac apagado; siguieron #15, #17 y #19."
+      "en": "Made Nivo run on a router in #14, so Telegram can drive the iPhone with the Mac powered off; #15, #17 and #19 followed.",
+      "zh-CN": "在 #14 中让 Nivo 能在路由器上运行，Mac 关机时也能通过 Telegram 操作 iPhone；#15、#17 和 #19 随后跟进。",
+      "zh-TW": "在 #14 讓 Nivo 能在路由器上執行，Mac 關機時也能透過 Telegram 操作 iPhone；#15、#17 和 #19 隨後跟進。",
+      "ja": "#14 で Nivo をルーター上で動かせるようにし、Mac の電源がオフでも Telegram から iPhone を操作できます。#15、#17、#19 が続きました。",
+      "ko": "#14에서 Nivo를 라우터에서 실행할 수 있게 만들어 Mac이 꺼져 있어도 Telegram으로 iPhone을 조작할 수 있게 했고, #15, #17, #19가 이어졌습니다.",
+      "es": "Hizo que Nivo funcionara en un router en #14, de modo que Telegram controla el iPhone con el Mac apagado; siguieron #15, #17 y #19."
     }
   },
   "carrotciallo": {
@@ -67,14 +67,14 @@
     "basis": [
       "#16"
     ],
-    "summary": "Ported Poki to Linux and tested it on a physical iPhone over USB, LAN and Tailscale in #16; the README now points to it.",
+    "summary": "Ported Nivo to Linux and tested it on a physical iPhone over USB, LAN and Tailscale in #16; the README now points to it.",
     "lines": {
-      "en": "Ported Poki to Linux and tested it on a physical iPhone over USB, LAN and Tailscale in #16; the README now points to it.",
-      "zh-CN": "在 #16 中把 Poki 移植到 Linux，并在 iPhone 真机上通过 USB、局域网和 Tailscale 验证；README 现已指向该移植版。",
-      "zh-TW": "在 #16 把 Poki 移植到 Linux，並在實體 iPhone 上透過 USB、區域網路和 Tailscale 驗證；README 現已指向該移植版。",
-      "ja": "#16 で Poki を Linux に移植し、実機 iPhone で USB、LAN、Tailscale 経由の動作を確認しました。README はこの移植版を案内しています。",
-      "ko": "#16에서 Poki를 Linux로 포팅해 실제 iPhone에서 USB, LAN, Tailscale 연결을 검증했고, README는 이 포팅 버전을 안내합니다.",
-      "es": "Portó Poki a Linux y lo probó en un iPhone físico por USB, LAN y Tailscale en #16; el README ahora lo enlaza."
+      "en": "Ported Nivo to Linux and tested it on a physical iPhone over USB, LAN and Tailscale in #16; the README now points to it.",
+      "zh-CN": "在 #16 中把 Nivo 移植到 Linux，并在 iPhone 真机上通过 USB、局域网和 Tailscale 验证；README 现已指向该移植版。",
+      "zh-TW": "在 #16 把 Nivo 移植到 Linux，並在實體 iPhone 上透過 USB、區域網路和 Tailscale 驗證；README 現已指向該移植版。",
+      "ja": "#16 で Nivo を Linux に移植し、実機 iPhone で USB、LAN、Tailscale 経由の動作を確認しました。README はこの移植版を案内しています。",
+      "ko": "#16에서 Nivo를 Linux로 포팅해 실제 iPhone에서 USB, LAN, Tailscale 연결을 검증했고, README는 이 포팅 버전을 안내합니다.",
+      "es": "Portó Nivo a Linux y lo probó en un iPhone físico por USB, LAN y Tailscale en #16; el README ahora lo enlaza."
     }
   },
   "guangtouge82": {
@@ -86,14 +86,14 @@
     "basis": [
       "#18"
     ],
-    "summary": "Traced failing touches on a physical iPhone to a missing display service in #18; Poki now says nothing was sent and points to prepare-device.",
+    "summary": "Traced failing touches on a physical iPhone to a missing display service in #18; Nivo now says nothing was sent and points to prepare-device.",
     "lines": {
-      "en": "Traced failing touches on a physical iPhone to a missing display service in #18; Poki now says nothing was sent and points to prepare-device.",
-      "zh-CN": "在 #18 中把 iPhone 真机触控失败追查到缺少 display service；现在 Poki 会说明没有发送任何输入，并指向 prepare-device。",
-      "zh-TW": "在 #18 把實體 iPhone 觸控失敗追查到缺少 display service；現在 Poki 會說明沒有送出任何輸入，並指向 prepare-device。",
-      "ja": "#18 で実機 iPhone のタッチ失敗の原因が display service の欠如にあると突き止めました。Poki は何も送信されなかったことを伝え、prepare-device を案内します。",
-      "ko": "#18에서 실제 iPhone의 터치 실패 원인이 display service 누락임을 밝혀냈고, 이제 Poki는 아무것도 전송되지 않았다고 알리며 prepare-device를 안내합니다.",
-      "es": "Rastreó en #18 los toques fallidos de un iPhone físico hasta la falta de display service; ahora Poki indica que no se envió nada y apunta a prepare-device."
+      "en": "Traced failing touches on a physical iPhone to a missing display service in #18; Nivo now says nothing was sent and points to prepare-device.",
+      "zh-CN": "在 #18 中把 iPhone 真机触控失败追查到缺少 display service；现在 Nivo 会说明没有发送任何输入，并指向 prepare-device。",
+      "zh-TW": "在 #18 把實體 iPhone 觸控失敗追查到缺少 display service；現在 Nivo 會說明沒有送出任何輸入，並指向 prepare-device。",
+      "ja": "#18 で実機 iPhone のタッチ失敗の原因が display service の欠如にあると突き止めました。Nivo は何も送信されなかったことを伝え、prepare-device を案内します。",
+      "ko": "#18에서 실제 iPhone의 터치 실패 원인이 display service 누락임을 밝혀냈고, 이제 Nivo는 아무것도 전송되지 않았다고 알리며 prepare-device를 안내합니다.",
+      "es": "Rastreó en #18 los toques fallidos de un iPhone físico hasta la falta de display service; ahora Nivo indica que no se envió nada y apunta a prepare-device."
     }
   },
   "Dreaminmaster": {
@@ -126,14 +126,14 @@
     "basis": [
       "#25"
     ],
-    "summary": "Reported in #25 that a natural-language stop request did not interrupt an iMessage task; Poki now replies to mid-task messages and points to /stop.",
+    "summary": "Reported in #25 that a natural-language stop request did not interrupt an iMessage task; Nivo now replies to mid-task messages and points to /stop.",
     "lines": {
-      "en": "Reported in #25 that a natural-language stop request did not interrupt an iMessage task; Poki now replies to mid-task messages and points to /stop.",
-      "zh-CN": "在 #25 中报告了 iMessage 任务不会被自然语言的停止请求打断；现在 Poki 会回复任务中途的消息，并提示使用 /stop。",
-      "zh-TW": "在 #25 回報 iMessage 任務不會被自然語言的停止請求打斷；現在 Poki 會回覆任務途中的訊息，並提示使用 /stop。",
-      "ja": "#25 で、自然言語の停止リクエストでは iMessage のタスクが止まらないことを報告しました。Poki はタスク中のメッセージに返信し、/stop を案内するようになりました。",
-      "ko": "#25에서 자연어 중지 요청으로는 iMessage 작업이 멈추지 않는다고 보고했고, 이제 Poki는 작업 도중 받은 메시지에 답하며 /stop을 안내합니다.",
-      "es": "Reportó en #25 que una petición de detener en lenguaje natural no interrumpía una tarea de iMessage; ahora Poki responde a los mensajes enviados durante la tarea y señala /stop."
+      "en": "Reported in #25 that a natural-language stop request did not interrupt an iMessage task; Nivo now replies to mid-task messages and points to /stop.",
+      "zh-CN": "在 #25 中报告了 iMessage 任务不会被自然语言的停止请求打断；现在 Nivo 会回复任务中途的消息，并提示使用 /stop。",
+      "zh-TW": "在 #25 回報 iMessage 任務不會被自然語言的停止請求打斷；現在 Nivo 會回覆任務途中的訊息，並提示使用 /stop。",
+      "ja": "#25 で、自然言語の停止リクエストでは iMessage のタスクが止まらないことを報告しました。Nivo はタスク中のメッセージに返信し、/stop を案内するようになりました。",
+      "ko": "#25에서 자연어 중지 요청으로는 iMessage 작업이 멈추지 않는다고 보고했고, 이제 Nivo는 작업 도중 받은 메시지에 답하며 /stop을 안내합니다.",
+      "es": "Reportó en #25 que una petición de detener en lenguaje natural no interrumpía una tarea de iMessage; ahora Nivo responde a los mensajes enviados durante la tarea y señala /stop."
     }
   },
   "ScottH1122": {
@@ -233,14 +233,14 @@
     "basis": [
       "demo videos"
     ],
-    "summary": "Recorded demo videos of Poki driving a real iPhone, so new visitors can see what it does before installing anything.",
+    "summary": "Recorded demo videos of Nivo driving a real iPhone, so new visitors can see what it does before installing anything.",
     "lines": {
-      "en": "Recorded demo videos of Poki driving a real iPhone, so new visitors can see what it does before installing anything.",
-      "zh-CN": "录制了 Poki 操作 iPhone 真机的演示视频，让新访客在安装之前就能看到它能做什么。",
-      "zh-TW": "錄製了 Poki 操作實體 iPhone 的示範影片，讓新訪客在安裝之前就能看到它能做什麼。",
-      "ja": "Poki が実機 iPhone を操作するデモ動画を制作し、新しい訪問者がインストール前に何ができるかを確認できるようにしました。",
-      "ko": "Poki가 실제 iPhone을 조작하는 데모 영상을 제작해, 새 방문자가 설치하기 전에 무엇을 할 수 있는지 볼 수 있게 했습니다.",
-      "es": "Grabó vídeos de demostración de Poki controlando un iPhone real, para que los visitantes nuevos vean qué hace antes de instalar nada."
+      "en": "Recorded demo videos of Nivo driving a real iPhone, so new visitors can see what it does before installing anything.",
+      "zh-CN": "录制了 Nivo 操作 iPhone 真机的演示视频，让新访客在安装之前就能看到它能做什么。",
+      "zh-TW": "錄製了 Nivo 操作實體 iPhone 的示範影片，讓新訪客在安裝之前就能看到它能做什麼。",
+      "ja": "Nivo が実機 iPhone を操作するデモ動画を制作し、新しい訪問者がインストール前に何ができるかを確認できるようにしました。",
+      "ko": "Nivo가 실제 iPhone을 조작하는 데모 영상을 제작해, 새 방문자가 설치하기 전에 무엇을 할 수 있는지 볼 수 있게 했습니다.",
+      "es": "Grabó vídeos de demostración de Nivo controlando un iPhone real, para que los visitantes nuevos vean qué hace antes de instalar nada."
     }
   },
   "makirqi-alt": {
@@ -251,14 +251,14 @@
     "basis": [
       "#1"
     ],
-    "summary": "Filed Poki's first issue, #1, on iOS 18.6.2: screenshots worked, accessibility and touch did not, and the clear split made it easy to follow.",
+    "summary": "Filed Nivo's first issue, #1, on iOS 18.6.2: screenshots worked, accessibility and touch did not, and the clear split made it easy to follow.",
     "lines": {
-      "en": "Filed Poki's first issue, #1, on iOS 18.6.2: screenshots worked, accessibility and touch did not, and the clear split made it easy to follow.",
-      "zh-CN": "提交了 Poki 的第一个问题 #1：在 iOS 18.6.2 上截图正常，辅助功能和触控不可用，哪些能用哪些不能写得很清楚。",
-      "zh-TW": "提交了 Poki 的第一個問題 #1：在 iOS 18.6.2 上截圖正常，輔助功能和觸控不可用，哪些能用哪些不能寫得很清楚。",
-      "ja": "Poki 最初の issue #1 を報告。iOS 18.6.2 でスクリーンショットは動き、アクセシビリティとタッチは動かないことを、切り分けてわかりやすく書いてくれました。",
-      "ko": "Poki의 첫 번째 이슈 #1을 올렸습니다. iOS 18.6.2에서 스크린샷은 되고 손쉬운 사용과 터치는 안 된다는 점을 명확히 나누어 적어 주었습니다.",
-      "es": "Abrió el primer issue de Poki, #1, en iOS 18.6.2: las capturas funcionaban, la accesibilidad y el toque no, y la separación clara lo hizo fácil de seguir."
+      "en": "Filed Nivo's first issue, #1, on iOS 18.6.2: screenshots worked, accessibility and touch did not, and the clear split made it easy to follow.",
+      "zh-CN": "提交了 Nivo 的第一个问题 #1：在 iOS 18.6.2 上截图正常，辅助功能和触控不可用，哪些能用哪些不能写得很清楚。",
+      "zh-TW": "提交了 Nivo 的第一個問題 #1：在 iOS 18.6.2 上截圖正常，輔助功能和觸控不可用，哪些能用哪些不能寫得很清楚。",
+      "ja": "Nivo 最初の issue #1 を報告。iOS 18.6.2 でスクリーンショットは動き、アクセシビリティとタッチは動かないことを、切り分けてわかりやすく書いてくれました。",
+      "ko": "Nivo의 첫 번째 이슈 #1을 올렸습니다. iOS 18.6.2에서 스크린샷은 되고 손쉬운 사용과 터치는 안 된다는 점을 명확히 나누어 적어 주었습니다.",
+      "es": "Abrió el primer issue de Nivo, #1, en iOS 18.6.2: las capturas funcionaban, la accesibilidad y el toque no, y la separación clara lo hizo fácil de seguir."
     }
   },
   "mawenhao1028": {
@@ -270,14 +270,14 @@
       "#6",
       "#59"
     ],
-    "summary": "Reported in #6 that usbmuxd listed no iPhone on macOS 27.2; Poki now says so plainly and why a helper stops early (#59).",
+    "summary": "Reported in #6 that usbmuxd listed no iPhone on macOS 27.2; Nivo now says so plainly and why a helper stops early (#59).",
     "lines": {
-      "en": "Reported in #6 that usbmuxd listed no iPhone on macOS 27.2; Poki now says so plainly and why a helper stops early (#59).",
-      "zh-CN": "在 #6 中报告 macOS 27.2 上 usbmuxd 列不出任何 iPhone；Poki 现在会直接说明这一点，以及辅助程序为何提前停止（#59）。",
-      "zh-TW": "在 #6 中回報 macOS 27.2 上 usbmuxd 列不出任何 iPhone；Poki 現在會直接說明這一點，以及輔助程式為何提前停止（#59）。",
-      "ja": "#6 で macOS 27.2 の usbmuxd が iPhone を一覧に出さないことを報告。Poki はそれを明確に伝え、ヘルパーが早く止まる理由も示すようになりました（#59）。",
-      "ko": "#6에서 macOS 27.2의 usbmuxd가 iPhone을 목록에 보이지 않는 문제를 보고했습니다. 이제 Poki는 이를 분명히 알리고 도우미가 일찍 멈춘 이유도 알려 줍니다(#59).",
-      "es": "Informó en #6 de que usbmuxd no listaba ningún iPhone en macOS 27.2; ahora Poki lo dice con claridad y explica por qué un ayudante se detiene antes de tiempo (#59)."
+      "en": "Reported in #6 that usbmuxd listed no iPhone on macOS 27.2; Nivo now says so plainly and why a helper stops early (#59).",
+      "zh-CN": "在 #6 中报告 macOS 27.2 上 usbmuxd 列不出任何 iPhone；Nivo 现在会直接说明这一点，以及辅助程序为何提前停止（#59）。",
+      "zh-TW": "在 #6 中回報 macOS 27.2 上 usbmuxd 列不出任何 iPhone；Nivo 現在會直接說明這一點，以及輔助程式為何提前停止（#59）。",
+      "ja": "#6 で macOS 27.2 の usbmuxd が iPhone を一覧に出さないことを報告。Nivo はそれを明確に伝え、ヘルパーが早く止まる理由も示すようになりました（#59）。",
+      "ko": "#6에서 macOS 27.2의 usbmuxd가 iPhone을 목록에 보이지 않는 문제를 보고했습니다. 이제 Nivo는 이를 분명히 알리고 도우미가 일찍 멈춘 이유도 알려 줍니다(#59).",
+      "es": "Informó en #6 de que usbmuxd no listaba ningún iPhone en macOS 27.2; ahora Nivo lo dice con claridad y explica por qué un ayudante se detiene antes de tiempo (#59)."
     }
   },
   "Zeno6898": {
@@ -311,9 +311,9 @@
       "#69",
       "#70"
     ],
-    "summary": "Shared a full timeline of Runner pairing failing after 25 idle minutes in #69; Poki Setup now points to Loopback and Pairing (#70).",
+    "summary": "Shared a full timeline of Runner pairing failing after 25 idle minutes in #69; Nivo Setup now points to Loopback and Pairing (#70).",
     "lines": {
-      "en": "Shared a full timeline of Runner pairing failing after 25 idle minutes in #69; Poki Setup now points to Loopback and Pairing (#70).",
+      "en": "Shared a full timeline of Runner pairing failing after 25 idle minutes in #69; Nivo Setup now points to Loopback and Pairing (#70).",
       "zh-CN": "在 #69 中给出了 Runner 空闲约 25 分钟后配对失败的完整时间线；设置页现在会指向回环和配对检查（#70）。",
       "zh-TW": "在 #69 中提供了 Runner 閒置約 25 分鐘後配對失敗的完整時間線；設定頁現在會指向回環和配對檢查（#70）。",
       "ja": "#69 で Runner が約 25 分の待機後にペアリングに失敗する経過を詳しく記録。Setup は Loopback と Pairing の確認を案内するようになりました（#70）。",
@@ -350,14 +350,14 @@
       "#75",
       "#77"
     ],
-    "summary": "Made batch calls report an ambiguous device instead of crashing (#74), added POKI_MCP_DEVICE (#75) and an optional per-task approval gate (#77).",
+    "summary": "Made batch calls report an ambiguous device instead of crashing (#74), added NIVO_MCP_DEVICE (#75) and an optional per-task approval gate (#77).",
     "lines": {
-      "en": "Made batch calls report an ambiguous device instead of crashing (#74), added POKI_MCP_DEVICE (#75) and an optional per-task approval gate (#77).",
-      "zh-CN": "让批量调用在设备不明确时给出提示而不是崩溃（#74），并新增 POKI_MCP_DEVICE（#75）和可选的按任务审批（#77）。",
-      "zh-TW": "讓批次呼叫在裝置不明確時給出提示而不是當機（#74），並新增 POKI_MCP_DEVICE（#75）和可選的逐任務核准（#77）。",
-      "ja": "バッチ呼び出しがデバイス不明時にクラッシュせず知らせるようにし（#74）、POKI_MCP_DEVICE（#75）とタスクごとの任意の承認ゲート（#77）を追加しました。",
-      "ko": "배치 호출이 기기가 모호할 때 충돌하지 않고 알려 주도록 했고(#74), POKI_MCP_DEVICE(#75)와 작업별 선택적 승인 단계(#77)를 추가했습니다.",
-      "es": "Hizo que las llamadas por lotes avisen de un dispositivo ambiguo en vez de fallar (#74) y añadió POKI_MCP_DEVICE (#75) y una aprobación opcional por tarea (#77)."
+      "en": "Made batch calls report an ambiguous device instead of crashing (#74), added NIVO_MCP_DEVICE (#75) and an optional per-task approval gate (#77).",
+      "zh-CN": "让批量调用在设备不明确时给出提示而不是崩溃（#74），并新增 NIVO_MCP_DEVICE（#75）和可选的按任务审批（#77）。",
+      "zh-TW": "讓批次呼叫在裝置不明確時給出提示而不是當機（#74），並新增 NIVO_MCP_DEVICE（#75）和可選的逐任務核准（#77）。",
+      "ja": "バッチ呼び出しがデバイス不明時にクラッシュせず知らせるようにし（#74）、NIVO_MCP_DEVICE（#75）とタスクごとの任意の承認ゲート（#77）を追加しました。",
+      "ko": "배치 호출이 기기가 모호할 때 충돌하지 않고 알려 주도록 했고(#74), NIVO_MCP_DEVICE(#75)와 작업별 선택적 승인 단계(#77)를 추가했습니다.",
+      "es": "Hizo que las llamadas por lotes avisen de un dispositivo ambiguo en vez de fallar (#74) y añadió NIVO_MCP_DEVICE (#75) y una aprobación opcional por tarea (#77)."
     }
   },
   "Purelite": {
@@ -475,7 +475,7 @@
     "categories": [
       "community"
     ],
-    "summary": "Reported in #135 that Poki Setup kept asking for the two-factor code after accepting it; under investigation.",
+    "summary": "Reported in #135 that Nivo Setup kept asking for the two-factor code after accepting it; under investigation.",
     "basis": [
       "#135"
     ]
@@ -492,7 +492,7 @@
   },
   "zerocodefast": {
     "status": "excluded",
-    "note": "Issue #132 invited Poki to be listed in a directory; outreach, not a contribution."
+    "note": "Issue #132 invited Nivo to be listed in a directory; outreach, not a contribution."
   },
   "yulunRyanw": {
     "status": "community",
@@ -581,14 +581,14 @@
     "basis": [
       "#362"
     ],
-    "summary": "Found in #362 that the Poki Setup macOS download only ran on Apple silicon; the universal build that followed also runs on Intel Macs.",
+    "summary": "Found in #362 that the Nivo Setup macOS download only ran on Apple silicon; the universal build that followed also runs on Intel Macs.",
     "lines": {
-      "en": "Found in #362 that the Poki Setup macOS download only ran on Apple silicon; the universal build that followed also runs on Intel Macs.",
-      "zh-CN": "在 #362 中发现 Poki Setup 的 macOS 安装包只能在 Apple 芯片上运行；随后的通用版本也能在 Intel Mac 上运行。",
-      "zh-TW": "在 #362 發現 Poki Setup 的 macOS 安裝檔只能在 Apple 晶片上執行；隨後的通用版本也能在 Intel Mac 上執行。",
-      "ja": "#362 で、Poki Setup の macOS 版が Apple シリコンでしか動かないことを見つけ、その後のユニバーサルビルドで Intel Mac でも動くようになりました。",
-      "ko": "#362에서 Poki Setup의 macOS 설치 파일이 Apple 실리콘에서만 실행된다는 것을 찾아냈고, 이후의 유니버설 빌드는 Intel Mac에서도 실행됩니다.",
-      "es": "Descubrió en #362 que la descarga de Poki Setup para macOS solo funcionaba en Apple silicon; la compilación universal posterior también funciona en Mac con Intel."
+      "en": "Found in #362 that the Nivo Setup macOS download only ran on Apple silicon; the universal build that followed also runs on Intel Macs.",
+      "zh-CN": "在 #362 中发现 Nivo Setup 的 macOS 安装包只能在 Apple 芯片上运行；随后的通用版本也能在 Intel Mac 上运行。",
+      "zh-TW": "在 #362 發現 Nivo Setup 的 macOS 安裝檔只能在 Apple 晶片上執行；隨後的通用版本也能在 Intel Mac 上執行。",
+      "ja": "#362 で、Nivo Setup の macOS 版が Apple シリコンでしか動かないことを見つけ、その後のユニバーサルビルドで Intel Mac でも動くようになりました。",
+      "ko": "#362에서 Nivo Setup의 macOS 설치 파일이 Apple 실리콘에서만 실행된다는 것을 찾아냈고, 이후의 유니버설 빌드는 Intel Mac에서도 실행됩니다.",
+      "es": "Descubrió en #362 que la descarga de Nivo Setup para macOS solo funcionaba en Apple silicon; la compilación universal posterior también funciona en Mac con Intel."
     }
   },
   "mgkvibez": {
@@ -617,14 +617,14 @@
     "basis": [
       "social media"
     ],
-    "summary": "Spread the word about Poki on social media and brought in new users.",
+    "summary": "Spread the word about Nivo on social media and brought in new users.",
     "lines": {
-      "en": "Spread the word about Poki on social media and brought in new users.",
-      "zh-CN": "在社交媒体上推广 Poki，带来了新用户。",
-      "zh-TW": "在社群媒體上推廣 Poki，帶來了新使用者。",
-      "ja": "ソーシャルメディアで Poki を広め、新しいユーザーを呼び込みました。",
-      "ko": "소셜 미디어에서 Poki를 알려 새로운 사용자를 끌어들였습니다.",
-      "es": "Dio a conocer Poki en las redes sociales y atrajo a nuevos usuarios."
+      "en": "Spread the word about Nivo on social media and brought in new users.",
+      "zh-CN": "在社交媒体上推广 Nivo，带来了新用户。",
+      "zh-TW": "在社群媒體上推廣 Nivo，帶來了新使用者。",
+      "ja": "ソーシャルメディアで Nivo を広め、新しいユーザーを呼び込みました。",
+      "ko": "소셜 미디어에서 Nivo를 알려 새로운 사용자를 끌어들였습니다.",
+      "es": "Dio a conocer Nivo en las redes sociales y atrajo a nuevos usuarios."
     }
   }
 }

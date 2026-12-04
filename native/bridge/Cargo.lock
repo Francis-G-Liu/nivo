@@ -815,6 +815,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nivo-native"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "idevice",
+ "libc",
+ "plist",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "ns-keyed-archive"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1024,20 +1038,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "82c39e020f2d8d361e91a434cfe26bc7c3e21ae54414379816d0110f3f7ca121"
 dependencies = [
  "plist",
-]
-
-[[package]]
-name = "poki-native"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "idevice",
- "libc",
- "plist",
- "serde",
- "serde_json",
- "tokio",
- "uuid",
 ]
 
 [[package]]

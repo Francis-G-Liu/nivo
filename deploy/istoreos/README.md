@@ -1,4 +1,4 @@
-# Poki on iStoreOS (aarch64, Docker)
+# Nivo on iStoreOS (aarch64, Docker)
 
 Runs the MCP daemon — and optionally the Telegram channel — on an iStoreOS router so the iPhone can be driven without a Mac staying awake. The phone is reached over Wi-Fi with RemotePairing; the USB path is optional.
 
@@ -8,10 +8,10 @@ Measured on an EasePi A2 (RK3568, 4 GB RAM, no swap), iStoreOS 25.12.6, Docker 2
 
 The host is **musl** (`/lib/ld-musl-aarch64.so.1`). Two consequences:
 
-- Node 24 has no musl aarch64 build in the distribution feeds, and Poki requires Node 24+.
+- Node 24 has no musl aarch64 build in the distribution feeds, and Nivo requires Node 24+.
 - The native bridge is compiled against glibc, because `aws-lc-sys` is painful to build for musl and the toolchain is not installable on the router.
 
-So everything runs in a `node:24-bookworm-slim` based image (`poki:linux`). The router itself only needs Docker.
+So everything runs in a `node:24-bookworm-slim` based image (`nivo:linux`). The router itself only needs Docker.
 
 ## Requirements
 
@@ -24,32 +24,32 @@ So everything runs in a `node:24-bookworm-slim` based image (`poki:linux`). The 
 Every command below runs **on the router**, over SSH, from the checkout directory unless stated otherwise. Clone into the data disk, not the overlay:
 
 ```sh
-mkdir -p /mnt/data/poki
-git clone https://github.com/JosssphZhou/poki.git /mnt/data/poki/src
-cd /mnt/data/poki/src
+mkdir -p /mnt/data/nivo
+git clone https://github.com/Francis-G-Liu/nivo.git /mnt/data/nivo/src
+cd /mnt/data/nivo/src
 ```
 
-`/mnt/data/poki/src` is then mounted at `/app` in the runtime container, so the daemon runs the source you cloned rather than a copy baked into the image.
+`/mnt/data/nivo/src` is then mounted at `/app` in the runtime container, so the daemon runs the source you cloned rather than a copy baked into the image.
 
 ## 1. Build the native bridge
 
-`poki-native` and `idevice-tools` must be compiled **on the router**, inside a container, because the Mac cannot produce a glibc aarch64 binary without an extra toolchain.
+`nivo-native` and `idevice-tools` must be compiled **on the router**, inside a container, because the Mac cannot produce a glibc aarch64 binary without an extra toolchain.
 
-Run this from the checkout root (`/mnt/data/poki/src`):
+Run this from the checkout root (`/mnt/data/nivo/src`):
 
 ```sh
-docker run -d --name poki-build \
-  -v /mnt/data/poki/src:/src \
-  -v /mnt/data/poki/build:/out \
-  -v /mnt/data/poki/cargo-home:/cargo \
+docker run -d --name nivo-build \
+  -v /mnt/data/nivo/src:/src \
+  -v /mnt/data/nivo/build:/out \
+  -v /mnt/data/nivo/cargo-home:/cargo \
   -e CARGO_HOME=/cargo \
   -e JOBS=1 \
   -e PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  -w /src rust:1-bookworm sh /src/deploy/istoreos/build-poki.sh
-docker wait poki-build
+  -w /src rust:1-bookworm sh /src/deploy/istoreos/build-nivo.sh
+docker wait nivo-build
 ```
 
-`deploy/istoreos/build-poki.sh` clones `jkcoxson/idevice` at the revision `bin/setup` pins, builds `idevice-tools`, then builds `poki-native` into `/out`. It overrides the workspace profile (`lto = false`, `codegen-units = 16`); the default `lto = true` makes this take far longer than the ~42 minutes measured at `JOBS=2`.
+`deploy/istoreos/build-nivo.sh` clones `jkcoxson/idevice` at the revision `bin/setup` pins, builds `idevice-tools`, then builds `nivo-native` into `/out`. It overrides the workspace profile (`lto = false`, `codegen-units = 16`); the default `lto = true` makes this take far longer than the ~42 minutes measured at `JOBS=2`.
 
 `JOBS=1` or `JOBS=2`. Four A55 cores and no swap will OOM at higher parallelism. `docker wait` blocks until the build exits, which is the only signal that it finished: `docker run -d` returns immediately.
 
@@ -61,7 +61,7 @@ From `deploy/istoreos`:
 
 ```sh
 cd deploy/istoreos
-docker build -t poki:linux .
+docker build -t nivo:linux .
 ```
 
 The image adds `python3`, which `native/devices.py` needs for the usbmuxd socket and `bin/prepare-remote.mjs` needs at pairing time.
@@ -69,7 +69,7 @@ The image adds `python3`, which `native/devices.py` needs for the usbmuxd socket
 The MCP server dependencies are not part of the image, so install them into the checkout itself. From the checkout root:
 
 ```sh
-docker run --rm -v /mnt/data/poki/src:/app -w /app poki:linux npm ci --no-audit --no-fund
+docker run --rm -v /mnt/data/nivo/src:/app -w /app nivo:linux npm ci --no-audit --no-fund
 ```
 
 Do not copy `node_modules` from a Mac: `sharp` ships per-platform binaries and the arm64 macOS build will not load on Linux.
@@ -79,28 +79,28 @@ Do not copy `node_modules` from a Mac: `sharp` ships per-platform binaries and t
 From `deploy/istoreos`:
 
 ```sh
-BASE_DIR=/mnt/data/poki sh run-poki.sh
+BASE_DIR=/mnt/data/nivo sh run-nivo.sh
 ```
 
-The script generates a bearer token into `$BASE_DIR/token` (0600), writes the container's environment to `$BASE_DIR/poki.env` (0600) and passes it with `--env-file`, then starts the container with `--network host`. It prints the endpoint path, the token path, the bind address and the Host allowlist — not the token.
+The script generates a bearer token into `$BASE_DIR/token` (0600), writes the container's environment to `$BASE_DIR/nivo.env` (0600) and passes it with `--env-file`, then starts the container with `--network host`. It prints the endpoint path, the token path, the bind address and the Host allowlist — not the token.
 
 `--env-file` keeps the token off the command line and out of shell history. It does **not** hide it from `docker inspect`: Docker reads the file client-side and stores the variables in the container's `Config.Env`. Anyone who can run `docker inspect` on the router is effectively root already, so this is about not leaking the secret into logs and process listings.
 
-The token is fixed across restarts through `POKI_MCP_TOKEN`; otherwise the daemon generates a fresh one every launch and every client breaks. To rotate it, delete `$BASE_DIR/token` and rerun `run-poki.sh`, then update the clients.
+The token is fixed across restarts through `NIVO_MCP_TOKEN`; otherwise the daemon generates a fresh one every launch and every client breaks. To rotate it, delete `$BASE_DIR/token` and rerun `run-nivo.sh`, then update the clients.
 
 The daemon listens on the router's `br-lan` address and on `127.0.0.1`. The loopback listener is not optional: `src/stdio.mjs` accepts a `127.0.0.1` endpoint only, and the agent, `bin/call.mjs` and the pairing helper all reach the daemon through it. `mcp.json` therefore always records the loopback URL, and the LAN address is for other machines.
 
-Configuration goes through three environment variables that this branch adds to `src/daemon.mjs`. The two columns are different: the daemon's defaults apply when a variable is unset, and `run-poki.sh` sets all three explicitly for a router.
+Configuration goes through three environment variables that this branch adds to `src/daemon.mjs`. The two columns are different: the daemon's defaults apply when a variable is unset, and `run-nivo.sh` sets all three explicitly for a router.
 
-| Variable | Daemon default | What `run-poki.sh` sets |
+| Variable | Daemon default | What `run-nivo.sh` sets |
 | --- | --- | --- |
-| `POKI_BIND_HOST` | `127.0.0.1` | the `br-lan` address, else `127.0.0.1`; accepts a comma-separated list, and `127.0.0.1` is always added |
-| `POKI_HOST_ALLOW` | unset, so `localhostHostValidation()` applies | `127.0.0.1` plus the `br-lan` address |
-| `POKI_MCP_TOKEN` | random per start | the contents of `$BASE_DIR/token` |
+| `NIVO_BIND_HOST` | `127.0.0.1` | the `br-lan` address, else `127.0.0.1`; accepts a comma-separated list, and `127.0.0.1` is always added |
+| `NIVO_HOST_ALLOW` | unset, so `localhostHostValidation()` applies | `127.0.0.1` plus the `br-lan` address |
+| `NIVO_MCP_TOKEN` | random per start | the contents of `$BASE_DIR/token` |
 
-When `POKI_HOST_ALLOW` is set it replaces `localhostHostValidation()`, which otherwise rejects any non-loopback `Host` with `403`. It must contain `127.0.0.1` itself: local clients are pinned to that name, so an entry for `localhost` or `[::1]` does not cover the `Host: 127.0.0.1:47825` they send, and they are locked out.
+When `NIVO_HOST_ALLOW` is set it replaces `localhostHostValidation()`, which otherwise rejects any non-loopback `Host` with `403`. It must contain `127.0.0.1` itself: local clients are pinned to that name, so an entry for `localhost` or `[::1]` does not cover the `Host: 127.0.0.1:47825` they send, and they are locked out.
 
-Clients must send `X-Poki-MCP-Session`; the daemon answers `400` without it.
+Clients must send `X-Nivo-MCP-Session`; the daemon answers `400` without it.
 
 **The bridge is plain HTTP.** The bearer token is the only control, so it is exactly as safe as the network it crosses: keep the daemon on a LAN or tailnet you trust, keep guest Wi-Fi off that segment, and reach it over a tailnet rather than a forwarded port when the client is somewhere else.
 
@@ -108,12 +108,12 @@ Clients must send `X-Poki-MCP-Session`; the daemon answers `400` without it.
 ```json
 {
   "mcpServers": {
-    "poki": {
+    "nivo": {
       "type": "http",
       "url": "http://ROUTER-LAN-IP:47825/mcp",
       "headers": {
         "Authorization": "Bearer TOKEN",
-        "X-Poki-MCP-Session": "client-1"
+        "X-Nivo-MCP-Session": "client-1"
       }
     }
   }
@@ -141,7 +141,7 @@ state/remote/UDID/config.json      pairing_file -> /state/remote/UDID/pairing.pl
 state/remote-devices.json          config_path  -> /state/remote/UDID/config.json
 ```
 
-A host path such as `/mnt/data/poki/state/...` makes the helper exit immediately with `No such file or directory (os error 2)`, which the daemon reports as `Remote helper stopped before becoming ready (exit code 1)` followed by the helper's stderr.
+A host path such as `/mnt/data/nivo/state/...` makes the helper exit immediately with `No such file or directory (os error 2)`, which the daemon reports as `Remote helper stopped before becoming ready (exit code 1)` followed by the helper's stderr.
 
 `pairing.plist` is portable between machines: it holds the host key, not the machine identity, so generating it on a Mac and running it on the router works.
 
@@ -154,10 +154,10 @@ Settings → Privacy & Security → Developer Mode → **Enable UI Automation**.
 From `deploy/istoreos`:
 
 ```sh
-mkdir -p /mnt/data/poki/telegram
-cp telegram.json.example /mnt/data/poki/telegram/telegram.json   # then edit device and auth
-(umask 077; read -rs TOKEN; printf '%s' "$TOKEN" > /mnt/data/poki/telegram-token)   # paste the bot token
-docker run --rm -v /mnt/data/poki/src:/app -w /app/agent poki:linux npm ci --no-audit --no-fund
+mkdir -p /mnt/data/nivo/telegram
+cp telegram.json.example /mnt/data/nivo/telegram/telegram.json   # then edit device and auth
+(umask 077; read -rs TOKEN; printf '%s' "$TOKEN" > /mnt/data/nivo/telegram-token)   # paste the bot token
+docker run --rm -v /mnt/data/nivo/src:/app -w /app/agent nivo:linux npm ci --no-audit --no-fund
 sh start-telegram.sh --check
 sh start-telegram.sh
 ```
@@ -172,7 +172,7 @@ sh start-telegram.sh
 
 ```sh
 # read without echoing, so the key is not in shell history and the file is never 0644
-(umask 077; read -rs KEY; printf '%s' "$KEY" > /mnt/data/poki/openai-key)
+(umask 077; read -rs KEY; printf '%s' "$KEY" > /mnt/data/nivo/openai-key)
 ```
 
 `start-telegram.sh` copies that file into the env file on every start.
@@ -180,15 +180,15 @@ sh start-telegram.sh
 **ChatGPT sign-in.** `"auth": "chatgpt"` reads a credentials file instead. Sign in with a browser anywhere, into a path of its own rather than the one your Mac uses day to day:
 
 ```sh
-POKI_AGENT_AUTH_FILE=/tmp/router-auth.json poki login --auth chatgpt
-install -m 600 /tmp/router-auth.json /mnt/data/poki/telegram/auth.json && rm /tmp/router-auth.json
+NIVO_AGENT_AUTH_FILE=/tmp/router-auth.json nivo login --auth chatgpt
+install -m 600 /tmp/router-auth.json /mnt/data/nivo/telegram/auth.json && rm /tmp/router-auth.json
 ```
 
 On the router that file is `$BASE_DIR/telegram/auth.json`, and it appears in the container as `/tg/auth.json`, because `$CONF_DIR` is already mounted at `/tg`. It is not mounted separately and it must stay writable: the agent refreshes its access token and writes the file back, so a read-only mount turns the next refresh into `Credential store modify failed` and every task after it fails.
 
 Do not point the container at your Mac's own `~/.pi/agent/auth.json` and keep using that Mac for tasks. One sign-in copied to two machines holds one refresh token, and the first refresh on either side invalidates the other.
 
-The worker talks to the daemon through `src/stdio.mjs`, which reads the loopback endpoint from `/state/mcp.json`, so `--network host` matters. Copy the model configuration from `~/.config/poki-agent` into `$BASE_DIR/agent-config` and mount it at `/root/.config/poki-agent`; set `HOME=/root` or the agent will not find it.
+The worker talks to the daemon through `src/stdio.mjs`, which reads the loopback endpoint from `/state/mcp.json`, so `--network host` matters. Copy the model configuration from `~/.config/nivo-agent` into `$BASE_DIR/agent-config` and mount it at `/root/.config/nivo-agent`; set `HOME=/root` or the agent will not find it.
 
 The bot must not have a webhook — the worker polls and refuses to start otherwise. `getUpdates` returns nothing until the owner sends the bot a message, so configure `allowedUsers` after that first message.
 
@@ -202,7 +202,7 @@ Rejected by design: `install_app`, `uninstall_app`, `terminate_app`, clipboard t
 
 | Symptom | Cause |
 | --- | --- |
-| `deadline has elapsed` on every call | A stale `poki-native --remote-server` from an earlier run holds the phone. `pkill -f "poki-native --remote-server"` and remove `/tmp/poki-remote-*/​*.sock`. |
+| `deadline has elapsed` on every call | A stale `nivo-native --remote-server` from an earlier run holds the phone. `pkill -f "nivo-native --remote-server"` and remove `/tmp/nivo-remote-*/​*.sock`. |
 | `Pair verify failed` | The configured host is a different device. Find the right IP with `dns-sd -B _remotepairing._tcp`; do not trust ARP, iPhones rotate their Wi-Fi MAC. |
 | `service not found` | UI Automation is off, or the phone is locked. |
 | `A message worker already owns this state directory` | The lock records a PID that a new container reused. `start-telegram.sh` removes it before starting. |

@@ -1,5 +1,5 @@
 # One-time contributor sign-off (CONTRIBUTOR_AGREEMENT.md). A pull request's author agrees once by
-# commenting "I agree to the Poki Contributor Agreement"; that is saved to signatures.json on the
+# commenting "I agree to the Nivo Contributor Agreement"; that is saved to signatures.json on the
 # contributor-signatures branch and covers their later pull requests. Each pull request gets the
 # commit status "Contributor agreement".
 #
@@ -12,8 +12,8 @@
 # history, so a run that GitHub drops from the queue loses nothing. A push to main that changes the
 # agreement (a new version), and a manual run, decide every open pull request again.
 #
-# Comments and the signatures file are written as the Poki Repo Bot GitHub App (secrets
-# POKI_BOT_APP_ID and POKI_BOT_PRIVATE_KEY; it needs Contents and Pull requests write). If its
+# Comments and the signatures file are written as the Nivo Repo Bot GitHub App (secrets
+# NIVO_BOT_APP_ID and NIVO_BOT_PRIVATE_KEY; it needs Contents and Pull requests write). If its
 # token cannot be made or GitHub rejects it, the workflow's own token is used and they come from
 # github-actions.
 name: Contributor agreement
@@ -29,7 +29,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write        # the signatures branch, when Poki Repo Bot's token is missing
+  contents: write        # the signatures branch, when Nivo Repo Bot's token is missing
   pull-requests: write   # the comment, same case
   statuses: write        # the "Contributor agreement" status
 
@@ -41,7 +41,7 @@ jobs:
   agreement:
     if: >-
       github.event_name != 'issue_comment' ||
-      (github.event.issue.pull_request && contains(github.event.comment.body, 'Poki Contributor Agreement'))
+      (github.event.issue.pull_request && contains(github.event.comment.body, 'Nivo Contributor Agreement'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -49,8 +49,8 @@ jobs:
         continue-on-error: true
         uses: actions/create-github-app-token@v1
         with:
-          app-id: ${{ secrets.POKI_BOT_APP_ID }}
-          private-key: ${{ secrets.POKI_BOT_PRIVATE_KEY }}
+          app-id: ${{ secrets.NIVO_BOT_APP_ID }}
+          private-key: ${{ secrets.NIVO_BOT_PRIVATE_KEY }}
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}

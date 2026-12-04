@@ -7,7 +7,7 @@
 // MIT License, Copyright (c) 2026 Henry Yuan. Interpolated text, the phase spring and margins kept
 // concentric with the island's corners are from leepokai/Codync (commit 848070d,
 // apps/ios/Widgets/CodyncWidgets.swift), Copyright 2026 Po Kai Lee, Apache License 2.0. The layout,
-// the bear that rises from the bottom edge, the two-line compact island and the colours are Poki's
+// the bear that rises from the bottom edge, the two-line compact island and the colours are Nivo's
 // own: ESP-344's final design (定稿规格, drawn at 402 by 874 points). The design draws to the island's
 // edge; iOS does not (see `ActivityMetrics.islandClip`), so what stood on the edge stands on the
 // system's line instead. Run as a real Live Activity on the iOS 27 simulator; not yet on a phone.
@@ -111,7 +111,7 @@ extension ActivityFace.Bottom {
     /// A run in an app, or with a plan, draws the line that says work goes on.
     var hasLine: Bool { if case .progress(let line, _) = self { line } else { false } }
     var isProgress: Bool { if case .progress = self { true } else { false } }
-    /// One button across the card (Continue, Answer in Poki): the time goes beside it.
+    /// One button across the card (Continue, Answer in Nivo): the time goes beside it.
     var isHandoff: Bool { switch self { case .handoff, .answer: true; default: false } }
     var isApproval: Bool { if case .approval = self { true } else { false } }
 }
@@ -121,7 +121,7 @@ extension ActivityFace {
     var hasKicker: Bool { kicker != nil || event != nil }
 
     /// Where the outside agent's badge goes (ESP-344 定稿规格, section 14): after the app's name while
-    /// Poki works; after the reason while it waits for an answer on the island (on the card the reason
+    /// Nivo works; after the reason while it waits for an answer on the island (on the card the reason
     /// may take two lines, so there it stays left of the countdown); beside the small value otherwise.
     enum BadgePlace { case afterPlace, afterReason, besideValue }
     func badgePlace(_ surface: ActivitySurface) -> BadgePlace {
@@ -307,7 +307,7 @@ struct IslandBottom: View {
         }
         .frame(height: height)
         .frame(maxWidth: .infinity)
-        // A talk with Poki is on: the brand band along the island's lower edge, under the words.
+        // A talk with Nivo is on: the brand band along the island's lower edge, under the words.
         .background(alignment: .bottom) {
             if face.talkGlow, !dimmed { TalkGlow().transition(.opacity) }
         }
@@ -613,7 +613,7 @@ private struct Kicker: View {
 private struct Title: View {
     var face: ActivityFace
     var palette: ActivityPalette
-    /// The Lock Screen's short cards say Poki's state in large type.
+    /// The Lock Screen's short cards say Nivo's state in large type.
     var large = false
     private let theme = ActivityTheme.current
     var body: some View {
@@ -625,7 +625,7 @@ private struct Title: View {
                 .contentTransition(.numericText())
         } else {
             // 19 points semibold for a step and a finished run, 20 bold for a question or a thing to do,
-            // 24 bold for Poki's state on a short Lock Screen card.
+            // 24 bold for Nivo's state on a short Lock Screen card.
             // A title of two lines (a question) grows with its words instead of keeping one line's height.
             let stepLike = face.size == .working || face.size == .low
             let lines = large ? 1 : max(face.contentLines, 1)
@@ -714,7 +714,7 @@ private struct StateSymbol: View {
     }
 }
 
-/// What sits at the bottom of a card: Stop, the approval's buttons, Done, Open Poki, or the setup
+/// What sits at the bottom of a card: Stop, the approval's buttons, Done, Open Nivo, or the setup
 /// steps. On the expanded island a run's Stop is the round button beside the words instead.
 private struct Control: View {
     var face: ActivityFace
@@ -740,9 +740,9 @@ private struct Control: View {
         case .handoff(let id):
             HandoffDoneButton(handoffID: id, surface: surface)
                 .transition(.activityRow)
-        case .openPoki, .answer:
+        case .openNivo, .answer:
             Link(destination: face.link) {
-                Text(face.bottom == .answer ? String(activity: "Answer in Poki") : String(activity: "Open Poki"))
+                Text(face.bottom == .answer ? String(activity: "Answer in Nivo") : String(activity: "Open Nivo"))
                     .font(theme.button)
                     .foregroundStyle(palette.text)
                     .frame(maxWidth: .infinity, minHeight: ActivityMetrics.button, maxHeight: ActivityMetrics.button)
@@ -972,7 +972,7 @@ struct StopButton: View {
     }
 }
 
-/// End during a talk with Poki: ends the talk and closes the microphone; a task Poki is on goes on.
+/// End during a talk with Nivo: ends the talk and closes the microphone; a task Nivo is on goes on.
 /// Beside the island's Stop, a circle with the microphone struck through; elsewhere a white capsule
 /// that says End, drawn as Stop is. Ending a talk here is pull request #250's interaction.
 struct EndTalkButton: View {

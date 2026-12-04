@@ -163,7 +163,7 @@ export class Devices {
     if (this.resolved) { this.access(this.resolved); return this.resolved; }
     const list = await this.inventory(true);
     // A configured default spares every call a device argument when a simulator is also booted.
-    const query = this.requested ?? this.selected ?? (process.env.POKI_MCP_DEVICE || undefined);
+    const query = this.requested ?? this.selected ?? (process.env.NIVO_MCP_DEVICE || undefined);
     let matches = query ? list.filter(d => names(d, query)) : list.filter(d => d.kind === 'physical' || d.state === 'Booted');
     if (query && !matches.length) {
       for (const d of list.filter(d => d.kind === 'physical')) {
@@ -490,7 +490,7 @@ export class Devices {
     try { result = await phase('input', () => this.bridge(command)); }
     catch (error) { result = { outcome: 'unknown', error: error.message, stopped: Boolean(stopped(error)), stop_reason: stopped(error) ? stoppingReason(error) : 'unknown', instruction: 'Input may have been delivered. Inspect the screen before retrying.', isError: true }; }
     if (target.kind === 'physical' && result.outcome !== 'not_sent' && result.sent !== false) this.physicalInputs.set(target.id, target);
-    if (result.reason === 'display_service_missing') result = { ...result, instruction: `No input was sent. This iPhone does not provide com.apple.coredevice.displayservice, which touch and text input need. Screenshots and accessibility work without it, so they do not show whether input is available. Run node bin/prepare-device.mjs ${target.id} from the Poki checkout to install a developer disk image that provides it. See docs/physical-iphone.md#touch-and-text-input-fail.` };
+    if (result.reason === 'display_service_missing') result = { ...result, instruction: `No input was sent. This iPhone does not provide com.apple.coredevice.displayservice, which touch and text input need. Screenshots and accessibility work without it, so they do not show whether input is available. Run node bin/prepare-device.mjs ${target.id} from the Nivo checkout to install a developer disk image that provides it. See docs/physical-iphone.md#touch-and-text-input-fail.` };
     this.lastInputAt = performance.now();
     this.lastInputCompletedAt = new Date().toISOString();
     if (target.kind === 'physical') {
@@ -516,10 +516,10 @@ export class Devices {
     this.requested = args.device ?? previous;
     try {
       checkWork();
-      if (name !== 'poki_mcp_status' && name !== 'stop_recording') await requireCurrentCode();
+      if (name !== 'nivo_mcp_status' && name !== 'stop_recording') await requireCurrentCode();
       if (approvedTools.has(name)) await this.target();
       // Says on the result who let it run, so an agent can tell a gated call from an ordinary one.
-      const approval = !approvedTools.has(name) ? undefined : process.env.POKI_MCP_APPROVAL_MODE === 'allow' ? { mode: 'operator-preapproved', approved_by: 'operator' } : { mode: 'ask-human', approved_by: 'human' };
+      const approval = !approvedTools.has(name) ? undefined : process.env.NIVO_MCP_APPROVAL_MODE === 'allow' ? { mode: 'operator-preapproved', approved_by: 'operator' } : { mode: 'ask-human', approved_by: 'human' };
       if (approval?.mode === 'ask-human') {
         const detail = args.path ?? args.project_path ?? args.bundle_id ?? args.url ?? (name === 'set_clipboard' ? `${Buffer.byteLength(args.text)} 字节的文本` : '');
         const action = { install_app: '安装应用', uninstall_app: '卸载应用', build_and_run: '构建并运行应用', open_url: '打开链接', download_app_container: '下载应用数据', get_clipboard: '读取剪贴板', set_clipboard: '写入剪贴板' }[name];
@@ -533,7 +533,7 @@ export class Devices {
       }
       switch (name) {
         case 'acquire_device': return text(await this.coordinator.acquire(this, await this.target(false), args.ttl_seconds ?? 120));
-        case 'poki_mcp_status': return text({ update: await updateNotice(), implementation: `Poki MCP ${version}`, ...await buildInfo(), registered_device_tools: 53, observation_tools: 1, management_tools: 4, transport_tools: 2, total_tools: definitions.length, devices: (await this.inventory()).length, selected: this.selected ?? null, approval_mode: process.env.POKI_MCP_APPROVAL_MODE === 'allow' ? 'operator-preapproved' : 'ask-human', approval_covers: [...approvedTools], approval_scope: 'Only the tools in approval_covers ask for approval. Taps, typing and other input inside apps, including a delete confirmed with a tap, are not gated.' });
+        case 'nivo_mcp_status': return text({ update: await updateNotice(), implementation: `Nivo MCP ${version}`, ...await buildInfo(), registered_device_tools: 53, observation_tools: 1, management_tools: 4, transport_tools: 2, total_tools: definitions.length, devices: (await this.inventory()).length, selected: this.selected ?? null, approval_mode: process.env.NIVO_MCP_APPROVAL_MODE === 'allow' ? 'operator-preapproved' : 'ask-human', approval_covers: [...approvedTools], approval_scope: 'Only the tools in approval_covers ask for approval. Taps, typing and other input inside apps, including a delete confirmed with a tap, are not gated.' });
         case 'list_devices': {
           const devices = await this.describeDevices(args.include_all_simulators);
           return text({ devices, ...(devices.some(d => d.kind === 'physical') ? {} : { notice: noUsbDevice }), ...(args.include_all_simulators ? { simulator_models: await simulatorModels() } : {}) });
@@ -577,7 +577,7 @@ export class Devices {
           return { content: [...text({ observation: this.observation(frame) }).content, { type: 'text', text: `Screen: ${frame.width} × ${frame.height} points. Image width: ${width} pixels. Coordinates for tools are screen points. Source: lossless device capture. Captured through the developer screenshot service; not saved to the device's Photos library.\nPrompt check: ${JSON.stringify(prompt)}` }, { type:'image',data:jpeg.toString('base64'),mimeType:'image/jpeg' }] };
         }
         case 'save_screenshot': {
-          let path = args.path ?? join(homedir(), 'Pictures', 'Poki MCP');
+          let path = args.path ?? join(homedir(), 'Pictures', 'Nivo MCP');
           if (path.startsWith('~/')) path = join(homedir(),path.slice(2));
           if (!isAbsolute(path)) throw new Error('Screenshot path must be absolute.');
           const isDirectory = await stat(path).then(s=>s.isDirectory()).catch(()=>!extname(path));

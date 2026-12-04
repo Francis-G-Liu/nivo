@@ -2,7 +2,7 @@
 
 The prebuilt package uses the idevice revision pinned in `bin/setup`. Its MIT license is included at `native/bridge/LICENSE.idevice`.
 
-The upstream `tools/src/installcoordination_proxy.rs` contains an absolute developer-home path for a diagnostic packet capture. The release build replaces that string with `/tmp/idevice-capture.pcap`. This affects only the upstream `installcoordination_proxy` diagnostic command's capture destination. Poki uses its own native InstallationProxy implementation. Other upstream code is unchanged.
+The upstream `tools/src/installcoordination_proxy.rs` contains an absolute developer-home path for a diagnostic packet capture. The release build replaces that string with `/tmp/idevice-capture.pcap`. This affects only the upstream `installcoordination_proxy` diagnostic command's capture destination. Nivo uses its own native InstallationProxy implementation. Other upstream code is unchanged.
 
 To reproduce this replacement after obtaining the pinned source, run from the repository root:
 
@@ -22,8 +22,8 @@ PY
 Build the native executables with path remapping. Keep the repository mapping last so it takes precedence over broader mappings:
 
 ```sh
-export RUSTFLAGS="--remap-path-prefix=$HOME=/builder --remap-path-prefix=/Volumes=/build --remap-path-prefix=$PWD=/poki"
-export CFLAGS="-ffile-prefix-map=$HOME=/builder -ffile-prefix-map=/Volumes=/build -ffile-prefix-map=$PWD=/poki"
+export RUSTFLAGS="--remap-path-prefix=$HOME=/builder --remap-path-prefix=/Volumes=/build --remap-path-prefix=$PWD=/nivo"
+export CFLAGS="-ffile-prefix-map=$HOME=/builder -ffile-prefix-map=/Volumes=/build -ffile-prefix-map=$PWD=/nivo"
 export CXXFLAGS="$CFLAGS"
 export MACOSX_DEPLOYMENT_TARGET=15.0
 ./bin/build-native

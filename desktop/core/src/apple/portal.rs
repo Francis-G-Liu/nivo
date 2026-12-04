@@ -345,10 +345,10 @@ pub fn turned_token_away(e: &Error) -> bool {
 fn portal_error(code: i64, text: String) -> Error {
     let t = match code {
         7460 => "This team has registered its limit of devices. Remove one at developer.apple.com, or use another Apple ID.".to_string(),
-        3250 | 7250 => "A free Apple ID can only sign three apps at a time, and Apple counts Poki's extensions. Remove another sideloaded app from your developer account and try again.".to_string(),
+        3250 | 7250 => "A free Apple ID can only sign three apps at a time, and Apple counts Nivo's extensions. Remove another sideloaded app from your developer account and try again.".to_string(),
         9100 | 7460_0 => text,
         35 => "Apple's developer agreement has changed. Open developer.apple.com once, accept it, then try again.".to_string(),
-        // Apple's own words ("Your session has expired. Please log in.") name no way back. Poki's
+        // Apple's own words ("Your session has expired. Please log in.") name no way back. Nivo's
         // sentence is the one the apps know, translate and offer Sign In Again for.
         _ if is_expired_session(code, &text) => return Error::NeedsPerson(super::gsa::SESSION_EXPIRED.into()),
         _ if text.is_empty() => format!("The developer portal refused the request (code {code})."),

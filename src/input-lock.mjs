@@ -1,10 +1,10 @@
-// Opt-in scheduling for a daemon shared by several MCP clients (POKI_INPUT_LOCK=1).
+// Opt-in scheduling for a daemon shared by several MCP clients (NIVO_INPUT_LOCK=1).
 //
 // Without it, Coordination runs every tool call from every session one after another. With it,
 // each session keeps its own order, read-only tools run beside other sessions' work (capped by
-// POKI_MAX_CONCURRENT_READS), and tools that change the screen take a lock on their device,
+// NIVO_MAX_CONCURRENT_READS), and tools that change the screen take a lock on their device,
 // because one phone has one screen. A call that cannot get the lock within
-// POKI_INPUT_LOCK_WAIT_MS fails with an error that names the holder.
+// NIVO_INPUT_LOCK_WAIT_MS fails with an error that names the holder.
 //
 // The lock lives in this process. Two daemons driving one phone are not supported.
 
@@ -18,10 +18,10 @@ function positiveInteger(value, fallback, name) {
 }
 
 export function inputLockFromEnv(env = process.env) {
-  if (env.POKI_INPUT_LOCK !== '1') return undefined;
+  if (env.NIVO_INPUT_LOCK !== '1') return undefined;
   return new InputLock({
-    waitMs: positiveInteger(env.POKI_INPUT_LOCK_WAIT_MS, 30000, 'POKI_INPUT_LOCK_WAIT_MS'),
-    maxReads: Math.max(1, positiveInteger(env.POKI_MAX_CONCURRENT_READS, 4, 'POKI_MAX_CONCURRENT_READS')),
+    waitMs: positiveInteger(env.NIVO_INPUT_LOCK_WAIT_MS, 30000, 'NIVO_INPUT_LOCK_WAIT_MS'),
+    maxReads: Math.max(1, positiveInteger(env.NIVO_MAX_CONCURRENT_READS, 4, 'NIVO_MAX_CONCURRENT_READS')),
   });
 }
 

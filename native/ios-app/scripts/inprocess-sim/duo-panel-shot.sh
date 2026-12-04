@@ -2,7 +2,7 @@
 # Run against this checkout or an older native source directory, using a booted iOS simulator.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-NATIVE="${2:-$HERE/../../Poki/Native}"
+NATIVE="${2:-$HERE/../../Nivo/Native}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"

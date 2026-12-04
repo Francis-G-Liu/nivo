@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One screen per scenario, picked from the menu or with `pokigym://<scenario>`. Every screen has a
+/// One screen per scenario, picked from the menu or with `nivogym://<scenario>`. Every screen has a
 /// static title "Gym: <scenario>" and a bottom label "state: <last event>" so an automation agent can
 /// confirm where it is and what its last action did without a picture.
 @main

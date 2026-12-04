@@ -1,4 +1,4 @@
-// The wire format between the Poki app and a self-hosted voice server.
+// The wire format between the Nivo app and a self-hosted voice server.
 //
 // Text frames are JSON events named exactly as the OpenAI Realtime API names them, so the app's
 // VoiceModel handles a local session with no changes. Binary frames are mono 16-bit PCM at 24 kHz,

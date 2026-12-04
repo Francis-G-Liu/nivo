@@ -28,7 +28,7 @@ function sourceUrl(value) {
 async function response(url, timeout = 120000) {
   let res;
   try {
-    res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeout), headers: { 'User-Agent': 'poki-install-iphone' } });
+    res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeout), headers: { 'User-Agent': 'nivo-install-iphone' } });
   } catch {
     throw new ReleaseUnavailable('R2 is unavailable. Using GitHub for this update.');
   }

@@ -1,4 +1,4 @@
-// One Qwen realtime conversation: the Poki app's WebSocket on one side, Alibaba Cloud's
+// One Qwen realtime conversation: the Nivo app's WebSocket on one side, Alibaba Cloud's
 // Qwen3.8-Omni-Flash-Realtime on the other.
 //
 // The app speaks the OpenAI Realtime event names over its socket (protocol.mjs). DashScope's realtime

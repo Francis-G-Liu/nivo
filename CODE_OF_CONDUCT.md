@@ -1,10 +1,10 @@
-# Poki Code of Conduct
+# Nivo Code of Conduct
 
-[English](#poki-community-rules) | [简体中文](#poki-社区规则) | [繁體中文](#poki-社群規則) | [日本語](#poki-コミュニティのルール) | [한국어](#poki-커뮤니티-규칙) | [Español](#normas-de-la-comunidad-de-poki)
+[English](#nivo-community-rules) | [简体中文](#nivo-社区规则) | [繁體中文](#nivo-社群規則) | [日本語](#nivo-コミュニティのルール) | [한국어](#nivo-커뮤니티-규칙) | [Español](#normas-de-la-comunidad-de-nivo)
 
-This code applies to the Poki repository and to the Poki tester groups (WeChat, Discord and any other group run for Poki). It has two parts. The short Poki rules come first, in six languages. They say how we work together day to day and how moderation works in the tester groups. The full [Contributor Covenant 3.0](#contributor-covenant-30) follows, in English, and is the binding text. Where the two differ, the Covenant wins, and the Poki rules add to it.
+This code applies to the Nivo repository and to the Nivo tester groups (WeChat, Discord and any other group run for Nivo). It has two parts. The short Nivo rules come first, in six languages. They say how we work together day to day and how moderation works in the tester groups. The full [Contributor Covenant 3.0](#contributor-covenant-30) follows, in English, and is the binding text. Where the two differ, the Covenant wins, and the Nivo rules add to it.
 
-## Poki community rules
+## Nivo community rules
 
 **How we talk**
 - Critique the work, not the person.
@@ -29,13 +29,13 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 
 **Reporting**
 - In a tester group, message an admin who is not part of the dispute.
-- On GitHub, open an issue whose title starts with "Conduct", and leave out personal details. For something that should stay private, email [conduct@poki.bot](mailto:conduct@poki.bot).
-- Security vulnerabilities go to [GitHub private vulnerability reporting](https://github.com/JosssphZhou/poki/security/advisories/new). Conduct reports do not.
+- On GitHub, open an issue whose title starts with "Conduct", and leave out personal details. For something that should stay private, email [conduct@nivo.bot](mailto:conduct@nivo.bot).
+- Security vulnerabilities go to [GitHub private vulnerability reporting](https://github.com/Francis-G-Liu/nivo/security/advisories/new). Conduct reports do not.
 
 <details>
 <summary>简体中文</summary>
 
-## Poki 社区规则
+## Nivo 社区规则
 
 **交流方式**
 - 评论作品，不评论人。
@@ -60,15 +60,15 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 
 **举报**
 - 在测试群里，私信一位不涉及争议的管理员。
-- 在 GitHub 上，开一个标题以 “Conduct” 开头的 issue，不要写个人信息。需要保密的情况，请发邮件到 [conduct@poki.bot](mailto:conduct@poki.bot)。
-- 安全漏洞请通过 [GitHub 私密漏洞报告](https://github.com/JosssphZhou/poki/security/advisories/new) 提交。行为举报不走这个渠道。
+- 在 GitHub 上，开一个标题以 “Conduct” 开头的 issue，不要写个人信息。需要保密的情况，请发邮件到 [conduct@nivo.bot](mailto:conduct@nivo.bot)。
+- 安全漏洞请通过 [GitHub 私密漏洞报告](https://github.com/Francis-G-Liu/nivo/security/advisories/new) 提交。行为举报不走这个渠道。
 
 </details>
 
 <details>
 <summary>繁體中文</summary>
 
-## Poki 社群規則
+## Nivo 社群規則
 
 **交流方式**
 - 評論作品，不評論人。
@@ -93,15 +93,15 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 
 **檢舉**
 - 在測試群組裡，私訊一位不涉及爭議的管理員。
-- 在 GitHub 上，開一個標題以 “Conduct” 開頭的 issue，不要寫個人資料。需要保密的情況，請寄信到 [conduct@poki.bot](mailto:conduct@poki.bot)。
-- 安全漏洞請透過 [GitHub 私密漏洞回報](https://github.com/JosssphZhou/poki/security/advisories/new) 提交。行為檢舉不走這個管道。
+- 在 GitHub 上，開一個標題以 “Conduct” 開頭的 issue，不要寫個人資料。需要保密的情況，請寄信到 [conduct@nivo.bot](mailto:conduct@nivo.bot)。
+- 安全漏洞請透過 [GitHub 私密漏洞回報](https://github.com/Francis-G-Liu/nivo/security/advisories/new) 提交。行為檢舉不走這個管道。
 
 </details>
 
 <details>
 <summary>日本語</summary>
 
-## Poki コミュニティのルール
+## Nivo コミュニティのルール
 
 **話し方**
 - 批評するのは作品で、人ではありません。
@@ -126,15 +126,15 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 
 **報告の方法**
 - テスターグループでは、争いに関わっていない管理者に個別に連絡してください。
-- GitHub では、タイトルが “Conduct” で始まる issue を作り、個人情報は書かないでください。非公開にすべき内容は [conduct@poki.bot](mailto:conduct@poki.bot) へメールしてください。
-- セキュリティの脆弱性は [GitHub のプライベート脆弱性報告](https://github.com/JosssphZhou/poki/security/advisories/new) へ。行動に関する報告はそちらではありません。
+- GitHub では、タイトルが “Conduct” で始まる issue を作り、個人情報は書かないでください。非公開にすべき内容は [conduct@nivo.bot](mailto:conduct@nivo.bot) へメールしてください。
+- セキュリティの脆弱性は [GitHub のプライベート脆弱性報告](https://github.com/Francis-G-Liu/nivo/security/advisories/new) へ。行動に関する報告はそちらではありません。
 
 </details>
 
 <details>
 <summary>한국어</summary>
 
-## Poki 커뮤니티 규칙
+## Nivo 커뮤니티 규칙
 
 **대화 방식**
 - 사람이 아니라 작업을 비평합니다.
@@ -159,15 +159,15 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 
 **신고 방법**
 - 테스터 그룹에서는 분쟁에 관여하지 않은 관리자에게 개인 메시지를 보내 주세요.
-- GitHub에서는 제목이 “Conduct”로 시작하는 이슈를 열고 개인정보는 적지 마세요. 비공개로 다뤄야 할 내용이라면 [conduct@poki.bot](mailto:conduct@poki.bot)로 이메일을 보내 주세요.
-- 보안 취약점은 [GitHub 비공개 취약점 보고](https://github.com/JosssphZhou/poki/security/advisories/new)로 보내 주세요. 행동 신고는 그곳으로 보내지 않습니다.
+- GitHub에서는 제목이 “Conduct”로 시작하는 이슈를 열고 개인정보는 적지 마세요. 비공개로 다뤄야 할 내용이라면 [conduct@nivo.bot](mailto:conduct@nivo.bot)로 이메일을 보내 주세요.
+- 보안 취약점은 [GitHub 비공개 취약점 보고](https://github.com/Francis-G-Liu/nivo/security/advisories/new)로 보내 주세요. 행동 신고는 그곳으로 보내지 않습니다.
 
 </details>
 
 <details>
 <summary>Español</summary>
 
-## Normas de la comunidad de Poki
+## Normas de la comunidad de Nivo
 
 **Cómo hablamos**
 - Critica el trabajo, no a la persona.
@@ -176,7 +176,7 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 - Tras tres rondas sobre un mismo punto, lleva la conversación a un issue de GitHub.
 
 **Primero en GitHub**
-- Se espera que quienes prueban Poki sepan abrir issues en GitHub. Abre uno antes de plantear un problema en un grupo, para que quede registrado y no se pierda en el chat, y después enlázalo en el grupo.
+- Se espera que quienes prueban Nivo sepan abrir issues en GitHub. Abre uno antes de plantear un problema en un grupo, para que quede registrado y no se pierda en el chat, y después enlázalo en el grupo.
 
 **No es aceptable**
 - Etiquetar e insultar, burlarse, atacar en grupo, decirle a alguien que se vaya y acosar.
@@ -192,8 +192,8 @@ This code applies to the Poki repository and to the Poki tester groups (WeChat, 
 
 **Cómo informar**
 - En un grupo de pruebas, escribe en privado a un administrador que no forme parte de la disputa.
-- En GitHub, abre un issue cuyo título empiece por “Conduct”, sin datos personales. Si debe tratarse en privado, escribe a [conduct@poki.bot](mailto:conduct@poki.bot).
-- Las vulnerabilidades de seguridad van al [informe privado de vulnerabilidades de GitHub](https://github.com/JosssphZhou/poki/security/advisories/new). Los informes de conducta no.
+- En GitHub, abre un issue cuyo título empiece por “Conduct”, sin datos personales. Si debe tratarse en privado, escribe a [conduct@nivo.bot](mailto:conduct@nivo.bot).
+- Las vulnerabilidades de seguridad van al [informe privado de vulnerabilidades de GitHub](https://github.com/Francis-G-Liu/nivo/security/advisories/new). Los informes de conducta no.
 
 </details>
 
@@ -245,7 +245,7 @@ We agree to restrict the following behaviors in our community. Instances, threat
 
 Tensions can occur between community members even when they are trying their best to collaborate. Not every conflict represents a code of conduct violation, and this Code of Conduct reinforces encouraged behaviors and norms that can help avoid conflicts and minimize harm.
 
-When an incident does occur, it is important to report it promptly. To report a possible violation, see Reporting in the [Poki community rules](#poki-community-rules) above, or email [conduct@poki.bot](mailto:conduct@poki.bot). Maintainers will keep the reporter's identity confidential.
+When an incident does occur, it is important to report it promptly. To report a possible violation, see Reporting in the [Nivo community rules](#nivo-community-rules) above, or email [conduct@nivo.bot](mailto:conduct@nivo.bot). Maintainers will keep the reporter's identity confidential.
 
 Community Moderators take reports of violations seriously and will make every effort to respond in a timely manner. They will investigate all reports of code of conduct violations, reviewing messages, logs, and recordings, or interviewing witnesses and other participants. Community Moderators will keep investigation and enforcement actions as transparent as possible while prioritizing safety and confidentiality. In order to honor these values, enforcement actions are carried out in private with the involved parties, but communicating to the whole community may be part of a mutually agreed upon resolution.
 

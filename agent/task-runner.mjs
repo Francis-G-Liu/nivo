@@ -1,4 +1,4 @@
-// Source: poki-app gateway/task-runner.mjs at 9972d34.
+// Source: nivo-app gateway/task-runner.mjs at 9972d34.
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -9,7 +9,7 @@ import { PiSession } from './pi-session.mjs';
 import { modelConfig, safeModelError } from './model-config.mjs';
 import { verifyResult } from './verify-result.mjs';
 import { answerCurrentScreen } from './answer-current-screen.mjs';
-import { PokiClient } from './poki-client.mjs';
+import { NivoClient } from './nivo-client.mjs';
 import { openingSentence, openingFromPrompt } from './opening.mjs';
 import { unlockDevice } from './unlock-device.mjs';
 import { StepDeadline } from './step-deadline.mjs';
@@ -17,14 +17,14 @@ import { checkDeviceTools } from './device-preflight.mjs';
 import { reusableActionObservation, receiptForModel } from './post-action-observation.mjs';
 
 const terminal = new Set(['completed', 'failed', 'stopped']);
-const allowedTools = new Set(['poki_mcp_status', 'get_foreground_app', 'list_apps', 'launch_app', 'take_screenshot', 'observe_device', 'list_elements', 'tap', 'tap_text', 'fill', 'type_text', 'press_key', 'hide_keyboard', 'scroll', 'swipe', 'go_back', 'handle_alert', 'batch_commands']);
+const allowedTools = new Set(['nivo_mcp_status', 'get_foreground_app', 'list_apps', 'launch_app', 'take_screenshot', 'observe_device', 'list_elements', 'tap', 'tap_text', 'fill', 'type_text', 'press_key', 'hide_keyboard', 'scroll', 'swipe', 'go_back', 'handle_alert', 'batch_commands']);
 const object = (properties, required) => ({ type: 'object', properties, required, additionalProperties: false });
 const string = { type: 'string' };
 const textResult = text => ({ success: true, contentItems: [{ type: 'inputText', text }] });
 const structuredObservations = new Set(['observe_device', 'list_elements', 'post_action_observation']);
 const reusableInputTools = new Set(['tap', 'double_tap', 'long_press', 'tap_text', 'swipe', 'drag', 'scroll', 'pinch', 'type_text', 'fill', 'press_key', 'press_button', 'go_back', 'handle_alert']);
-const tracePassive = new Set(['poki_mcp_status', 'list_apps', 'get_foreground_app', 'take_screenshot', 'acquire_device', 'renew_device', 'release_device']);
-const observations = new Set(['take_screenshot', 'observe_device', 'list_elements', 'get_foreground_app', 'list_apps', 'poki_mcp_status']);
+const tracePassive = new Set(['nivo_mcp_status', 'list_apps', 'get_foreground_app', 'take_screenshot', 'acquire_device', 'renew_device', 'release_device']);
+const observations = new Set(['take_screenshot', 'observe_device', 'list_elements', 'get_foreground_app', 'list_apps', 'nivo_mcp_status']);
 
 const resultText = result => result.content.filter(item => item.type === 'text').map(item => item.text).join('\n');
 function resultData(result) {
@@ -78,11 +78,11 @@ export class PhoneTask extends EventEmitter {
     super();
     this.device = device;
     this.options = options;
-    this.stepTimeoutSeconds = Number(options.stepTimeout ?? process.env.POKI_AGENT_STEP_TIMEOUT ?? 60);
+    this.stepTimeoutSeconds = Number(options.stepTimeout ?? process.env.NIVO_AGENT_STEP_TIMEOUT ?? 60);
     this.deadline = new StepDeadline(this.stepTimeoutSeconds, () => this.fail(Object.assign(new Error(`Step timed out after ${this.stepTimeoutSeconds} seconds.`), { code: 'step_timeout' })), timing => this.snapshot.metrics.steps.push(timing));
     this.modelConfig = modelConfig(options);
     this.codex = new PiSession(this.modelConfig);
-    this.poki = new PokiClient();
+    this.nivo = new NivoClient();
     this.snapshot = {
       id: randomUUID(), chatId: options.chatId ?? randomUUID(), prompt, context: options.context ?? '', phase: 'planning', plan: [], currentStep: 0,
       targetApp: null, planTitle: null,
@@ -97,7 +97,7 @@ export class PhoneTask extends EventEmitter {
     this.abort = new AbortController();
     this.trace = [];
     this.bundleId = null;
-    this.stateDirectory = resolve(options.stateDirectory ?? process.env.POKI_AGENT_STATE ?? 'agent/.runtime');
+    this.stateDirectory = resolve(options.stateDirectory ?? process.env.NIVO_AGENT_STATE ?? 'agent/.runtime');
     this.routes = new RouteStore(join(this.stateDirectory, 'routes'));
     this.snapshot.execution = { mode: 'explore', routeId: null, learned: null };
     this.calls = [];
@@ -133,19 +133,19 @@ export class PhoneTask extends EventEmitter {
     try {
       await checkDeviceTools();
       const mcpStarted = performance.now();
-      const definitions = await this.poki.open(`poki-agent-${this.snapshot.id}`);
-      if (this.finished) { await this.poki.close(); return; }
+      const definitions = await this.nivo.open(`nivo-agent-${this.snapshot.id}`);
+      if (this.finished) { await this.nivo.close(); return; }
       this.snapshot.metrics.mcpSetupMilliseconds = performance.now() - mcpStarted;
       const statusStarted = performance.now();
-      const status = await this.#call('poki_mcp_status', {});
+      const status = await this.#call('nivo_mcp_status', {});
       this.snapshot.metrics.mcpStatusMilliseconds = performance.now() - statusStarted;
-      if (status.isError) throw Object.assign(new Error('Poki is unavailable. No phone action has run.'), { code: 'phone' });
+      if (status.isError) throw Object.assign(new Error('Nivo is unavailable. No phone action has run.'), { code: 'phone' });
       if (!this.device) {
         const report = JSON.parse(status.content.find(item => item.type === 'text')?.text ?? '{}');
         this.device = report.selected ?? null;
       }
       try {
-        const foreground = await this.poki.call('get_foreground_app', { device: this.device });
+        const foreground = await this.nivo.call('get_foreground_app', { device: this.device });
         if (foreground.isError) throw new Error(resultText(foreground));
         this.initialForeground = resultData(foreground);
       } catch (error) { this.#restoreWarning(error); }
@@ -221,8 +221,8 @@ export class PhoneTask extends EventEmitter {
   async #startModel(definitions) {
     this.modelStarted = performance.now();
     this.modelToolMilliseconds = this.snapshot.metrics.toolMilliseconds;
-    const instructions = [await readFile(new URL('./prompts/pi-app.md', import.meta.url), 'utf8'), this.poki.instructions, await readFile(new URL('./prompts/call-draft.md', import.meta.url), 'utf8'), await readFile(new URL('./skills/iphone-unlock/SKILL.md', import.meta.url), 'utf8')].join('\n\n');
-    const dynamicTools = definitions.filter(tool => allowedTools.has(tool.name) && !['poki_mcp_status', 'get_foreground_app'].includes(tool.name)).map(tool => ({
+    const instructions = [await readFile(new URL('./prompts/pi-app.md', import.meta.url), 'utf8'), this.nivo.instructions, await readFile(new URL('./prompts/call-draft.md', import.meta.url), 'utf8'), await readFile(new URL('./skills/iphone-unlock/SKILL.md', import.meta.url), 'utf8')].join('\n\n');
+    const dynamicTools = definitions.filter(tool => allowedTools.has(tool.name) && !['nivo_mcp_status', 'get_foreground_app'].includes(tool.name)).map(tool => ({
       type: 'function', name: tool.name, description: tool.description + (!observations.has(tool.name) ? '\nA successful action also returns a fresh structured observation, including foreground and element refs. Use it before requesting another observation.' : ''), inputSchema: tool.inputSchema,
     }));
     const apps = dynamicTools.find(tool => tool.name === 'list_apps');
@@ -266,7 +266,7 @@ export class PhoneTask extends EventEmitter {
       catch (error) { result = { success: false, contentItems: [{ type: 'inputText', text: safeModelError(error) }] }; }
       if (result) this.codex.send({ id, result: this.#withSteering(result) });
     } else if (id !== undefined) {
-      this.codex.send({ id, error: { code: -32601, message: 'Poki only supports its registered phone tools' } });
+      this.codex.send({ id, error: { code: -32601, message: 'Nivo only supports its registered phone tools' } });
     } else if (method === 'item/completed' && params.item.type === 'agentMessage') {
       this.snapshot.messages.push(params.item.text);
       this.#say('assistant', params.item.text);
@@ -464,10 +464,10 @@ export class PhoneTask extends EventEmitter {
   async #call(name, args) {
     const started = performance.now();
     this.snapshot.metrics.toolCalls += 1;
-    if (['take_screenshot', 'observe_device', 'list_elements', 'get_foreground_app', 'poki_mcp_status'].includes(name)) this.snapshot.metrics.observations += 1;
+    if (['take_screenshot', 'observe_device', 'list_elements', 'get_foreground_app', 'nivo_mcp_status'].includes(name)) this.snapshot.metrics.observations += 1;
     const { query, ...deviceArgs } = args;
     let result;
-    try { result = await this.poki.call(name, name === 'list_apps' ? deviceArgs : args); }
+    try { result = await this.nivo.call(name, name === 'list_apps' ? deviceArgs : args); }
     catch (error) { result = { isError: true, content: [{ type: 'text', text: safeModelError(error) }] }; }
     if (name === 'list_apps' && !result.isError) {
       const directory = resultData(result);
@@ -519,12 +519,12 @@ export class PhoneTask extends EventEmitter {
     if (!allowedTools.has(name)) throw new Error('Tool is not authorized for this task');
     if (name === 'list_apps' && (typeof args.query !== 'string' || !args.query.trim())) throw new Error('list_apps requires a specific app name or bundle identifier in query.');
     if (name === 'batch_commands') return { commands: args.commands.map(command => {
-      const tool = command.tool.replace(/^mcp__poki-mcp__/, '');
+      const tool = command.tool.replace(/^mcp__nivo-mcp__/, '');
       if (tool === 'batch_commands') throw new Error('Nested batches are not allowed');
       if (tool === 'list_apps') throw new Error('Call list_apps separately with a specific query.');
       return { tool, arguments: this.#validate(tool, command.arguments ?? {}) };
     }), stop_on_error: true };
-    return name === 'poki_mcp_status' ? {} : { ...args, device: this.device,
+    return name === 'nivo_mcp_status' ? {} : { ...args, device: this.device,
       ...(reusableInputTools.has(name) ? { return_observation: true } : {}) };
   }
 
@@ -626,20 +626,20 @@ export class PhoneTask extends EventEmitter {
     const original = this.initialForeground;
     const last = this.lastActionForeground;
     if (!original || !last) return;
-    const response = await this.poki.call('get_foreground_app', { device: this.device });
+    const response = await this.nivo.call('get_foreground_app', { device: this.device });
     if (response.isError) throw new Error(resultText(response));
     const current = resultData(response);
     const same = (a, b) => a && b && (a.pid && b.pid ? a.pid === b.pid : a.bundle_id && b.bundle_id && a.bundle_id === b.bundle_id);
     if (!same(current, last) || same(current, original)) return;
     const home = original.bundle_id === 'com.apple.springboard' || original.name === 'SpringBoard'
       || (!original.bundle_id && !original.name?.trim());
-    const restored = await this.poki.call(home ? 'press_button' : 'launch_app', {
+    const restored = await this.nivo.call(home ? 'press_button' : 'launch_app', {
       device: this.device,
       ...(home ? { button: 'home' } : original.bundle_id ? { bundle_id: original.bundle_id } : { name: original.name }),
     });
     if (restored.isError || resultData(restored)?.sent === false) throw new Error(resultText(restored));
     if (home) {
-      const foreground = await this.poki.call('get_foreground_app', { device: this.device });
+      const foreground = await this.nivo.call('get_foreground_app', { device: this.device });
       if (foreground.isError) throw new Error(resultText(foreground));
       if (!same(resultData(foreground), original)) throw new Error('Home did not restore the original foreground');
     }
@@ -656,8 +656,8 @@ export class PhoneTask extends EventEmitter {
         await this.#restoreForeground().catch(error => this.#restoreWarning(error));
       } finally {
         try {
-          if (this.deviceLease) await this.poki.call('release_device', { lease_id: this.deviceLease });
-        } finally { await this.poki.close(); }
+          if (this.deviceLease) await this.nivo.call('release_device', { lease_id: this.deviceLease });
+        } finally { await this.nivo.close(); }
       }
     })().finally(() => this.emit('closed'));
     return this.closing;

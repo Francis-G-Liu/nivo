@@ -1,0 +1,118 @@
+# Builds Nivo's unsigned iOS IPA and attaches it to a GitHub Release.
+# Run it by hand (Actions > Release Nivo) or by pushing a tag such as app-v0.5.3.
+# Unsigned only: the installer signs the IPA (entitlements travel in Nivo-signing.zip,
+# see native/ios-app/README.md). The build itself is the shared .github/actions/build-ipa
+# action used by ios-ipa.yml and prealpha.yml.
+name: Release Nivo
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App version (X.Y.Z); defaults to native/ios-app/VERSION"
+        type: string
+        required: false
+      build:
+        description: "Build number; defaults to the workflow run number"
+        type: string
+        required: false
+      editions:
+        description: "IPAs to build: external, local, or 'external local'"
+        type: string
+        required: false
+        default: external
+  push:
+    tags:
+      - 'app-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-nivo-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # The Xcode 27 image: the iOS 27.1 SDK or later, which the iPhone Duo needs (build-ipa).
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history is cheap here and gives a stable build number if one is needed later.
+          fetch-depth: 0
+
+      - id: v
+        name: Version and build number
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="$GITHUB_REF_NAME"
+            VERSION="${TAG#app-v}"
+          else
+            VERSION="${{ inputs.version }}"
+            VERSION="${VERSION:-$(tr -d ' \n' < native/ios-app/VERSION)}"
+            TAG="app-v$VERSION"
+          fi
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || {
+            echo "::error::version must be X.Y.Z (got '$VERSION')"; exit 1;
+          }
+          BUILD="${{ inputs.build }}"
+          BUILD="${BUILD:-$GITHUB_RUN_NUMBER}"
+          echo "$BUILD" | grep -Eq '^[0-9]+$' || {
+            echo "::error::build must be a number (got '$BUILD')"; exit 1;
+          }
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "build=$BUILD"
+          } >> "$GITHUB_OUTPUT"
+          echo "Nivo $VERSION ($BUILD), release tag $TAG"
+
+      - id: build
+        uses: ./.github/actions/build-ipa
+        with:
+          version: ${{ steps.v.outputs.version }}
+          build: ${{ steps.v.outputs.build }}
+          editions: ${{ inputs.editions || 'external' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nivo-unsigned
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish unsigned IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.v.outputs.tag }}"
+          VERSION="${{ steps.v.outputs.version }}"
+          BUILD="${{ steps.v.outputs.build }}"
+          TITLE="Nivo $VERSION ($BUILD)"
+          NOTES="Unsigned Nivo IPA for $VERSION (build $BUILD), built from ${GITHUB_SHA:0:7}. Sign it with your own tool before installing; entitlements are in Nivo-signing.zip. See native/ios-app/README.md."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
+          fi
+          echo "Published $TAG: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Nivo ${{ steps.v.outputs.version }} (${{ steps.v.outputs.build }})"
+            echo
+            echo "- Release: \`${{ steps.v.outputs.tag }}\`"
+            echo "- Source: \`${GITHUB_SHA:0:7}\`"
+            echo "- Rust library from cache: ${{ steps.build.outputs.rust-hit || 'false' }}"
+          } >> "$GITHUB_STEP_SUMMARY"

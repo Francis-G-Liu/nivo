@@ -40,7 +40,7 @@ export default function App() {
     const un = listen("renew-requested", () => setPage("phones"));
     return () => { un.then((f) => f()); };
   }, []);
-  // Poki Setup's own updates: checked at launch and every six hours, offered once per version.
+  // Nivo Setup's own updates: checked at launch and every six hours, offered once per version.
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
@@ -55,7 +55,7 @@ export default function App() {
     setUpdating(true);
     setUpdateError(null);
     api.installUpdate()
-      .then((r) => { if (!r.relaunching) setUpdateError(t("The installer is open. Finish it to update Poki Setup.")); })
+      .then((r) => { if (!r.relaunching) setUpdateError(t("The installer is open. Finish it to update Nivo Setup.")); })
       .catch((e) => setUpdateError(failureText(e)))
       .finally(() => setUpdating(false));
   };
@@ -64,7 +64,7 @@ export default function App() {
     <div className="app">
       <div className="drag" />
       <aside className={`sidebar ${win ? "win" : ""}`}>
-        <div className="brand"><img src="/icon.png" alt="" /><div><b>Poki Setup</b><small>{t("for iPhone and iPad")}</small></div></div>
+        <div className="brand"><img src="/icon.png" alt="" /><div><b>Nivo Setup</b><small>{t("for iPhone and iPad")}</small></div></div>
         <nav className="nav">
           {pages.filter((p) => p.id !== "builds" || dev?.signed_in).map((p) => (
             <div key={p.id}>
@@ -87,7 +87,7 @@ export default function App() {
         )}
         {update?.newer && update.latest && dismissed !== update.latest && (
           <div className="update-bar" role="status">
-            <span>{t("Poki Setup {v} is available.").replace("{v}", displayVersion(update.latest))}{updateError ? ` ${updateError}` : ""}</span>
+            <span>{t("Nivo Setup {v} is available.").replace("{v}", displayVersion(update.latest))}{updateError ? ` ${updateError}` : ""}</span>
             <Capsule sm disabled={updating} onClick={restartToUpdate}>{updating ? t("Updating…") : t("Restart to Update")}</Capsule>
             <Capsule sm kind="ghost" disabled={updating} onClick={() => setDismissed(update.latest)}>{t("Later")}</Capsule>
           </div>

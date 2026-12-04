@@ -8,15 +8,15 @@ static void Write(NSString *name, id object) {
     [data writeToURL:[dir URLByAppendingPathComponent:name] atomically:YES];
 }
 
-/// Reads the front app with Poki's in-process code. "read" writes its tree; "field" also finds the first
+/// Reads the front app with Nivo's in-process code. "read" writes its tree; "field" also finds the first
 /// text field in it, taps it, types, and reads the tree and the keyboard focus again. "cycle" is "field"
-/// after the session was closed (as Poki does when idle) and opened again: a touch in between must be
+/// after the session was closed (as Nivo does when idle) and opened again: a touch in between must be
 /// refused, and the new session must have a new generation.
 static NSDictionary *Run(NSString *mode, NSString *tag, NSString *text) {
     NSMutableDictionary *out = [NSMutableDictionary dictionary];
     BOOL coverCompat = [mode isEqualToString:@"cover-compat"];
     if (coverCompat) {
-        NSString *failure = [PKInProcess.shared app:@"local.pokimcp.fixture" action:@"launch"];
+        NSString *failure = [PKInProcess.shared app:@"local.nivomcp.fixture" action:@"launch"];
         out[@"launch_code"] = failure ?: @"";
         if (failure) return out;
     }
@@ -37,7 +37,7 @@ static NSDictionary *Run(NSString *mode, NSString *tag, NSString *text) {
     Write([tag stringByAppendingString:@".xml"], before ?: @"");
     const char *model = getenv("SIMULATOR_MODEL_IDENTIFIER");
     if ([mode isEqualToString:@"read"] || (model && strcmp(model, "iPhone19,4") == 0)) {
-        // The picture Poki would hand to the agent after this read, and what this app's own
+        // The picture Nivo would hand to the agent after this read, and what this app's own
         // UIScreen says (an app linked before the iOS 27.1 SDK is letterboxed on an iPhone Duo).
         NSString *shotCode = nil;
         NSData *shot = [PKInProcess.shared screenshot:&shotCode];
@@ -115,7 +115,7 @@ static NSDictionary *Run(NSString *mode, NSString *tag, NSString *text) {
     return out;
 }
 
-/// Opens, switches and ends apps with Poki's in-process code: launch the fixture, launch Settings,
+/// Opens, switches and ends apps with Nivo's in-process code: launch the fixture, launch Settings,
 /// activate the fixture (the same process comes back), launch it again (a new process), terminate it.
 static NSDictionary *Apps(NSString *fixture) {
     NSMutableArray *steps = [NSMutableArray array];
@@ -164,7 +164,7 @@ static NSDictionary *Apps(NSString *fixture) {
     dispatch_async(dispatch_queue_create("check", DISPATCH_QUEUE_SERIAL), ^{
         NSDictionary *prepare = [PKInProcess.shared prepare];
         if (delay > 0) [NSThread sleepForTimeInterval:delay];
-        NSMutableDictionary *out = [([mode isEqualToString:@"apps"] ? Apps([args stringForKey:@"fixture"] ?: @"local.pokimcp.fixture") : Run(mode, tag, text)) mutableCopy];
+        NSMutableDictionary *out = [([mode isEqualToString:@"apps"] ? Apps([args stringForKey:@"fixture"] ?: @"local.nivomcp.fixture") : Run(mode, tag, text)) mutableCopy];
         out[@"prepare"] = prepare;
         Write([tag stringByAppendingString:@".json"], out);
     });

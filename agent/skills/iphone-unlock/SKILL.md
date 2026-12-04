@@ -6,7 +6,7 @@ license: AGPL-3.0-only
 
 # iPhone 解锁
 
-Poki Agent 通过 unlock_device 加载本技能并调用本地助手。模型只提供设备页面的确认信息，密码由宿主读取 POKI_IPHONE_PASSCODE，通过子进程标准输入传递。密码不进入模型输入、参数、日志、证据和提交。缺少本机密码时工具返回明确错误，模型根据任务和可用能力继续解决，无法完成就 finish_task(success=false)。
+Nivo Agent 通过 unlock_device 加载本技能并调用本地助手。模型只提供设备页面的确认信息，密码由宿主读取 NIVO_IPHONE_PASSCODE，通过子进程标准输入传递。密码不进入模型输入、参数、日志、证据和提交。缺少本机密码时工具返回明确错误，模型根据任务和可用能力继续解决，无法完成就 finish_task(success=false)。
 
 1. 先观察当前屏幕。已经解锁时直接继续原任务。面容 ID 有密码入口时进入密码页。
 2. 4 位或 6 位数字：核对当前截图与 [键盘布局](references/iphone-402x874.json) 一致，为普通 iPhone 402×874 逻辑点、竖屏的数字键盘，输入圆点应为空。其他密码（自定义长度的数字，或含字母、符号的密码，4 到 128 个美式键盘字符）：助手唤醒手机后读取辅助功能树，在第一下输入前再读一次，只有确认最前面是锁屏（SpringBoard 且显示“输入密码”），并且有完整数字键盘和“好”键、或只有一个空的密码栏时，才点按数字后按“好”，或逐字键入后按 Return。任何一项不能确认就不发送任何输入，并说明原因（不含密码）。
@@ -19,4 +19,4 @@ Poki Agent 通过 unlock_device 加载本技能并调用本地助手。模型只
 cargo build --locked --release --manifest-path native/bridge/Cargo.toml --target-dir build/native-target --example unlock_iphone -j 4
 ```
 
-命令行独立使用可运行 scripts/unlock.py --device '<UDID>'，密码通过隐藏终端输入。宿主模式添加 --stdin，原生程序可由 POKI_UNLOCK_NATIVE 指定。原始真机验证记录见 [verified-run.md](references/verified-run.md)；本次接入验证使用假助手，未执行真实解锁。
+命令行独立使用可运行 scripts/unlock.py --device '<UDID>'，密码通过隐藏终端输入。宿主模式添加 --stdin，原生程序可由 NIVO_UNLOCK_NATIVE 指定。原始真机验证记录见 [verified-run.md](references/verified-run.md)；本次接入验证使用假助手，未执行真实解锁。

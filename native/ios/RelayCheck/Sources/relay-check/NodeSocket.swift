@@ -1,9 +1,9 @@
 import Foundation
-import PokiCore
+import NivoCore
 
 /// Linux Foundation's WebSocket needs a libcurl built with WebSockets, which the Swift images lack,
 /// so on Linux the socket is a `node ws-bridge.mjs <url>` child: one JSON string per line each way.
-/// On the phone PokiCore uses URLSession's WebSocket instead.
+/// On the phone NivoCore uses URLSession's WebSocket instead.
 final class NodeSocketFactory: WebSocketFactory, @unchecked Sendable {
     let node: String, bridge: String
     init(node: String, bridge: String) { self.node = node; self.bridge = bridge }

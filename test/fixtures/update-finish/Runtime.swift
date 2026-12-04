@@ -88,10 +88,10 @@ enum SignerBridge {
     }
     static func call(_ request: [String: Any], progress: (@Sendable ([String: Any]) -> Void)? = nil) async throws -> Data {
         if request["op"] as? String == "prepare" {
-            progress?(["kind": "step", "id": "release", "title": "Getting the newest Poki"])
+            progress?(["kind": "step", "id": "release", "title": "Getting the newest Nivo"])
             await Task.yield()
             await holdPrepare()
-            let reply = #"{"v":{"kind":"update","ipa":"/tmp/test.ipa","bundle_id":"test.poki","version":"9.0.0","build":"9999","tag":"test","team_name":"Test","team_is_free":true,"profile_expires_at":0,"prepared_at":0}}"#
+            let reply = #"{"v":{"kind":"update","ipa":"/tmp/test.ipa","bundle_id":"test.nivo","version":"9.0.0","build":"9999","tag":"test","team_name":"Test","team_is_free":true,"profile_expires_at":0,"prepared_at":0}}"#
             return Data(reply.utf8)
         }
         installProgress = progress
@@ -217,14 +217,14 @@ final class FakeCore {
         let beforeConfirmation: String
         switch language {
         case "zh-Hans":
-            expected = "如果几秒内没完成，请从多任务界面划掉 Poki 再打开。重新打开 Poki 前，功能暂不可用。"
-            beforeConfirmation = "正在安装更新。重新打开 Poki 前，功能暂不可用。"
+            expected = "如果几秒内没完成，请从多任务界面划掉 Nivo 再打开。重新打开 Nivo 前，功能暂不可用。"
+            beforeConfirmation = "正在安装更新。重新打开 Nivo 前，功能暂不可用。"
         case "zh-Hant":
-            expected = "如果幾秒內沒完成，請從多工處理畫面滑掉 Poki 再開啟。重新開啟 Poki 前，功能暫不可用。"
-            beforeConfirmation = "正在安裝更新。重新開啟 Poki 前，功能暫不可用。"
+            expected = "如果幾秒內沒完成，請從多工處理畫面滑掉 Nivo 再開啟。重新開啟 Nivo 前，功能暫不可用。"
+            beforeConfirmation = "正在安裝更新。重新開啟 Nivo 前，功能暫不可用。"
         default:
-            expected = "If the update has not finished after a few seconds, swipe up on Poki in the app switcher to close it, then open Poki again. Features are unavailable until you reopen Poki."
-            beforeConfirmation = "Installing the update. Features are unavailable until you reopen Poki."
+            expected = "If the update has not finished after a few seconds, swipe up on Nivo in the app switcher to close it, then open Nivo again. Features are unavailable until you reopen Nivo."
+            beforeConfirmation = "Installing the update. Features are unavailable until you reopen Nivo."
         }
         print("Language: \(language)")
         let timedOut = await installed()
@@ -262,7 +262,7 @@ final class FakeCore {
         let install = Task { @MainActor in await slow.install() }
         await withCheckedContinuation { SignerBridge.installHeld = $0 }
         await drain()
-        check(slow.finishNotice, "a running install announces that Poki will close")
+        check(slow.finishNotice, "a running install announces that Nivo will close")
         check(slow.installMessage == beforeConfirmation, "unconfirmed install does not offer an early manual close", actual: slow.installMessage)
         slow.finishNoticeAnswered()
         check(slow.installMessage == expected, "confirmed install without percentage shows restart instructions", actual: slow.installMessage)

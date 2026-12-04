@@ -1,14 +1,14 @@
-// Poki Gym scorecard: drives PokiCore's look/do (its MCP handler, as the agent calls it) through
-// every Poki Gym scenario, the system apps and a few faults, and scores each against the owner's
+// Nivo Gym scorecard: drives NivoCore's look/do (its MCP handler, as the agent calls it) through
+// every Nivo Gym scenario, the system apps and a few faults, and scores each against the owner's
 // rules: every call answers in time with a picture, the tree is read under animation, an action
 // moves the screen, a busy or dead runner never hangs the agent.
 //
-// One file for both paths: the macOS executable (check/main.swift) runs it against Poki Runner
-// (WebDriverAgent) on a simulator; Poki itself runs it on the in-process path (InProcessProbe's
+// One file for both paths: the macOS executable (check/main.swift) runs it against Nivo Runner
+// (WebDriverAgent) on a simulator; Nivo itself runs it on the in-process path (InProcessProbe's
 // `gym` mode). Everything that depends on the host (the tool call, simctl, pictures) comes in
 // through `GymEnvironment`.
 import Foundation
-import PokiCore
+import NivoCore
 
 /// What the scorecard needs from where it runs.
 public struct GymEnvironment {
@@ -17,19 +17,19 @@ public struct GymEnvironment {
     public var log: (String) -> Void
     /// Where each call's picture goes, or nil.
     public var pictures: URL?
-    public var gymBundle = "nz.zheha.poki.gym"
+    public var gymBundle = "com.francisliu.nivo.gym"
     /// A shell for simctl (the macOS host), or nil: the faults that need one are skipped.
     public var shell: ((_ args: [String]) async -> String)?
     public var udid = "booted"
     public var runnerBundle = "com.facebook.WebDriverAgentRunner.xctrunner"
-    /// Whether the host restarts a dead runner when PokiCore asks (the runner path's start script).
+    /// Whether the host restarts a dead runner when NivoCore asks (the runner path's start script).
     public var canRestartRunner = false
     /// WDA's raw XML tree, for diagnostics, or nil.
     public var rawTree: () async -> String? = { nil }
     public var foregroundBundle: () async -> String? = { nil }
     /// Whether the simulator has an app (the CI runtime ships without Notes, Mail and Messages).
     public var installed: (_ bundle: String) async -> Bool = { _ in false }
-    /// Allows (or, with a negative delay, denies) the next approval PokiCore asks for, after that
+    /// Allows (or, with a negative delay, denies) the next approval NivoCore asks for, after that
     /// many seconds, as the owner would on the Live Activity. Nil: no approvals are answered.
     public var approveNext: ((_ seconds: Double) -> Void)?
     /// A label for the report: "runner" or "in-process".
@@ -50,14 +50,14 @@ public struct GymRow {
 }
 
 /// Answers approvals as the owner would on the Live Activity: `next(seconds)` allows (or, negative,
-/// declines) the next approval PokiCore asks for, that many seconds after it is asked.
+/// declines) the next approval NivoCore asks for, that many seconds after it is asked.
 @MainActor
 public final class GymApprover {
     private var plan: Double?
     private let resolve: (_ id: String, _ approved: Bool) -> Void
     public init(resolve: @escaping (_ id: String, _ approved: Bool) -> Void) { self.resolve = resolve }
     public func next(_ seconds: Double) { plan = seconds }
-    /// PokiCore asked (an approvalRequested event, or the app's approvals list grew).
+    /// NivoCore asked (an approvalRequested event, or the app's approvals list grew).
     public func requested(id: String) {
         guard let seconds = plan else { return }
         plan = nil
@@ -133,7 +133,7 @@ public final class GymScorecard {
             line.contains("\"") && line.contains(text) && (type.map { line.contains(" \($0) ") } ?? true)
         }
         // An element whose whole label is the text comes before one that only contains it (a tap on
-        // "Open" must not land on the alert "Open in Poki Gym?").
+        // "Open" must not land on the alert "Open in Nivo Gym?").
         let exact = candidates.filter { $0.contains(" \"\(text)\" ") || $0.contains(" \"\(text) = ") }
         // Only element lines count: a "did: wait_until: "text" appeared" line also quotes the text.
         func number(_ line: Substring) -> Int? {
@@ -163,7 +163,7 @@ public final class GymScorecard {
         return await call("tap Don't Allow on the system alert", "do", ["actions": [["tap": .number(Double(no))], ["wait_until": ["settled": true, "ms": 2000]]]])
     }
 
-    /// While the runner is down (killed, or restarted by PokiCore's watchdog), every answer says so
+    /// While the runner is down (killed, or restarted by NivoCore's watchdog), every answer says so
     /// and a tree read is impossible; an agent keeps looking until one comes. Up to 45 s.
     func awaitRunner(_ answer: String) async -> String {
         var answer = answer
@@ -185,7 +185,7 @@ public final class GymScorecard {
 
     /// Opens a Gym scenario the way an agent would: back to the menu (the Menu button, or a fresh
     /// launch), tap the scenario's row, and read; the title "Gym: <name>" must be on screen. (simctl
-    /// openurl is not used: from outside the app it raises an "Open in Poki Gym?" system alert.)
+    /// openurl is not used: from outside the app it raises an "Open in Nivo Gym?" system alert.)
     func open(_ name: String) async -> String {
         scenario = name
         var answer = await awaitRunner(await call("look", "look"))
@@ -194,7 +194,7 @@ public final class GymScorecard {
             if let menu = ref(in: answer, "\"Menu\"", type: "Button") {
                 answer = await call("tap Menu", "do", ["actions": [["tap": .number(Double(menu))]]])
             } else {
-                answer = await call("launch Poki Gym fresh", "do", ["actions": [["launch": ["bundle": .string(gymBundle), "fresh": true]]]])
+                answer = await call("launch Nivo Gym fresh", "do", ["actions": [["launch": ["bundle": .string(gymBundle), "fresh": true]]]])
             }
         }
         if ref(in: answer, "\"\(name)", type: "Button") == nil { answer = await awaitRunner(await call("look at the menu", "look")) }
@@ -212,7 +212,7 @@ public final class GymScorecard {
         return answer
     }
 
-    /// scroll_to as an agent uses it: PokiCore stops when an action's time runs out and says to call
+    /// scroll_to as an agent uses it: NivoCore stops when an action's time runs out and says to call
     /// again to go on; the agent calls again until the text is found or the list is through.
     func scrollTo(_ text: String, step: String, budget: Double = 30, max: Int = 20) async -> String {
         var answer = ""
@@ -278,9 +278,9 @@ public final class GymScorecard {
     /// Runs every scenario; the rows and failures are on the object afterwards.
     public func run() async {
         await call("look (cold)", "look")
-        let launched = await call("launch Poki Gym fresh", "do", ["actions": [["launch": ["bundle": .string(gymBundle), "fresh": true]]]], budget: 25)
+        let launched = await call("launch Nivo Gym fresh", "do", ["actions": [["launch": ["bundle": .string(gymBundle), "fresh": true]]]], budget: 25)
         var menu = launched.contains("Gym: menu") ? launched : await call("look (menu)", "look")
-        check(menu.contains("Gym: menu"), "Poki Gym is in front after launch")
+        check(menu.contains("Gym: menu"), "Nivo Gym is in front after launch")
 
         // 1. Animation that never idles: the tree must still come, and the Next button must work, in time.
         var a = await open("animation")
@@ -310,7 +310,7 @@ public final class GymScorecard {
         if let field = ref(in: a, "Paste here") ?? ref(in: a, "TextField", type: "TextField") {
             var typed = await call("type into the field", "do", ["actions": [["type": "hello gym 123", "ref": .number(Double(field))]]])
             if typed.contains("not_sent") {
-                // The keyboard's first use can stall the CI simulator's runner; PokiCore restarts it and
+                // The keyboard's first use can stall the CI simulator's runner; NivoCore restarts it and
                 // says to send the type again, which an agent does.
                 typed = await awaitRunner(typed)
                 if let again = ref(in: typed, "Paste here") ?? ref(in: typed, "TextField", type: "TextField") { typed = await call("type into the field (again)", "do", ["actions": [["type": "hello gym 123", "ref": .number(Double(again))]]]) }
@@ -388,7 +388,7 @@ public final class GymScorecard {
             log("diag: raw XML has \(xml.count) characters; WebView nodes \(count("<XCUIElementTypeWebView")), Link nodes \(count("<XCUIElementTypeLink")), StaticText nodes \(count("<XCUIElementTypeStaticText")), 'A web page' \(count("A web page")), 'Open' \(count("\"Open\""))")
             if let r = xml.range(of: "<XCUIElementTypeWebView") { log("diag: web view node: " + xml[r.lowerBound...].prefix(600) + "\n") }
         }
-        // The web view's parts reach the tree a few seconds after the page loads; PokiCore says so and
+        // The web view's parts reach the tree a few seconds after the page loads; NivoCore says so and
         // the agent reads again, as here (up to four times, a second apart).
         for i in 1...8 where ref(in: a, "Open") == nil {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -429,7 +429,7 @@ public final class GymScorecard {
             async let waiting: String = call("wait_until a text that never comes (8 s)", "do", ["actions": [["wait_until": ["text": "Never shown", "ms": 8000]]]], budget: 15)
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             // Off the main actor: simctl blocks for seconds under load, and the call's answer is delivered on
-            // the main actor (that wait was charged to PokiCore as an 18 s gap it could not account for).
+            // the main actor (that wait was charged to NivoCore as an 18 s gap it could not account for).
             let relaunchLog = await shell(["xcrun", "simctl", "terminate", env.udid, gymBundle]) + shell(["xcrun", "simctl", "launch", env.udid, gymBundle])
             log(relaunchLog)
             let waited = await waiting
@@ -437,9 +437,9 @@ public final class GymScorecard {
             var relaunched = ""
             for i in 1...3 {
                 relaunched = await call("look after the relaunch (\(i))", "look")
-                if relaunched.contains("app: Poki Gym") && relaunched.contains("Gym: menu") { break }
+                if relaunched.contains("app: Nivo Gym") && relaunched.contains("Gym: menu") { break }
             }
-            check(relaunched.contains("app: Poki Gym") && relaunched.contains("Gym: menu"), "the relaunched app's tree is read (menu in front)")
+            check(relaunched.contains("app: Nivo Gym") && relaunched.contains("Gym: menu"), "the relaunched app's tree is read (menu in front)")
         }
 
 
@@ -726,16 +726,16 @@ public final class GymScorecard {
         let deadDo = await call("do with the runner dead", "do", ["actions": [["swipe": "up"]]], budget: 30)
         check(!deadDo.contains("HUNG") && !deadDo.contains("did: swipe"), "a do with a dead runner answers and sends nothing")
         if env.canRestartRunner {
-            // PokiCore asked the host to restart the runner; the look must come back by itself.
-            // A tree read ("app: Poki Gym"), not the picture-only reading the fallback screenshot gives
+            // NivoCore asked the host to restart the runner; the look must come back by itself.
+            // A tree read ("app: Nivo Gym"), not the picture-only reading the fallback screenshot gives
             // while the runner is still down.
             var back = ""
             for i in 1...25 {
                 back = await call("look after the runner restart (\(i))", "look", budget: 30)
-                if back.contains("app: Poki Gym") { break }
+                if back.contains("app: Nivo Gym") { break }
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
             }
-            check(back.contains("app: Poki Gym"), "look reads the tree again once the runner is back")
+            check(back.contains("app: Nivo Gym"), "look reads the tree again once the runner is back")
             let afterDo = await call("do after the runner restart", "do", ["actions": [["swipe": "up"]]])
             check(afterDo.contains("did: swipe"), "do works again once the runner is back")
         }

@@ -84,7 +84,7 @@ function changedScroll(receipt) {
 function navigates(action) {
   if (!action) return false;
   if (action.tool === 'batch_commands') return navigates(action.arguments.commands.findLast(command =>
-    !['poki_mcp_status', 'get_foreground_app', 'list_apps', 'take_screenshot', 'observe_device', 'list_elements'].includes(command.tool)));
+    !['nivo_mcp_status', 'get_foreground_app', 'list_apps', 'take_screenshot', 'observe_device', 'list_elements'].includes(command.tool)));
   if (['fill', 'type_text'].includes(action.tool)) return action.arguments?.submit === true;
   if (action.tool === 'press_key') return ['return', 'enter'].includes(action.arguments?.key);
   return ['launch_app', 'tap', 'tap_text', 'go_back'].includes(action.tool);

@@ -23,7 +23,7 @@ const PENDING_CODE_TTL_SECS: i64 = 600;
 const PENDING_SESSION_TTL_SECS: i64 = 3600;
 pub const RESEND_COOLDOWN_SECS: i64 = 60;
 
-pub const CODE_REQUEST_LOG_TARGET: &str = "poki_setup_core::apple::code_request";
+pub const CODE_REQUEST_LOG_TARGET: &str = "nivo_setup_core::apple::code_request";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeCaller {
@@ -148,7 +148,7 @@ pub enum Outcome {
 }
 
 /// A sign-in waiting for the 2FA code. Serializable so the command line can finish it in a
-/// second run (`poki-setup login --code`); it is kept in the keychain, never in a file.
+/// second run (`nivo-setup login --code`); it is kept in the keychain, never in a file.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Pending {
     pub apple_id: String,
@@ -302,7 +302,7 @@ fn apple_error(st: &Status) -> Error {
         -20101 | -22406 | -20970 => "Apple ID or password is wrong.".to_string(),
         -20209 | -20751 => "This Apple ID is locked. Unlock it at iforgot.apple.com and try again.".to_string(),
         -22421 => "Apple refused the sign-in from this computer's identity (anisette). Try again in a minute, or choose another anisette server in Settings.".to_string(),
-        -23782 => "Apple refused the Mac identity Poki signs in with (it asks for macOS 10.13 or later). Update Poki and Poki Setup to the latest version, then try again.".to_string(),
+        -23782 => "Apple refused the Mac identity Nivo signs in with (it asks for macOS 10.13 or later). Update Nivo and Nivo Setup to the latest version, then try again.".to_string(),
         -20283 => "Apple asked for a passcode or trusted device that this computer cannot provide. Enable two-factor authentication on this Apple ID and try again.".to_string(),
         _ if st.em.is_empty() => format!("Apple's sign-in failed with code {}.", st.ec),
         _ => st.em.clone(),
@@ -2075,8 +2075,8 @@ mod rate_limit_regressions {
                     team_id: "TEAM123".into(),
                     team_name: "Test Team".into(),
                     team_is_free: true,
-                    bundle_id: "nz.zheha.poki.TEAM123".into(),
-                    app_group: "group.nz.zheha.poki.TEAM123".into(),
+                    bundle_id: "com.francisliu.nivo.TEAM123".into(),
+                    app_group: "group.com.francisliu.nivo.TEAM123".into(),
                     version: "0.4.5".into(),
                     build: "1".into(),
                     release_tag: "app-0.4.5".into(),
@@ -2218,8 +2218,8 @@ mod rate_limit_regressions {
                     team_id: "TEAM123".into(),
                     team_name: "Test Team".into(),
                     team_is_free: true,
-                    bundle_id: "nz.zheha.poki.TEAM123".into(),
-                    app_group: "group.nz.zheha.poki.TEAM123".into(),
+                    bundle_id: "com.francisliu.nivo.TEAM123".into(),
+                    app_group: "group.com.francisliu.nivo.TEAM123".into(),
                     version: "0.4.5".into(),
                     build: "1".into(),
                     release_tag: "app-0.4.5".into(),
@@ -2330,7 +2330,7 @@ mod rate_limit_regressions {
             seeded.password = Some("correct-horse-battery".into());
             store::save(&seeded).unwrap();
 
-            // Poki Setup is already open with this account loaded, and so is a second window of it.
+            // Nivo Setup is already open with this account loaded, and so is a second window of it.
             let mut running = Signer::for_test(test_client(&mock.base_url)).unwrap();
             let mut idle = Signer::for_test(test_client(&mock.base_url)).unwrap();
             assert!(running.signed_in());

@@ -76,7 +76,7 @@ export async function startRecording(ctx, target) {
   const active = recordings(ctx);
   if (active.has(target.id)) throw new Error('This device is already recording. Call stop_recording first.');
   if (target.kind === 'physical') { await ctx.bridge({ op: 'release_input' }); ctx.physicalInputs?.delete(target.id); }
-  const directory = join(homedir(), 'Movies', 'Poki MCP');
+  const directory = join(homedir(), 'Movies', 'Nivo MCP');
   await mkdir(directory, { recursive: true, mode: 0o700 }); checkWork();
   const path = join(directory, `${new Date().toISOString().replaceAll(':', '-')}-${randomUUID().slice(0, 8)}.mov`);
   const session = { target, path, stopping: false, inputReconnects: 0, automaticRetries: 0, controller: new AbortController() };

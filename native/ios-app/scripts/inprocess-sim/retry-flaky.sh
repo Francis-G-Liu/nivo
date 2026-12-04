@@ -6,9 +6,9 @@
 # changes during the first picture, or the fixture is not in front yet. Any other failure, or the
 # same failure twice, fails the step.
 set -uo pipefail
-LOG="$(mktemp "${TMPDIR:-/tmp}/poki-check-log.XXXXXX")"
+LOG="$(mktemp "${TMPDIR:-/tmp}/nivo-check-log.XXXXXX")"
 trap 'rm -f "$LOG"' EXIT
-FLAKES="session_timeout|kAXErrorServerNotFound|display_changed_during_screenshot|front app: \\{'bundleId': 'local\\.poki\\.inprocess-check'"
+FLAKES="session_timeout|kAXErrorServerNotFound|display_changed_during_screenshot|front app: \\{'bundleId': 'local\\.nivo\\.inprocess-check'"
 status=0
 for attempt in 1 2; do
   "$@" 2>&1 | tee "$LOG"

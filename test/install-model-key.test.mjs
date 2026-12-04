@@ -10,12 +10,12 @@ import { root } from '../src/config.mjs';
 import { KEM, keyId, phoneKey, seal } from '../src/install/model-key.mjs';
 
 const exec = promisify(execFile);
-const swiftSeal = join(root, 'native/ios-app/Poki/Setup/ModelKeySeal.swift');
+const swiftSeal = join(root, 'native/ios-app/Nivo/Setup/ModelKeySeal.swift');
 
-// Poki's own ModelKeySeal.swift, built for this Mac with a main that opens one sealed file with a
+// Nivo's own ModelKeySeal.swift, built for this Mac with a main that opens one sealed file with a
 // software key (the phone uses the Secure Enclave; the agreement is the same P-256 ECDH).
 async function swiftOpener(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-seal-swift-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-seal-swift-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await copyFile(swiftSeal, join(dir, 'ModelKeySeal.swift'));
   await writeFile(join(dir, 'main.swift'), `import CryptoKit
@@ -38,18 +38,18 @@ do {
 
 const hasSwift = await exec('swiftc', ['--version']).then(() => true, () => false);
 
-test('a key the installer seals opens in Poki\'s Swift code, only for that phone key, that app and that provider', { skip: !hasSwift && 'no swiftc on this Mac' }, async t => {
+test('a key the installer seals opens in Nivo\'s Swift code, only for that phone key, that app and that provider', { skip: !hasSwift && 'no swiftc on this Mac' }, async t => {
   const open = await swiftOpener(t);
   const phone = createECDH('prime256v1');
   phone.generateKeys();
   const hello = { model_key: { kem: KEM, public_key: phone.getPublicKey().toString('base64url'), key_id: keyId(phone.getPublicKey()) } };
-  const bundleId = 'nz.zheha.poki.TEAMID1234';
+  const bundleId = 'com.francisliu.nivo.TEAMID1234';
   const secret = ['sk', 'proj', 'FAKEinteropKEY0123456789'].join('-');
   const sealed = seal({ secret, provider: 'openai', bundleId, phone: phoneKey(hello) });
   assert.ok(!sealed.toString().includes(secret), 'the sealed file does not carry the key in the clear');
   assert.equal(await open(phone.getPrivateKey(), bundleId, sealed), `openai ${secret}`);
 
-  assert.match(await open(phone.getPrivateKey(), 'nz.zheha.poki.OTHERTEAM', sealed), /refused otherApp/, 'another app does not open it');
+  assert.match(await open(phone.getPrivateKey(), 'com.francisliu.nivo.OTHERTEAM', sealed), /refused otherApp/, 'another app does not open it');
   const other = createECDH('prime256v1');
   other.generateKeys();
   assert.match(await open(other.getPrivateKey(), bundleId, sealed), /refused otherKey/, 'another phone key does not open it');

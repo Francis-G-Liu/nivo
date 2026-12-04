@@ -5,12 +5,12 @@ import { taskServices } from './task-services.mjs';
 
 export async function runnerFixture(t, options = {}) {
   const { MessageRunner } = await import('../../message-runner.mjs');
-  const directory = await mkdtemp(join(tmpdir(), 'poki-return-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-return-'));
   const services = await taskServices(join(directory, 'mcp'), { route: true, ...options });
   const before = { ...process.env };
   Object.assign(process.env, { IDEVICE_TOOLS: process.execPath, OPENAI_API_KEY: 'sk-local-channel-fixture',
-    OPENAI_BASE_URL: services.modelURL, POKI_MCP_STATE_DIR: join(directory, 'mcp') });
-  delete process.env.POKI_AGENT_SERVICE_TIER;
+    OPENAI_BASE_URL: services.modelURL, NIVO_MCP_STATE_DIR: join(directory, 'mcp') });
+  delete process.env.NIVO_AGENT_SERVICE_TIER;
   const replies = [];
   const source = { progressStyle: 'opening', acknowledge: async () => {}, send: async (text, metadata) => {
     replies.push(text);

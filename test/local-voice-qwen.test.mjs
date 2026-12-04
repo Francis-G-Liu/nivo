@@ -60,13 +60,13 @@ async function sessionOf(upstream, timeout = 5000) {
   return upstream.sessions[0];
 }
 
-// The Qwen bridge, as the Poki app reaches it.
+// The Qwen bridge, as the Nivo app reaches it.
 async function server(t, upstream) {
   const state = await mkdtemp(join(tmpdir(), 'local-voice-qwen-'));
   const child = spawn(process.execPath, [join(root, 'bin/local-voice.mjs'), '--qwen', '--port', '0', '--host', '127.0.0.1'], {
     env: {
       ...process.env,
-      POKI_MCP_STATE_DIR: state,
+      NIVO_MCP_STATE_DIR: state,
       DASHSCOPE_API_KEY: 'test-key',
       LOCAL_VOICE_QWEN_URL: upstream.url,
       LOCAL_VOICE_QWEN_MODEL: 'test-model',

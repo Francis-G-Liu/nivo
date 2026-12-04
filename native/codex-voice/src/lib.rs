@@ -23,7 +23,7 @@ static REQUESTS: Mutex<Option<mpsc::Sender<Value>>> = Mutex::new(None);
 
 /// Installs a process-lifetime App Server for the app's private support directory.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_codex_start(home: *const c_char, emit: Event) -> bool {
+pub unsafe extern "C" fn nivo_codex_start(home: *const c_char, emit: Event) -> bool {
     let Some(home) = (unsafe { string(home) }).map(PathBuf::from) else {
         return false;
     };
@@ -36,7 +36,7 @@ pub unsafe extern "C" fn poki_codex_start(home: *const c_char, emit: Event) -> b
 
     let (requests, incoming) = mpsc::channel(32);
     let worker = std::thread::Builder::new()
-        .name("poki-codex-voice".into())
+        .name("nivo-codex-voice".into())
         .stack_size(8 * 1024 * 1024)
         .spawn(move || {
             let stage = if let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
@@ -56,7 +56,7 @@ pub unsafe extern "C" fn poki_codex_start(home: *const c_char, emit: Event) -> b
             }
             publish(
                 emit,
-                json!({"method": "poki/runtime/closed", "params": {"stage": stage}}),
+                json!({"method": "nivo/runtime/closed", "params": {"stage": stage}}),
             );
         });
     if worker.is_err() {
@@ -68,7 +68,7 @@ pub unsafe extern "C" fn poki_codex_start(home: *const c_char, emit: Event) -> b
 
 /// Copies an App Server request or tool response before returning to Swift.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_codex_send(message: *const c_char) -> bool {
+pub unsafe extern "C" fn nivo_codex_send(message: *const c_char) -> bool {
     let Some(message) =
         (unsafe { string(message) }).and_then(|text| serde_json::from_str(&text).ok())
     else {
@@ -163,12 +163,12 @@ async fn start_app_server(
         state_db,
         environment_manager: Arc::new(environments),
         config_warnings: Vec::new(),
-        session_source: SessionSource::Custom("poki".into()),
+        session_source: SessionSource::Custom("nivo".into()),
         enable_codex_api_key_env: false,
         initialize: InitializeParams {
             client_info: ClientInfo {
-                name: "poki".into(),
-                title: Some("Poki".into()),
+                name: "nivo".into(),
+                title: Some("Nivo".into()),
                 version: "1".into(),
             },
             capabilities: Some(InitializeCapabilities {
@@ -217,7 +217,7 @@ async fn serve_with_overrides(
                     continue;
                 }
                 let method = message.get("method").and_then(Value::as_str).unwrap_or_default();
-                if method == "poki/account/reload" {
+                if method == "nivo/account/reload" {
                     let _ = client.shutdown().await;
                     match start_app_server(&home, overrides.clone()).await {
                         Ok((_, next_client)) => {
@@ -336,7 +336,7 @@ async fn serve_with_overrides(
                             value.pointer("/params/threadId").and_then(Value::as_str)
                         {
                             publish_event(json!({
-                                "method": "poki/tool/rejected",
+                                "method": "nivo/tool/rejected",
                                 "params": {
                                     "threadId": thread_id,
                                     "requestMethod": method,
@@ -426,7 +426,7 @@ fn backend_diagnostic_notification(method: &str, value: &Value) -> Option<Value>
                 obj.insert("turnId".into(), json!(turn_id));
             }
             Some(json!({
-                "method": "poki/backend/turnStarted",
+                "method": "nivo/backend/turnStarted",
                 "params": params
             }))
         }
@@ -455,7 +455,7 @@ fn backend_diagnostic_notification(method: &str, value: &Value) -> Option<Value>
                 }
             }
             Some(json!({
-                "method": "poki/backend/agentMessage",
+                "method": "nivo/backend/agentMessage",
                 "params": params
             }))
         }
@@ -493,7 +493,7 @@ fn backend_diagnostic_notification(method: &str, value: &Value) -> Option<Value>
                 }
             }
             Some(json!({
-                "method": "poki/backend/turnCompleted",
+                "method": "nivo/backend/turnCompleted",
                 "params": params
             }))
         }
@@ -521,7 +521,7 @@ fn backend_diagnostic_notification(method: &str, value: &Value) -> Option<Value>
                 }
             }
             Some(json!({
-                "method": "poki/backend/error",
+                "method": "nivo/backend/error",
                 "params": params
             }))
         }
@@ -529,7 +529,7 @@ fn backend_diagnostic_notification(method: &str, value: &Value) -> Option<Value>
             let message = value.pointer("/params/message").and_then(Value::as_str)?;
             let diagnostic = backend_warning_diagnostic(message)?;
             Some(json!({
-                "method": "poki/backend/warning",
+                "method": "nivo/backend/warning",
                 "params": {
                     "threadId": thread_id,
                     "diagnostic": diagnostic,
@@ -933,7 +933,7 @@ mod tests {
                 .expect("clock")
                 .as_nanos();
             let home = std::env::temp_dir().join(format!(
-                "poki-codex-voice-tools-test-{}-{unique}",
+                "nivo-codex-voice-tools-test-{}-{unique}",
                 std::process::id()
             ));
             std::fs::create_dir_all(&home).expect("create temp home");
@@ -962,7 +962,7 @@ mod tests {
                 .expect("start embedded app server");
 
             let sender = client.sender();
-            let instructions = "You are Poki, a voice assistant that operates the user's iPhone with tools.";
+            let instructions = "You are Nivo, a voice assistant that operates the user's iPhone with tools.";
             let empty_schema = json!({
                 "type": "object",
                 "properties": {},
@@ -1165,7 +1165,7 @@ mod tests {
                 .expect("clock")
                 .as_nanos();
             let home = std::env::temp_dir().join(format!(
-                "poki-codex-voice-dispatch-test-{}-{unique}",
+                "nivo-codex-voice-dispatch-test-{}-{unique}",
                 std::process::id()
             ));
             std::fs::create_dir_all(&home).expect("create temp home");
@@ -1328,7 +1328,7 @@ mod tests {
         });
         let summary = backend_diagnostic_notification("error", &tls_error)
             .expect("error summary");
-        assert_eq!(summary["method"], "poki/backend/error");
+        assert_eq!(summary["method"], "nivo/backend/error");
         assert_eq!(summary["params"]["code"], "responseStreamDisconnected");
         assert_eq!(summary["params"]["httpStatusCode"], 502);
         let diagnostic = summary["params"]["diagnostic"]
@@ -1358,7 +1358,7 @@ mod tests {
         });
         let completed = backend_diagnostic_notification("turn/completed", &failed_turn)
             .expect("turn completed summary");
-        assert_eq!(completed["method"], "poki/backend/turnCompleted");
+        assert_eq!(completed["method"], "nivo/backend/turnCompleted");
         assert_eq!(completed["params"]["status"], "failed");
         assert_eq!(completed["params"]["code"], "responseStreamDisconnected");
         assert!(
@@ -1376,7 +1376,7 @@ mod tests {
         });
         let warning = backend_diagnostic_notification("warning", &fallback_warning)
             .expect("warning summary");
-        assert_eq!(warning["method"], "poki/backend/warning");
+        assert_eq!(warning["method"], "nivo/backend/warning");
         assert!(
             warning["params"]["diagnostic"]
                 .as_str()
@@ -1399,7 +1399,7 @@ mod tests {
                 .expect("clock")
                 .as_nanos();
             let home = std::env::temp_dir().join(format!(
-                "poki-codex-voice-reload-test-{}-{unique}",
+                "nivo-codex-voice-reload-test-{}-{unique}",
                 std::process::id()
             ));
             std::fs::create_dir_all(&home).expect("create temp home");
@@ -1498,11 +1498,11 @@ mod tests {
             );
 
             req_tx
-                .send(json!({"id": 3, "method": "poki/account/reload", "params": {}}))
+                .send(json!({"id": 3, "method": "nivo/account/reload", "params": {}}))
                 .await
-                .expect("send poki/account/reload");
+                .expect("send nivo/account/reload");
             let reload_reply = wait_for_id(&mut out_rx, 3).await;
-            assert_rpc_ok(&reload_reply, "poki/account/reload");
+            assert_rpc_ok(&reload_reply, "nivo/account/reload");
 
             req_tx
                 .send(json!({"id": 4, "method": "account/read", "params": {"refreshToken": false}}))
@@ -1513,7 +1513,7 @@ mod tests {
             assert_eq!(
                 reloaded.pointer("/result/account/type").and_then(Value::as_str),
                 Some("chatgpt"),
-                "expected chatgpt account after poki/account/reload, got {reloaded}"
+                "expected chatgpt account after nivo/account/reload, got {reloaded}"
             );
             assert_eq!(
                 reloaded.pointer("/result/account/email").and_then(Value::as_str),
@@ -1544,7 +1544,7 @@ mod tests {
         });
         let commentary = backend_diagnostic_notification("item/completed", &commentary_item)
             .expect("commentary agentMessage must be forwarded for client-managed sync");
-        assert_eq!(commentary["method"], "poki/backend/agentMessage");
+        assert_eq!(commentary["method"], "nivo/backend/agentMessage");
         assert_eq!(commentary["params"]["threadId"], "thr_sync");
         assert_eq!(commentary["params"]["turnId"], "turn_1");
         assert_eq!(commentary["params"]["itemId"], "msg_commentary");
@@ -1565,7 +1565,7 @@ mod tests {
         });
         let final_msg = backend_diagnostic_notification("item/completed", &final_item)
             .expect("final agentMessage must be forwarded");
-        assert_eq!(final_msg["method"], "poki/backend/agentMessage");
+        assert_eq!(final_msg["method"], "nivo/backend/agentMessage");
         assert_eq!(final_msg["params"]["phase"], "final_answer");
         assert_eq!(
             final_msg["params"]["text"],
@@ -1597,7 +1597,7 @@ mod tests {
         });
         let turn_done = backend_diagnostic_notification("turn/completed", &completed_turn)
             .expect("turn/completed summary");
-        assert_eq!(turn_done["method"], "poki/backend/turnCompleted");
+        assert_eq!(turn_done["method"], "nivo/backend/turnCompleted");
         assert_eq!(turn_done["params"]["turnId"], "turn_1");
         assert_eq!(
             turn_done["params"]["finalText"],
@@ -1641,7 +1641,7 @@ mod tests {
                 .expect("clock")
                 .as_nanos();
             let home = std::env::temp_dir().join(format!(
-                "poki-codex-voice-sync-test-{}-{unique}",
+                "nivo-codex-voice-sync-test-{}-{unique}",
                 std::process::id()
             ));
             std::fs::create_dir_all(&home).expect("create temp home");
@@ -1694,7 +1694,7 @@ mod tests {
             assert_ne!(
                 reply.pointer("/error/code").and_then(Value::as_i64),
                 Some(-32601),
-                "thread/realtime/appendSpeech must be allowed by poki-codex-voice, got {reply}"
+                "thread/realtime/appendSpeech must be allowed by nivo-codex-voice, got {reply}"
             );
 
             drop(req_tx);

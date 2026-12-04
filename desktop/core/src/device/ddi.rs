@@ -1,7 +1,7 @@
-//! The personalized developer disk image (iOS 17 and later). Poki downloads it itself on the
+//! The personalized developer disk image (iOS 17 and later). Nivo downloads it itself on the
 //! phone, from the same mirror; this module has it on the computer too, to mount it once as a
-//! proof that automation can start, and to pre-seed Poki's container so the phone skips the
-//! download. Files are checked against the SHA-384 digests in `BuildManifest.plist`, as Poki does.
+//! proof that automation can start, and to pre-seed Nivo's container so the phone skips the
+//! download. Files are checked against the SHA-384 digests in `BuildManifest.plist`, as Nivo does.
 use super::Phone;
 use crate::{Error, Reporter, Result, paths};
 use idevice::{IdeviceService, lockdown::LockdownClient, mobile_image_mounter::ImageMounter};
@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 const MIRROR_BASE: &str = "https://raw.githubusercontent.com/doronz88/DeveloperDiskImage/main/PersonalizedImages";
 
 /// Which image a phone takes. iOS 26.4 and later install a Cryptex1 cryptex; earlier iOS mounts the
-/// personalized image through the image mounter. Poki on the phone picks by the same rule.
+/// personalized image through the image mounter. Nivo on the phone picks by the same rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Cryptex,
@@ -116,7 +116,7 @@ pub async fn ensure(reporter: &Reporter, kind: Kind) -> Result<(PathBuf, String)
     let partial = dir.with_extension("partial");
     let _ = std::fs::remove_dir_all(&partial);
     std::fs::create_dir_all(&partial)?;
-    let client = reqwest::Client::builder().user_agent(concat!("PokiSetup/", env!("CARGO_PKG_VERSION"))).build()?;
+    let client = reqwest::Client::builder().user_agent(concat!("NivoSetup/", env!("CARGO_PKG_VERSION"))).build()?;
     for (i, name) in files.iter().enumerate() {
         reporter.part("ddi", i as f64 / files.len() as f64, Some(format!("Downloading {name}")));
         let res = client.get(format!("{mirror}/{name}")).send().await?;
@@ -164,7 +164,7 @@ pub async fn mounted(phone: &Phone) -> Result<bool> {
     }))
 }
 
-/// Mounts the image from this computer (needs internet for Apple's TSS signature). Poki mounts it
+/// Mounts the image from this computer (needs internet for Apple's TSS signature). Nivo mounts it
 /// again by itself after every restart; this is the proof that the phone accepts it.
 pub async fn mount(phone: &Phone, reporter: &Reporter) -> Result<()> {
     if mounted(phone).await? {
@@ -221,12 +221,12 @@ async fn mount_cryptex(phone: &Phone, dir: PathBuf, reporter: &Reporter) -> Resu
     Ok(())
 }
 
-/// Copies the image into Poki's container so the phone does not download it.
+/// Copies the image into Nivo's container so the phone does not download it.
 pub async fn seed_container(phone: &Phone, bundle_id: &str, reporter: &Reporter) -> Result<()> {
     let kind = kind_of(phone).await;
     let (dir, _) = ensure(reporter, kind).await?;
     let files = kind.files();
-    reporter.step("seed", "Copying the disk image into Poki");
+    reporter.step("seed", "Copying the disk image into Nivo");
     for (i, name) in files.iter().enumerate() {
         let bytes = std::fs::read(dir.join(name))?;
         super::container::write_file(phone, bundle_id, &format!("{}/ddi/{name}", super::container::SUPPORT_DIR), &bytes).await?;

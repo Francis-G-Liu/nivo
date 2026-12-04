@@ -16,20 +16,20 @@ async function cli(command, args, options = {}) {
 }
 
 async function evidence(name, value) {
-  if (!process.env.POKI_GATEWAY_EVIDENCE) return;
-  await mkdir(process.env.POKI_GATEWAY_EVIDENCE, { recursive: true });
-  await writeFile(join(process.env.POKI_GATEWAY_EVIDENCE, name), JSON.stringify(value, null, 2));
+  if (!process.env.NIVO_GATEWAY_EVIDENCE) return;
+  await mkdir(process.env.NIVO_GATEWAY_EVIDENCE, { recursive: true });
+  await writeFile(join(process.env.NIVO_GATEWAY_EVIDENCE, name), JSON.stringify(value, null, 2));
 }
 
 test('Optional gateway CLI skips downloads, cleans failures and preserves existing destinations', { skip: process.platform !== 'darwin' }, async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-gateway-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-gateway-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const commands = join(directory, 'commands');
   const temporary = join(directory, 'temporary');
   await mkdir(commands); await mkdir(temporary);
   const marker = join(directory, 'download-attempted');
-  await writeFile(join(commands, 'curl'), '#!/bin/sh\ntouch "$POKI_DOWNLOAD_MARKER"\nexit 22\n', { mode: 0o755 });
-  const env = { ...process.env, PATH: `${commands}:${process.env.PATH}`, TMPDIR: temporary, POKI_DOWNLOAD_MARKER: marker };
+  await writeFile(join(commands, 'curl'), '#!/bin/sh\ntouch "$NIVO_DOWNLOAD_MARKER"\nexit 22\n', { mode: 0o755 });
+  const env = { ...process.env, PATH: `${commands}:${process.env.PATH}`, TMPDIR: temporary, NIVO_DOWNLOAD_MARKER: marker };
   const appDir = join(directory, 'Applications'), configDir = join(directory, 'config');
   const destinations = ['--app-dir', appDir, '--config-dir', configDir];
   const results = {};
@@ -70,14 +70,14 @@ test('Optional gateway CLI skips downloads, cleans failures and preserves existi
 });
 
 test('Private-config launcher checks only the configured chat and does not disclose credentials', async t => {
-  const directory = await mkdtemp(join(tmpdir(), 'poki-gateway-launch-'));
+  const directory = await mkdtemp(join(tmpdir(), 'nivo-gateway-launch-'));
   const api = await makeMessages();
   t.after(async () => { await api.close(); await rm(directory, { recursive: true, force: true }); });
   await writeFile(join(directory, 'imessage.json'), JSON.stringify({ sender: 'allowed@example.test',
     chatGuid: 'iMessage;-;allowed@example.test', device: 'synthetic-device', auth: 'chatgpt' }), { mode: 0o600 });
   const connection = join(directory, 'connection.json');
   await writeFile(connection, JSON.stringify({ url: api.url, password: api.password }), { mode: 0o600 });
-  const args = ['bin/poki-imessage.mjs', '--config-dir', directory, '--check'];
+  const args = ['bin/nivo-imessage.mjs', '--config-dir', directory, '--check'];
   const result = await cli(process.execPath, args);
   assert.equal(result.code, 0, result.stderr);
   assert.match(result.stdout, /authentication and read check succeeded/);

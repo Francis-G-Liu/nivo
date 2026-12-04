@@ -7,7 +7,7 @@ Usage:
   scripts/phone.sh device IPHONE_UDID TEAM_ID BUNDLE_ID APP_GROUP [--built-in]
   scripts/phone.sh simulator BOOTED_SIMULATOR_UDID
 
-The device build uses automatic development signing. It defaults to PokiExternal.
+The device build uses automatic development signing. It defaults to NivoExternal.
 See docs/install-from-source-agent-prompt.md for prerequisites and signing.
 EOF
 }
@@ -20,7 +20,7 @@ fi
 mode=${1:-}
 destination=${2:-}
 spec=project-external.yml
-project=PokiExternal
+project=NivoExternal
 case "$mode" in
   device)
     if [[ $# -lt 5 || $# -gt 6 || ( $# -eq 6 && $6 != --built-in ) ]]; then
@@ -29,14 +29,14 @@ case "$mode" in
     fi
     if [[ ${6:-} == --built-in ]]; then
       spec=project.yml
-      project=Poki
+      project=Nivo
     fi
     sdk=iphoneos
     rust_target=aarch64-apple-ios
     build_destination="platform=iOS,id=$destination"
     signing=(-allowProvisioningUpdates -allowProvisioningDeviceRegistration
       "DEVELOPMENT_TEAM=$3" CODE_SIGN_STYLE=Automatic 'CODE_SIGN_IDENTITY=Apple Development'
-      "POKI_BUNDLE_ID=$4" "POKI_APP_GROUP=$5")
+      "NIVO_BUNDLE_ID=$4" "NIVO_APP_GROUP=$5")
     ;;
   simulator)
     if [[ $# -ne 2 ]]; then
@@ -46,7 +46,7 @@ case "$mode" in
     sdk=iphonesimulator
     rust_target=aarch64-apple-ios-sim
     build_destination="platform=iOS Simulator,id=$destination"
-    signing=(CODE_SIGNING_ALLOWED=NO "POKI_BUNDLE_ID=local.poki.source" "POKI_APP_GROUP=group.local.poki.source")
+    signing=(CODE_SIGNING_ALLOWED=NO "NIVO_BUNDLE_ID=local.nivo.source" "NIVO_APP_GROUP=group.local.nivo.source")
     ;;
   *)
     usage >&2
@@ -154,34 +154,34 @@ if reports:
 PY
   ) || return
   if [[ -z $report ]]; then
-    echo "No new Poki crash report is available yet." >&2
+    echo "No new Nivo crash report is available yet." >&2
   elif xcrun devicectl device copy from --device "$destination" --domain-type systemCrashLogs \
     --source "$report" --destination "$run/$(basename "$report")" --timeout 20 >>"$log" 2>&1; then
     echo "Saved crash report in $run" >&2
   else
-    echo "Could not copy the Poki crash report." >&2
+    echo "Could not copy the Nivo crash report." >&2
   fi
 }
 
 step "Check destination" check_destination
-step "Fetch PokiLauncher dependency" native/launcher/fetch-idevice.sh
-step "Build PokiLauncher" /usr/bin/env "CARGO_TARGET_DIR=$root/native/launcher/target" \
+step "Fetch NivoLauncher dependency" native/launcher/fetch-idevice.sh
+step "Build NivoLauncher" /usr/bin/env "CARGO_TARGET_DIR=$root/native/launcher/target" \
   cargo +stable build --release --locked --target "$rust_target" --manifest-path native/launcher/Cargo.toml
 step "Generate app assets" native/ios-app/scripts/make-assets.sh
 step "Generate Xcode project" xcodegen generate --use-cache --spec "native/ios-app/$spec"
-step "Build Poki" xcodebuild build -project "native/ios-app/$project.xcodeproj" -scheme Poki \
+step "Build Nivo" xcodebuild build -project "native/ios-app/$project.xcodeproj" -scheme Nivo \
   -configuration Debug -destination "$build_destination" -derivedDataPath "$out/DerivedData" \
   ARCHS=arm64 "${signing[@]}"
 
-app="$out/DerivedData/Build/Products/Debug-$sdk/Poki.app"
+app="$out/DerivedData/Build/Products/Debug-$sdk/Nivo.app"
 bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" 2>>"$log") \
   || fail "Could not read the built app's bundle ID."
 if [[ $mode == device ]]; then
   executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist" 2>>"$log") \
     || fail "Could not read the built app's executable."
-  step "Install Poki on iPhone" xcrun devicectl device install app --device "$destination" "$app" --timeout 120
+  step "Install Nivo on iPhone" xcrun devicectl device install app --device "$destination" "$app" --timeout 120
   launched_at=$(date +%s)
-  step "Launch Poki on iPhone" xcrun devicectl device process launch --device "$destination" \
+  step "Launch Nivo on iPhone" xcrun devicectl device process launch --device "$destination" \
     --terminate-existing --timeout 30 --json-output "$run/launch.json" "$bundle"
   sleep 5
   step "Read running iPhone processes" xcrun devicectl device info processes --device "$destination" \
@@ -199,12 +199,12 @@ PY
   ) || fail "Could not verify the iPhone launch."
   if [[ $verdict == exited ]]; then
     collect_crash || true
-    fail "Poki exited within five seconds. If a report has not appeared, check systemCrashLogs again."
+    fail "Nivo exited within five seconds. If a report has not appeared, check systemCrashLogs again."
   fi
 else
-  step "Install Poki on simulator" xcrun simctl install "$destination" "$app"
+  step "Install Nivo on simulator" xcrun simctl install "$destination" "$app"
   launched_at=$SECONDS
-  echo "Launch Poki on simulator"
+  echo "Launch Nivo on simulator"
   if ! launch=$(xcrun simctl launch --terminate-running-process "$destination" "$bundle" 2>>"$log"); then
     fail "Launch on simulator failed."
   fi
@@ -215,7 +215,7 @@ else
   step "Read running simulator processes" bash -c 'xcrun simctl spawn "$1" launchctl list >"$2"' \
     _ "$destination" "$run/processes.txt"
   if ! awk -v pid="$pid" '$1 == pid { found = 1 } END { exit !found }' "$run/processes.txt"; then
-    fail "Poki exited within five seconds. Look for a Poki report in ~/Library/Logs/DiagnosticReports."
+    fail "Nivo exited within five seconds. Look for a Nivo report in ~/Library/Logs/DiagnosticReports."
   fi
 fi
-echo "Poki is still running five seconds after launch."
+echo "Nivo is still running five seconds after launch."

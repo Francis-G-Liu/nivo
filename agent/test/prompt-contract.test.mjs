@@ -14,8 +14,8 @@ const harnessTools = new Set([
 ]);
 
 test('App Harness prompts preserve personal-assistant voice, tool, routing, evidence, and safety contracts', () => {
-  const agentSystem = read('native/ios-app/Poki/Chat/Harness/agent-system.md');
-  const harnessSwift = read('native/ios-app/Poki/Chat/Harness/Harness.swift');
+  const agentSystem = read('native/ios-app/Nivo/Chat/Harness/agent-system.md');
+  const harnessSwift = read('native/ios-app/Nivo/Chat/Harness/Harness.swift');
   const combined = `${agentSystem}\n${harnessSwift}`;
 
   const firstParagraph = agentSystem.trim().split(/\n\s*\n/)[0];

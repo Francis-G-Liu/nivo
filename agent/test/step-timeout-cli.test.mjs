@@ -14,11 +14,11 @@ import { MessageSource } from '../message-source.mjs';
 import { makeMessages } from './fixtures/messages.mjs';
 
 test('CLI step deadline fails a pending model request without waiting for a user', { timeout: 8000 }, async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-deadline-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-deadline-'));
   const services = await taskServices(join(dir, 'mcp'), { pendingModel: true });
   const child = spawn(process.execPath, ['agent/cli.mjs', '--device', 'synthetic-device', '--model', 'gpt-5.4', '--state', dir, '--step-timeout', '3', 'Read fixture status'], {
     cwd: new URL('../..', import.meta.url),
-    env: { ...process.env, IDEVICE_TOOLS: process.execPath, POKI_MCP_STATE_DIR: join(dir, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL, POKI_AGENT_AUTH: 'api-key' },
+    env: { ...process.env, IDEVICE_TOOLS: process.execPath, NIVO_MCP_STATE_DIR: join(dir, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL, NIVO_AGENT_AUTH: 'api-key' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const exited = once(child, 'exit');
@@ -43,13 +43,13 @@ test('CLI step deadline fails a pending model request without waiting for a user
 test('Final answers survive the step deadline during verification; rejected answers resume the remaining time', { timeout: 15000 }, async t => {
   for (const mode of ['verified answer', 'rejected answer', 'verification timeout', 'final response timeout']) await t.test(mode, async t => {
     const verified = mode === 'verified answer', timedOut = mode.endsWith('timeout');
-    const dir = await mkdtemp(join(tmpdir(), 'poki-answer-deadline-'));
+    const dir = await mkdtemp(join(tmpdir(), 'nivo-answer-deadline-'));
     const reached = Promise.withResolvers(), release = Promise.withResolvers();
     const barrier = async () => {
       reached.resolve(); await release.promise; return verified;
     };
     const services = await taskServices(join(dir, 'mcp'), mode === 'final response timeout' ? { beforeFinalResponse: barrier } : { beforeVerification: barrier });
-    const env = { IDEVICE_TOOLS: process.execPath, POKI_MCP_STATE_DIR: join(dir, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL };
+    const env = { IDEVICE_TOOLS: process.execPath, NIVO_MCP_STATE_DIR: join(dir, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL };
     const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
     Object.assign(process.env, env);
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -104,7 +104,7 @@ test('Failure claims require evidence review, one search correction at most, and
   const success = ['finish_task', { success: true, summary: 'Fixture ready.', details: [{ label: 'Status', value: 'Fixture ready.' }], answer: { kind: 'field', items: [{ ref: 'e1', field: 'label' }] } }];
   const scroll = ['scroll', { direction: 'down' }];
   for (const mode of ['find after correction', 'absence after bottom', 'proven inability', 'reject twice', 'failure review deadline', 'correction deadline']) await t.test(mode, async t => {
-    const dir = await mkdtemp(join(tmpdir(), 'poki-failure-review-'));
+    const dir = await mkdtemp(join(tmpdir(), 'nivo-failure-review-'));
     const reached = Promise.withResolvers(), release = Promise.withResolvers();
     const correctionTimeout = mode === 'correction deadline';
     const timedOut = mode === 'failure review deadline', genuine = mode === 'proven inability';
@@ -125,7 +125,7 @@ test('Failure claims require evidence review, one search correction at most, and
         return genuine || (!repeated && reviews.length > 1);
       },
     });
-    const env = { IDEVICE_TOOLS: process.execPath, POKI_MCP_STATE_DIR: join(dir, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL };
+    const env = { IDEVICE_TOOLS: process.execPath, NIVO_MCP_STATE_DIR: join(dir, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL };
     const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
     Object.assign(process.env, env);
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -176,7 +176,7 @@ test('Failure claims require evidence review, one search correction at most, and
 
 test('Changed scrolling survives 60 seconds, remains bounded, and timeout reaches the message channel', { timeout: 15000 }, async t => {
   for (const mode of ['scroll', 'swipe', 'unchanged', 'unverified', 'unsent', 'error', 'cap', 'hung', 'batch', 'batch unchanged']) await t.test(mode, async t => {
-    const directory = await mkdtemp(join(tmpdir(), 'poki-scroll-deadline-'));
+    const directory = await mkdtemp(join(tmpdir(), 'nivo-scroll-deadline-'));
     const success = ['scroll', 'swipe', 'batch'].includes(mode);
     const action = mode === 'swipe' ? ['swipe', { from_x: 100, from_y: 300, to_x: 100, to_y: 100 }] : ['scroll', { direction: 'down' }];
     const count = mode === 'cap' ? 9 : 4;
@@ -196,7 +196,7 @@ test('Changed scrolling survives 60 seconds, remains bounded, and timeout reache
       },
     });
     const api = await makeMessages({ selfChat: true });
-    const env = { IDEVICE_TOOLS: process.execPath, POKI_MCP_STATE_DIR: join(directory, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL, BLUEBUBBLES_URL: api.url, BLUEBUBBLES_PASSWORD: api.password };
+    const env = { IDEVICE_TOOLS: process.execPath, NIVO_MCP_STATE_DIR: join(directory, 'mcp'), OPENAI_API_KEY: 'sk-local-channel-fixture', OPENAI_BASE_URL: services.modelURL, BLUEBUBBLES_URL: api.url, BLUEBUBBLES_PASSWORD: api.password };
     const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
     Object.assign(process.env, env);
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
@@ -219,6 +219,6 @@ test('Changed scrolling survives 60 seconds, remains bounded, and timeout reache
     const record = JSON.parse(await readFile(join(directory, 'tasks', `${snapshot.id}.json`), 'utf8'));
     assert.equal(record.phase, snapshot.phase);
     if (mode === 'cap') assert.equal(elapsed, 180000, 'Continuous progress must expire at 180 active seconds');
-    if (process.env.POKI_SCROLL_EVIDENCE) await writeFile(join(process.env.POKI_SCROLL_EVIDENCE, `${mode}.json`), JSON.stringify({ mode, virtualElapsedMilliseconds: elapsed, phase: snapshot.phase, failure: snapshot.failure, steps: snapshot.metrics.steps, replies: api.sent.map(message => message.message), real: ['MessageRunner', 'PhoneTask', 'MCP transport', 'MessageSource'], fake: ['model HTTP', 'device HTTP', 'BlueBubbles HTTP', 'clock', 'list data'] }, null, 2));
+    if (process.env.NIVO_SCROLL_EVIDENCE) await writeFile(join(process.env.NIVO_SCROLL_EVIDENCE, `${mode}.json`), JSON.stringify({ mode, virtualElapsedMilliseconds: elapsed, phase: snapshot.phase, failure: snapshot.failure, steps: snapshot.metrics.steps, replies: api.sent.map(message => message.message), real: ['MessageRunner', 'PhoneTask', 'MCP transport', 'MessageSource'], fake: ['model HTTP', 'device HTTP', 'BlueBubbles HTTP', 'clock', 'list data'] }, null, 2));
   });
 });

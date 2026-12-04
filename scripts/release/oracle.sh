@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the release picker of an old Poki build itself, cut out of that build's source, over the
+# Runs the release picker of an old Nivo build itself, cut out of that build's source, over the
 # same releases first-hop-check.mjs reads, and fails when the port in that script answers
 # differently. Needs rustc; nothing is downloaded or published.
 #

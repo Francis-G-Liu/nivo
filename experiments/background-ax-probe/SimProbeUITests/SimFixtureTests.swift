@@ -4,7 +4,7 @@ import XCTest
 // measures, per control type, whether an accessibility action reaches the handler with the fixture
 // in the background (Settings in front) versus the foreground.
 final class SimFixtureTests: XCTestCase {
-    let fixture = XCUIApplication(bundleIdentifier: "local.pokimcp.axfixture")
+    let fixture = XCUIApplication(bundleIdentifier: "local.nivomcp.axfixture")
     let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
     var background = true
 

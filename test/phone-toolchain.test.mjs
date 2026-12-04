@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const simulator = ['simulator', 'fixture-simulator'];
-const device = ['device', 'fixture-iphone', 'FIXTURE123', 'com.example.poki', 'group.com.example.poki'];
+const device = ['device', 'fixture-iphone', 'FIXTURE123', 'com.francisliu.nivo', 'group.com.francisliu.nivo'];
 
 function assertToolchainRejected(t, { xcode, iphoneos, iphonesimulator, args }) {
-  const root = mkdtempSync(join(tmpdir(), 'poki-phone-toolchain-'));
+  const root = mkdtempSync(join(tmpdir(), 'nivo-phone-toolchain-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const bin = join(root, 'bin');
   const scripts = join(root, 'scripts');

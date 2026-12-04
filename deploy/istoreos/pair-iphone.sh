@@ -6,11 +6,11 @@ set -eu
 TOOLS=/app/.deps/idevice/target/release/idevice-tools
 
 echo "== USB 设备 =="
-docker exec poki python3 /app/native/devices.py
+docker exec nivo python3 /app/native/devices.py
 
 UDID=${1:-}
 if [ -z "$UDID" ]; then
-  UDID=$(docker exec poki python3 /app/native/devices.py 2>/dev/null | grep -o '"id": *"[^"]*"' | head -1 | cut -d'"' -f4)
+  UDID=$(docker exec nivo python3 /app/native/devices.py 2>/dev/null | grep -o '"id": *"[^"]*"' | head -1 | cut -d'"' -f4)
 fi
 
 if [ -z "$UDID" ]; then
@@ -19,10 +19,10 @@ if [ -z "$UDID" ]; then
 fi
 
 echo "== 配对 $UDID =="
-docker exec poki "$TOOLS" --udid "$UDID" lockdown pair || true
+docker exec nivo "$TOOLS" --udid "$UDID" lockdown pair || true
 
 echo "== 验证 =="
-docker exec poki "$TOOLS" --udid "$UDID" lockdown get ProductVersion || true
+docker exec nivo "$TOOLS" --udid "$UDID" lockdown get ProductVersion || true
 
 echo "== list_devices =="
-docker exec poki node bin/call.mjs list_devices
+docker exec nivo node bin/call.mjs list_devices

@@ -47,7 +47,7 @@ async function deviceView(bridgePath, setupHome) {
   if (bridgePath.error) view.usbmuxd_error = `${bridgePath.error.code ?? 'error'}: ${bridgePath.error.message}`;
   else {
     try {
-      const { bridge } = await Bridge.start(bridgePath.path, { env: setupHome ? { POKI_SETUP_HOME: setupHome } : {} });
+      const { bridge } = await Bridge.start(bridgePath.path, { env: setupHome ? { NIVO_SETUP_HOME: setupHome } : {} });
       try {
         const rows = await bridge.request('phones');
         view.usbmuxd = rows.map(r => ({ udid: r.phone.udid, name: r.facts?.name, link: r.phone.link?.kind, product_type: r.facts?.product_type, ios: r.facts?.ios, build: r.facts?.build, developer_mode: r.facts?.developer_mode, paired: r.facts?.paired_with_this_computer, can_pair_on_device: r.facts?.can_pair_on_device, error: r.error }));
@@ -67,10 +67,10 @@ async function deviceView(bridgePath, setupHome) {
 }
 
 function setupHomes(state, record, setupHome) {
-  return [setupHome, record?.setup_home, join(state, 'setup-home'), join(homedir(), 'Library/Application Support/nz.Poki.Poki-Setup')].filter(Boolean);
+  return [setupHome, record?.setup_home, join(state, 'setup-home'), join(homedir(), 'Library/Application Support/com.francisliu.nivo.setup')].filter(Boolean);
 }
 
-// The same Poki Setup run used, so the usbmuxd view is never silently missing.
+// The same Nivo Setup run used, so the usbmuxd view is never silently missing.
 function locate({ bridge, appDir, record }) {
   try { return { path: bridge ?? findSetupBridge({ recorded: record?.setup_bridge, into: appDir }) }; } catch (error) { return { error }; }
 }
@@ -84,14 +84,14 @@ async function ownerNames() {
 export async function diagnose({ state, noDevice, bridge, appDir, setupHome }) {
   const record = await readRun(state);
   const homes = setupHomes(state, record, setupHome);
-  const logFile = homes.map(dir => join(dir, 'logs/poki-setup.log')).find(existsSync);
+  const logFile = homes.map(dir => join(dir, 'logs/nivo-setup.log')).find(existsSync);
   const raw = {
-    schema: 'poki.install-diagnostics/1',
+    schema: 'nivo.install-diagnostics/1',
     made_at: new Date().toISOString(),
     installer: await installerVersion(),
     system: await system(),
-    poki_setup: setupLabel(record?.poki_setup),
-    poki: record?.poki ?? null,
+    nivo_setup: setupLabel(record?.nivo_setup),
+    nivo: record?.nivo ?? null,
     channel: record?.channel ?? null,
     dry_run: record?.dry_run ?? false,
     steps: record?.steps ?? {},
@@ -99,7 +99,7 @@ export async function diagnose({ state, noDevice, bridge, appDir, setupHome }) {
     waiting: record?.waiting ?? null,
     phones: record?.phones ?? [],
     devices: noDevice ? 'not read (--no-device)' : await deviceView(locate({ bridge, appDir, record }), setupHome ?? record?.setup_home),
-    poki_setup_log: logFile ? await tail(logFile) : null,
+    nivo_setup_log: logFile ? await tail(logFile) : null,
     installer_log: await tail(join(state, 'bridge.log')),
   };
   const known = [...knownValues([record, raw.devices]), ...await setupKnownValues(homes), ...await ownerNames()];
@@ -118,8 +118,8 @@ export async function issueDraft({ state }) {
   const step = manifest.steps.find(s => s.id === stepId);
   const title = `Install stops at ${step?.title ?? stepId}: ${code}`;
   const phone = bundle.phones?.[0];
-  const stepLabel = { setup_app: 'Get Poki Setup', bridge: 'Start Poki Setup', channel: 'Start Poki Setup', apple_account: 'Sign in with the Apple Account', phone: 'Find the iPhone', open_poki: 'Trust the developer and open Poki', relay: 'Relay', check: 'Self-check' }[stepId]
-    ?? (stepId === 'install' ? { trust_not_answered: 'Pair (Trust This Computer)', developer_mode_off: 'Developer Mode' }[code] ?? 'Sign and install Poki' : "Don't know");
+  const stepLabel = { setup_app: 'Get Nivo Setup', bridge: 'Start Nivo Setup', channel: 'Start Nivo Setup', apple_account: 'Sign in with the Apple Account', phone: 'Find the iPhone', open_nivo: 'Trust the developer and open Nivo', relay: 'Relay', check: 'Self-check' }[stepId]
+    ?? (stepId === 'install' ? { trust_not_answered: 'Pair (Trust This Computer)', developer_mode_off: 'Developer Mode' }[code] ?? 'Sign and install Nivo' : "Don't know");
   // Headings are the install-failure template's labels, so the draft reads like a form submission.
   const body = [
     '<!-- Drafted by node bin/install-iphone.mjs issue. Identifiers and secrets were removed; read it before you submit. -->',
@@ -130,14 +130,14 @@ export async function issueDraft({ state }) {
     '### Failed installation step', '', stepLabel, '',
     '### Installation method', '', 'Agent installer (node bin/install-iphone.mjs)', '',
     '### Diagnostics output', '', '```json', JSON.stringify(bundle, null, 2), '```', '',
-    '### Poki and Poki Setup versions', '',
-    `Poki installer ${bundle.installer ? installerLabel(bundle.installer) : 'unknown'}; Poki Setup ${bundle.poki_setup ?? 'unknown'} (channel ${bundle.channel ?? 'unknown'}); Poki ${bundle.poki ?? 'not installed'}; macOS ${bundle.system.macos} ${bundle.system.arch}; Xcode: ${bundle.system.xcode}`, '',
+    '### Nivo and Nivo Setup versions', '',
+    `Nivo installer ${bundle.installer ? installerLabel(bundle.installer) : 'unknown'}; Nivo Setup ${bundle.nivo_setup ?? 'unknown'} (channel ${bundle.channel ?? 'unknown'}); Nivo ${bundle.nivo ?? 'not installed'}; macOS ${bundle.system.macos} ${bundle.system.arch}; Xcode: ${bundle.system.xcode}`, '',
     '### iPhone model and iOS version', '',
     `${phone?.product_type ?? 'iPhone unknown'} on iOS ${phone?.ios ?? 'unknown'}${phone?.build ? ` (${phone.build})` : ''} over ${phone?.link ?? 'unknown'}`,
     '',
   ].join('\n');
   const draftFile = join(state, 'issue-draft.md');
   await writeFile(draftFile, body);
-  const command = `gh issue create --repo JosssphZhou/poki --title ${JSON.stringify(title)} --body-file ${JSON.stringify(draftFile)} --label type:bug --label area:install`;
+  const command = `gh issue create --repo Francis-G-Liu/nivo --title ${JSON.stringify(title)} --body-file ${JSON.stringify(draftFile)} --label type:bug --label area:install`;
   return { title, body, draftFile, command };
 }

@@ -10,17 +10,17 @@
 		<string>zh-Hans</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Poki Setup</string>
+	<string>Nivo Setup</string>
 	<key>CFBundleExecutable</key>
-	<string>PokiSetup</string>
+	<string>NivoSetup</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>nz.zheha.poki.setup</string>
+	<string>com.francisliu.nivo.setup</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Poki Setup</string>
+	<string>Nivo Setup</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -34,9 +34,9 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Poki Setup is free software under the AGPL-3.0.</string>
+	<string>Nivo Setup is free software under the AGPL-3.0.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Poki Setup sends the pairing file to your iPhone over your Wi-Fi when you scan its QR code.</string>
+	<string>Nivo Setup sends the pairing file to your iPhone over your Wi-Fi when you scan its QR code.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

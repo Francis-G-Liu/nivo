@@ -1,5 +1,5 @@
 //! A support bundle: this app's logs, the phones it knows, the app and OS versions, and the
-//! phone's Poki logs when it is connected. Review the archive before sharing. It can contain
+//! phone's Nivo logs when it is connected. Review the archive before sharing. It can contain
 //! device identifiers, local paths, relay addresses, and raw logs.
 use crate::{Result, paths};
 use std::io::Write;
@@ -18,7 +18,7 @@ pub struct Bundle {
 
 pub async fn build(phone: Option<&crate::device::Phone>, out_dir: &std::path::Path) -> Result<Bundle> {
     let stamp = time::OffsetDateTime::now_utc().format(&time::macros::format_description!("[year][month][day]-[hour][minute][second]")).unwrap_or_default();
-    let path = out_dir.join(format!("poki-setup-support-{stamp}.zip"));
+    let path = out_dir.join(format!("nivo-setup-support-{stamp}.zip"));
     let file = std::fs::File::create(&path)?;
     let mut zip = zip::ZipWriter::new(file);
     let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -32,7 +32,7 @@ pub async fn build(phone: Option<&crate::device::Phone>, out_dir: &std::path::Pa
 
     let account = crate::apple::store::load().unwrap_or_default();
     let summary = serde_json::json!({
-        "poki_setup": crate::VERSION,
+        "nivo_setup": crate::VERSION,
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
         "made_at": crate::keeper::now(),
@@ -64,13 +64,13 @@ pub async fn build(phone: Option<&crate::device::Phone>, out_dir: &std::path::Pa
             Err(e) => add(&mut zip, "phone/facts-error.txt", e.to_string().as_bytes())?,
         }
         if let Ok(Some(rec)) = crate::keeper::get(&phone.udid) {
-            if let Ok(files) = crate::device::logs::poki_log_files(phone, &rec.bundle_id).await {
+            if let Ok(files) = crate::device::logs::nivo_log_files(phone, &rec.bundle_id).await {
                 for (name, bytes) in files {
-                    add(&mut zip, &format!("phone/poki-logs/{name}"), &bytes)?;
+                    add(&mut zip, &format!("phone/nivo-logs/{name}"), &bytes)?;
                 }
             }
         }
-        if let Ok(names) = crate::device::logs::poki_crash_reports(phone).await {
+        if let Ok(names) = crate::device::logs::nivo_crash_reports(phone).await {
             for name in names.iter().take(5) {
                 if let Ok(bytes) = crate::device::logs::pull_crash_report(phone, name).await {
                     add(&mut zip, &format!("phone/crashes/{name}"), &bytes)?;

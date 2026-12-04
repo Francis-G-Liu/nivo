@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Measures how a brand-new Claude Code or Codex CLI window does with the Poki tools it is given,
+// Measures how a brand-new Claude Code or Codex CLI window does with the Nivo tools it is given,
 // on disposable simulators only. A window sees the tool descriptions and the task, nothing else.
 //
-//   node bin/eval-first-call.mjs prepare --udids A,B --fixture path/to/PokiMCPFixture.app
+//   node bin/eval-first-call.mjs prepare --udids A,B --fixture path/to/NivoMCPFixture.app
 //   node bin/eval-first-call.mjs run --udids A,B --out DIR --root new=PATH --root single=PATH \
 //        --clients claude,codex --tasks counter,form,wrong_target --repeat 5
 //   node bin/eval-first-call.mjs report --out DIR
 //
 // To compare with and without the skill, give both groups the same root and one of them the skill:
-//   --root with=. --root without=. --skill with=skills/poki-mcp --tasks T1,T2,T3,T4,T5
+//   --root with=. --root without=. --skill with=skills/nivo-mcp --tasks T1,T2,T3,T4,T5
 // T1 needs the Fernbrook test app installed, and Reminders, Safari and Messages past their first-run screens.
 //
 // In --udids, A+B makes one lane of two simulators, which the tasks that need two devices require.
@@ -25,7 +25,7 @@ import { parseArgs } from 'node:util';
 
 const here = resolve(fileURLToPath(import.meta.url), '../..');
 const run = promisify(execFile);
-const bundle = 'local.pokimcp.fixture';
+const bundle = 'local.nivomcp.fixture';
 const ax = async (udid, root = here) => {
   const { stdout } = await new Promise((done, fail) => {
     const child = execFile(join(root, 'build/simulator'), [], { maxBuffer: 64 << 20 }, (error, out, err) => error ? fail(error) : done({ stdout: out, stderr: err }));
@@ -35,7 +35,7 @@ const ax = async (udid, root = here) => {
 };
 
 const simctl = (...args) => run('/usr/bin/xcrun', ['simctl', ...args]);
-const fernbrook = 'local.pokimcp.fixture';
+const fernbrook = 'local.nivomcp.fixture';
 // Reading the store proves a reminder was saved, and how many times, without driving the app under test.
 async function savedReminders(udid, title) {
   const { stdout: groups } = await simctl('get_app_container', udid, 'com.apple.reminders', 'groups');
@@ -107,8 +107,8 @@ const tasks = {
     oracle: ({ state, labels, reply }) => state?.count === 5 && labels.includes('Count: 5') && /5/.test(reply),
   },
   form: {
-    prompt: `在 iOS 模拟器上打开测试程序（包名 ${bundle}）。在输入框里填 hello poki，点 Open Detail 进详情页，再返回，然后点 Show Alert，在弹窗里点 OK，最后告诉我输入框上面那行文字现在是什么。`,
-    oracle: ({ state, labels, reply }) => state?.text === 'hello poki' && labels.includes('Alert accepted') && /Alert accepted/i.test(reply),
+    prompt: `在 iOS 模拟器上打开测试程序（包名 ${bundle}）。在输入框里填 hello nivo，点 Open Detail 进详情页，再返回，然后点 Show Alert，在弹窗里点 OK，最后告诉我输入框上面那行文字现在是什么。`,
+    oracle: ({ state, labels, reply }) => state?.text === 'hello nivo' && labels.includes('Alert accepted') && /Alert accepted/i.test(reply),
   },
   wrong_target: {
     prompt: `在 iOS 模拟器上打开测试程序（包名 ${bundle}），把 Increment 按钮点 2 次，再点 Open Details 按钮进入详情页，停在详情页，告诉我页面标题。`,
@@ -137,9 +137,9 @@ const tasks = {
 const fastEntries = new Set(['execute_plan', 'batch_commands']);
 const discovery = new Set(['ToolSearch', 'tool_search', 'list_mcp_resources', 'list_mcp_resource_templates', 'Skill', 'shell']);
 // Anything else is a UI action, so "the first UI action" means the same thing in every group.
-const setup = new Set(['list_devices', 'select_device', 'start_simulator', 'get_device_info', 'poki_mcp_status', 'launch_app', 'terminate_app', 'list_apps', 'list_elements', 'observe_device', 'take_screenshot', 'get_foreground_app', 'acquire_device', 'renew_device', 'release_device', 'cancel_device', 'wait', 'wait_for']);
+const setup = new Set(['list_devices', 'select_device', 'start_simulator', 'get_device_info', 'nivo_mcp_status', 'launch_app', 'terminate_app', 'list_apps', 'list_elements', 'observe_device', 'take_screenshot', 'get_foreground_app', 'acquire_device', 'renew_device', 'release_device', 'cancel_device', 'wait', 'wait_for']);
 const looks = new Set(['list_elements', 'observe_device', 'take_screenshot', 'get_foreground_app', 'wait_for']);
-const shortName = name => name.replace(/^mcp__poki-mcp__/, '');
+const shortName = name => name.replace(/^mcp__nivo-mcp__/, '');
 const overlapRounds = calls => {
   let rounds = 0, previousEnd = -Infinity;
   for (const call of [...calls].sort((a, b) => a.startedAt - b.startedAt)) {
@@ -162,16 +162,16 @@ case "$1" in
     case "$2" in
       list) /usr/bin/xcrun "$@" | /usr/bin/python3 -c 'import json,os,sys
 d=json.load(sys.stdin)
-if "devices" in d: d["devices"]={r:[x for x in v if x["udid"] in os.environ["POKI_EVAL_UDID"].split(",")] for r,v in d["devices"].items()}
+if "devices" in d: d["devices"]={r:[x for x in v if x["udid"] in os.environ["NIVO_EVAL_UDID"].split(",")] for r,v in d["devices"].items()}
 json.dump(d,sys.stdout)'; exit $?;;
       create|delete|erase|clone|shutdown|pair|unpair|boot)
         named=
-        for arg in "$@"; do case ",$POKI_EVAL_UDID," in *",$arg,"*) named=1;; esac; done
+        for arg in "$@"; do case ",$NIVO_EVAL_UDID," in *",$arg,"*) named=1;; esac; done
         [ -n "$named" ] || { echo "simctl $2 is limited to the rig simulators" >&2; exit 1; };;
     esac
     for arg in "$@"; do
       case "$arg" in
-        [0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F]-*-*-*-*) case ",$POKI_EVAL_UDID," in *",$arg,"*) ;; *) echo "simulator $arg is outside this rig" >&2; exit 1;; esac;;
+        [0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F]-*-*-*-*) case ",$NIVO_EVAL_UDID," in *",$arg,"*) ;; *) echo "simulator $arg is outside this rig" >&2; exit 1;; esac;;
       esac
     done;;
 esac
@@ -186,7 +186,7 @@ exec /usr/bin/xcrun "$@"
 }
 
 async function startDaemon(root, stateDir, shims, udid) {
-  const env = { ...process.env, POKI_MCP_STATE_DIR: stateDir, POKI_MCP_APPROVAL_MODE: 'allow', POKI_EVAL_UDID: udid, IDEVICE_TOOLS: join(shims, 'idevice'), PATH: `${shims}:${process.env.PATH}` };
+  const env = { ...process.env, NIVO_MCP_STATE_DIR: stateDir, NIVO_MCP_APPROVAL_MODE: 'allow', NIVO_EVAL_UDID: udid, IDEVICE_TOOLS: join(shims, 'idevice'), PATH: `${shims}:${process.env.PATH}` };
   const child = spawn(process.execPath, [join(root, 'src/daemon.mjs'), '--port', '0'], { env, stdio: ['ignore', 'pipe', 'ignore'] });
   const lines = createInterface({ input: child.stdout });
   const [line] = await once(lines, 'line');
@@ -199,7 +199,7 @@ const claudeDenied = ['Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep', 'Notebook
 // With a skill in the run both groups use the settings that let a window load one, and only the group given it finds it.
 async function claudeWindow(prompt, daemon, cwd, { skill, skillRun }) {
   if (skill) await cp(skill, join(cwd, '.claude/skills', basename(skill)), { recursive: true });
-  const config = { mcpServers: { 'poki-mcp': { command: process.execPath, args: [join(daemon.root, 'src/stdio.mjs')], env: { POKI_MCP_STATE_DIR: daemon.stateDir } } } };
+  const config = { mcpServers: { 'nivo-mcp': { command: process.execPath, args: [join(daemon.root, 'src/stdio.mjs')], env: { NIVO_MCP_STATE_DIR: daemon.stateDir } } } };
   return { file: 'claude', cwd, env: process.env, args: ['-p', prompt, '--model', 'claude-opus-5-5', '--effort', 'high', '--setting-sources', skillRun ? 'project' : '', '--settings', '{"alwaysThinkingEnabled":true}', '--strict-mcp-config', '--mcp-config', JSON.stringify(config), ...(skillRun ? [] : ['--disable-slash-commands']), '--no-session-persistence', '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions', '--disallowedTools', ...claudeDenied] };
 }
 
@@ -227,15 +227,15 @@ memories = false
 chronicle = false
 goals = false
 
-[mcp_servers.poki-mcp]
+[mcp_servers.nivo-mcp]
 command = ${JSON.stringify(process.execPath)}
 args = [${JSON.stringify(join(daemon.root, 'src/stdio.mjs'))}]
 startup_timeout_sec = 30
 tool_timeout_sec = 900
 default_tools_approval_mode = "approve"
 
-[mcp_servers.poki-mcp.env]
-POKI_MCP_STATE_DIR = ${JSON.stringify(daemon.stateDir)}
+[mcp_servers.nivo-mcp.env]
+NIVO_MCP_STATE_DIR = ${JSON.stringify(daemon.stateDir)}
 `);
   return { file: 'codex', cwd, env: { ...process.env, CODEX_HOME: home, HOME: join(cwd, '.home') }, args: ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-rules', '-C', cwd, prompt] };
 }
@@ -424,7 +424,7 @@ async function prepare({ udids, fixture }) {
     const daemon = await startDaemon(here, stateDir, shims, udid);
     try {
       const client = new Client({ name: 'eval-prepare', version: '1' });
-      await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(here, 'src/stdio.mjs')], env: { ...process.env, POKI_MCP_STATE_DIR: stateDir } }));
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(here, 'src/stdio.mjs')], env: { ...process.env, NIVO_MCP_STATE_DIR: stateDir } }));
       const started = await client.callTool({ name: 'start_simulator', arguments: { simulator: udid } }, { timeout: 300000 });
       if (started.isError) throw new Error(`start_simulator failed: ${JSON.stringify(started.content)}`);
       await client.close();

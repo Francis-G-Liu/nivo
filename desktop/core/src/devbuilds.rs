@@ -1,8 +1,8 @@
-//! Test builds for people developing Poki: the IPAs that GitHub Actions runs leave as artifacts
-//! (`Poki-unsigned` from the iOS IPA workflow, `Poki-preview-pr<N>-…` from pull request previews).
+//! Test builds for people developing Nivo: the IPAs that GitHub Actions runs leave as artifacts
+//! (`Nivo-unsigned` from the iOS IPA workflow, `Nivo-preview-pr<N>-…` from pull request previews).
 //! None of this touches GitHub Releases or the channels.
 //!
-//! - The GitHub sign-in: GitHub's device sign-in under the Poki Preview Sign-in app, the GitHub
+//! - The GitHub sign-in: GitHub's device sign-in under the Nivo Preview Sign-in app, the GitHub
 //!   CLI's sign-in on this computer, or a token pasted by hand. The token stays with the secrets.
 //! - The list: every IPA artifact with its run (run number, workflow, branch, commit, who started
 //!   it), the pull request it belongs to, and the runs still building. Filters (only runs started
@@ -19,15 +19,15 @@ use std::time::{Duration, Instant};
 
 const TOKEN: &str = "github-token";
 
-/// The client ID of Poki Preview Sign-in, the GitHub App the sign-in runs under. It can read the
+/// The client ID of Nivo Preview Sign-in, the GitHub App the sign-in runs under. It can read the
 /// repository's Actions and pull requests and nothing else, and needs no client secret.
-/// `POKI_GITHUB_CLIENT_ID` overrides it for development.
+/// `NIVO_GITHUB_CLIENT_ID` overrides it for development.
 pub const SIGN_IN_APP_CLIENT_ID: &str = "Iv23lizFeswRVZtONUKT";
 
-/// Workflows whose runs leave a Poki IPA, besides any other run seen with one.
+/// Workflows whose runs leave a Nivo IPA, besides any other run seen with one.
 const IPA_WORKFLOWS: [&str; 2] = [".github/workflows/ios-ipa.yml", ".github/workflows/pr-preview.yml"];
 
-fn is_ipa_artifact(name: &str) -> bool { name == "Poki-unsigned" || name.starts_with("Poki-preview-pr") }
+fn is_ipa_artifact(name: &str) -> bool { name == "Nivo-unsigned" || name.starts_with("Nivo-preview-pr") }
 
 // MARK: Settings
 
@@ -54,7 +54,7 @@ pub struct Prefs {
     /// Renewing a device that has a test build signs the same build again (else the release).
     #[serde(default = "yes")]
     pub keep_on_renew: bool,
-    /// Close Poki on the device before an install replaces it, without asking first.
+    /// Close Nivo on the device before an install replaces it, without asking first.
     #[serde(default)]
     pub close_without_asking: bool,
 }
@@ -92,9 +92,9 @@ fn write_settings(s: &Settings) -> Result<()> {
 
 // MARK: GitHub sign-in
 
-/// The saved token. `POKI_GITHUB_TOKEN` stands in for it (development and scripts).
+/// The saved token. `NIVO_GITHUB_TOKEN` stands in for it (development and scripts).
 pub fn token() -> Option<String> {
-    std::env::var("POKI_GITHUB_TOKEN").ok().filter(|t| !t.trim().is_empty()).or_else(|| crate::apple::store::secret_get(TOKEN))
+    std::env::var("NIVO_GITHUB_TOKEN").ok().filter(|t| !t.trim().is_empty()).or_else(|| crate::apple::store::secret_get(TOKEN))
 }
 
 /// The sign-in and the saved choices, for the Developer pages.
@@ -226,11 +226,11 @@ pub async fn use_cli() -> Result<State> {
 }
 
 fn client_id() -> Result<String> {
-    std::env::var("POKI_GITHUB_CLIENT_ID")
+    std::env::var("NIVO_GITHUB_CLIENT_ID")
         .ok()
         .filter(|v| !v.trim().is_empty())
         .or_else(|| (!SIGN_IN_APP_CLIENT_ID.is_empty()).then(|| SIGN_IN_APP_CLIENT_ID.to_string()))
-        .ok_or_else(|| Error::msg("This build of Poki Setup has no GitHub sign-in set up."))
+        .ok_or_else(|| Error::msg("This build of Nivo Setup has no GitHub sign-in set up."))
 }
 
 /// A GitHub device sign-in under way: the person opens `verification_uri` and enters `user_code`.
@@ -532,7 +532,7 @@ struct GhPullHead {
 }
 
 fn client() -> Result<reqwest::Client> {
-    Ok(reqwest::Client::builder().user_agent(format!("PokiSetup/{}", crate::VERSION)).timeout(Duration::from_secs(900)).build()?)
+    Ok(reqwest::Client::builder().user_agent(format!("NivoSetup/{}", crate::VERSION)).timeout(Duration::from_secs(900)).build()?)
 }
 
 fn api(path: &str) -> Result<reqwest::RequestBuilder> {
@@ -604,9 +604,9 @@ fn build_of(run: &GhRun, artifact: Option<&GhArtifact>, pulls: &HashMap<String, 
     }
 }
 
-/// `Poki-preview-pr242-0.3.2-766-d4ac3809b4e1` belongs to pull request 242.
+/// `Nivo-preview-pr242-0.3.2-766-d4ac3809b4e1` belongs to pull request 242.
 fn preview_pr(name: &str) -> Option<u64> {
-    let rest = name.strip_prefix("Poki-preview-pr")?;
+    let rest = name.strip_prefix("Nivo-preview-pr")?;
     rest.split('-').next()?.parse().ok()
 }
 
@@ -771,7 +771,7 @@ pub fn cached(artifact_id: u64) -> Option<(PathBuf, Option<PathBuf>)> {
         return None;
     }
     let ipa = find_ipa(&dir)?;
-    let signing = dir.join("Poki-signing.zip");
+    let signing = dir.join("Nivo-signing.zip");
     Some((ipa, signing.is_file().then_some(signing)))
 }
 
@@ -827,7 +827,7 @@ pub async fn fetch(artifact_id: u64, reporter: &Reporter, step: &str) -> Result<
     let _ = std::fs::remove_file(&zip_path);
     let ipa = find_ipa(&dir).ok_or_else(|| {
         let _ = std::fs::remove_dir_all(&dir);
-        Error::msg("This build has no Poki IPA in it.")
+        Error::msg("This build has no Nivo IPA in it.")
     })?;
     if let Ok(sums) = std::fs::read_to_string(dir.join("SHA256SUMS")) {
         let name = ipa.file_name().unwrap_or_default().to_string_lossy().to_string();
@@ -840,7 +840,7 @@ pub async fn fetch(artifact_id: u64, reporter: &Reporter, step: &str) -> Result<
     }
     std::fs::write(dir.join(".complete"), b"")?;
     reporter.part(step, 1.0, Some("Downloaded".into()));
-    let signing = dir.join("Poki-signing.zip");
+    let signing = dir.join("Nivo-signing.zip");
     Ok((ipa, signing.is_file().then_some(signing)))
 }
 
@@ -862,7 +862,7 @@ fn unpack(zip_path: &Path, dir: &Path) -> Result<()> {
             continue;
         }
         let Some(name) = Path::new(entry.name()).file_name().map(|n| n.to_string_lossy().to_string()) else { continue };
-        if !(name.ends_with(".ipa") || name == "Poki-signing.zip" || name == "SHA256SUMS") {
+        if !(name.ends_with(".ipa") || name == "Nivo-signing.zip" || name == "SHA256SUMS") {
             continue;
         }
         let mut out = std::fs::File::create(dir.join(&name))?;
@@ -925,25 +925,25 @@ mod tests {
 
     #[test]
     fn names_and_lines() {
-        assert!(is_ipa_artifact("Poki-unsigned"));
-        assert!(is_ipa_artifact("Poki-preview-pr242-0.3.2-766-d4ac3809b4e1"));
+        assert!(is_ipa_artifact("Nivo-unsigned"));
+        assert!(is_ipa_artifact("Nivo-preview-pr242-0.3.2-766-d4ac3809b4e1"));
         assert!(!is_ipa_artifact("gym-shots"));
-        assert_eq!(preview_pr("Poki-preview-pr242-0.3.2-766-d4ac3809b4e1"), Some(242));
+        assert_eq!(preview_pr("Nivo-preview-pr242-0.3.2-766-d4ac3809b4e1"), Some(242));
         assert_eq!(first_line("Fix the thing\n\nMore"), "Fix the thing");
-        assert_eq!(sum_for("abc  Poki-external-unsigned.ipa\ndef  Poki-signing.zip\n", "Poki-external-unsigned.ipa").as_deref(), Some("abc"));
+        assert_eq!(sum_for("abc  Nivo-external-unsigned.ipa\ndef  Nivo-signing.zip\n", "Nivo-external-unsigned.ipa").as_deref(), Some("abc"));
     }
 
     #[test]
     fn builds_find_their_pull_request_by_branch() {
         let mut pulls = HashMap::new();
         pulls.insert("dev/x".to_string(), PullRef { number: 360, title: "X".into(), url: String::new(), state: "open".into(), draft: true });
-        let b = build_of(&run(5, "ZhehanZhang", "dev/x"), Some(&art(9, "Poki-unsigned")), &pulls, &HashMap::new());
+        let b = build_of(&run(5, "Francis-G-Liu", "dev/x"), Some(&art(9, "Nivo-unsigned")), &pulls, &HashMap::new());
         assert_eq!(b.pr.as_ref().map(|p| p.number), Some(360));
         assert_eq!(b.state, BuildState::Ready);
         assert_eq!(b.title, "Fix the thing");
         assert_eq!(b.short_sha(), "aa47ce4");
         assert_eq!(b.build_ref().unwrap().tag(), "actions:5:9");
-        let building = build_of(&run(6, "ZhehanZhang", "dev/y"), None, &pulls, &HashMap::new());
+        let building = build_of(&run(6, "Francis-G-Liu", "dev/y"), None, &pulls, &HashMap::new());
         assert_eq!(building.state, BuildState::Building);
         assert!(building.pr.is_none());
     }
@@ -951,13 +951,13 @@ mod tests {
     #[test]
     fn filters() {
         let (none, nums) = (HashMap::new(), HashMap::new());
-        let mine = build_of(&run(1, "ZhehanZhang", "dev/a"), Some(&art(1, "Poki-unsigned")), &none, &nums);
-        let theirs = build_of(&run(2, "JosssphZhou", "dev/b"), Some(&art(2, "Poki-unsigned")), &none, &nums);
+        let mine = build_of(&run(1, "Francis-G-Liu", "dev/a"), Some(&art(1, "Nivo-unsigned")), &none, &nums);
+        let theirs = build_of(&run(2, "someone-else", "dev/b"), Some(&art(2, "Nivo-unsigned")), &none, &nums);
         let p = Prefs::default();
-        assert!(matches(&mine, &p, Some("zhehanzhang")));
-        assert!(!matches(&theirs, &p, Some("ZhehanZhang")));
+        assert!(matches(&mine, &p, Some("Francis-G-Liu")));
+        assert!(!matches(&theirs, &p, Some("Francis-G-Liu")));
         let all = Prefs { only_mine: false, ..Prefs::default() };
-        assert!(matches(&theirs, &all, Some("ZhehanZhang")));
+        assert!(matches(&theirs, &all, Some("Francis-G-Liu")));
         let branch = Prefs { only_mine: false, branch: Some("dev/a".into()), ..Prefs::default() };
         assert!(matches(&mine, &branch, None) && !matches(&theirs, &branch, None));
         let prs = Prefs { only_mine: false, with_pr_only: true, ..Prefs::default() };

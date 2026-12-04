@@ -1,18 +1,18 @@
-# Install Poki on iPhone from source with your agent
+# Install Nivo on iPhone from source with your agent
 
-Copy the whole block below into a coding agent that can run commands on your Mac. This builds the Poki iPhone app with Xcode and signs it with your Apple developer team.
+Copy the whole block below into a coding agent that can run commands on your Mac. This builds the Nivo iPhone app with Xcode and signs it with your Apple developer team.
 
 ~~~text
-Build Poki from source on my Mac and install it on my iPhone. Use the scripts/phone.sh in the Poki checkout.
+Build Nivo from source on my Mac and install it on my iPhone. Use the scripts/phone.sh in the Nivo checkout.
 
 ## Get my choices
 
 Ask once for the missing choices below. Reuse any answers I already gave you. Discover tool versions and device IDs yourself. If a choice depends on a check, tell me what you found before asking me to choose.
 
-- The Poki checkout to use, or where to clone https://github.com/JosssphZhou/poki.git. Use the revision I give you, or main for a new clone.
+- The Nivo checkout to use, or where to clone https://github.com/Francis-G-Liu/nivo.git. Use the revision I give you, or main for a new clone.
 - The iPhone to install on if more than one is connected. Ask whether this is a fresh install or an update of an existing source build.
 - My signing team and type: free Personal Team or paid Apple Developer Program. Ask for the team ID only if you cannot determine it in Xcode. For a paid team, ask whether I want the external connection or the built-in connection. Use the external connection by default.
-- My reverse-DNS bundle ID prefix for a fresh install, such as com.example. Use com.example.poki for the app and group.com.example.poki for the App Group. For an update, reuse the app's exact team, bundle ID, App Group, and build variant. Ask me to confirm any signing value you cannot verify before you install.
+- My reverse-DNS bundle ID prefix for a fresh install, such as com.example. Use com.francisliu.nivo for the app and group.com.francisliu.nivo for the App Group. For an update, reuse the app's exact team, bundle ID, App Group, and build variant. Ask me to confirm any signing value you cannot verify before you install.
 
 Keep my existing checkout changes and app data. If the installed copy was signed with a different team or identifier, explain that a different bundle ID creates a separate app with separate data. Ask before proceeding. Keep passwords, verification codes, device passcodes, and model credentials out of chat and logs. Let me enter them in Xcode or on the iPhone when prompted.
 
@@ -31,9 +31,9 @@ Run the checks before asking me to change anything. Guide me through missing ste
 
 ## Sign and install
 
-Use PokiExternal.xcodeproj for the external connection. A team with Network Extensions provisioned for packet-tunnel-provider can choose Poki.xcodeproj for the built-in connection. Both use the Poki scheme.
+Use NivoExternal.xcodeproj for the external connection. A team with Network Extensions provisioned for packet-tunnel-provider can choose Nivo.xcodeproj for the built-in connection. Both use the Nivo scheme.
 
-Use automatic development signing with the same team for Poki and PokiWidgets. PokiWidgets uses the app bundle ID plus .widgets. Use the same App Group for the app and widget so Live Activity thumbnails and approval actions can work. If signing needs help, open the generated project and add or select that App Group under Signing & Capabilities for both targets. For the built-in connection, also sign PokiTunnel with the same team, with the app bundle ID plus .tunnel. Poki and PokiTunnel both need profiles that include the packet tunnel entitlement. If Xcode rejects a capability, report the target and the signing error and help me resolve it with my team. Keep the required entitlements.
+Use automatic development signing with the same team for Nivo and NivoWidgets. NivoWidgets uses the app bundle ID plus .widgets. Use the same App Group for the app and widget so Live Activity thumbnails and approval actions can work. If signing needs help, open the generated project and add or select that App Group under Signing & Capabilities for both targets. For the built-in connection, also sign NivoTunnel with the same team, with the app bundle ID plus .tunnel. Nivo and NivoTunnel both need profiles that include the packet tunnel entitlement. If Xcode rejects a capability, report the target and the signing error and help me resolve it with my team. Keep the required entitlements.
 
 From the repository root, run:
 
@@ -41,17 +41,17 @@ From the repository root, run:
 
 Append --built-in when the team and our choice call for the built-in connection. Substitute the values we confirmed. Xcode can register the selected iPhone and create or update the development profiles for those identifiers. Ask me to take over for any account or Keychain prompt. If iOS says the developer is untrusted after installation, have me open Settings > General > VPN & Device Management, select the matching developer, and tap Trust if offered. Retry with the same arguments. Keep the iPhone unlocked during installation and launch.
 
-The script prepares the pinned PokiLauncher dependency, builds the Rust library, generates Xcode assets and the project, builds and installs Poki, opens it, and checks that the launched process still exists after five seconds. For an early exit it uses devicectl to look for and copy a new Poki crash report. If a report is still being written, check xcrun devicectl device info files --device IPHONE_UDID --domain-type systemCrashLogs again. Keep raw logs and crash reports local. Report the failing step and a redacted error if anything stops.
+The script prepares the pinned NivoLauncher dependency, builds the Rust library, generates Xcode assets and the project, builds and installs Nivo, opens it, and checks that the launched process still exists after five seconds. For an early exit it uses devicectl to look for and copy a new Nivo crash report. If a report is still being written, check xcrun devicectl device info files --device IPHONE_UDID --domain-type systemCrashLogs again. Keep raw logs and crash reports local. Report the failing step and a redacted error if anything stops.
 
-For a simulator check before installing on the phone, boot a dedicated iPhone simulator and pass its exact UUID to scripts/phone.sh simulator SIMULATOR_UDID. Confirm Poki's first screen opens. Simulator success covers build and launch for the simulator.
+For a simulator check before installing on the phone, boot a dedicated iPhone simulator and pass its exact UUID to scripts/phone.sh simulator SIMULATOR_UDID. Confirm Nivo's first screen opens. Simulator success covers build and launch for the simulator.
 
 ## Confirm what works
 
-Have me confirm that Poki is visible on the intended iPhone. On iOS 27 and later, follow Poki's setup for on-device pairing. On earlier versions, use Poki Setup's pairing option on the Mac and import the pairing file in Poki. Keep the pairing file private. For an external build, follow Poki's connection instructions to route 10.7.0.1 back to the iPhone with LocalDevVPN or another supported VPN app. For the built-in build, accept the VPN configuration prompt for Poki's local connection.
+Have me confirm that Nivo is visible on the intended iPhone. On iOS 27 and later, follow Nivo's setup for on-device pairing. On earlier versions, use Nivo Setup's pairing option on the Mac and import the pairing file in Nivo. Keep the pairing file private. For an external build, follow Nivo's connection instructions to route 10.7.0.1 back to the iPhone with LocalDevVPN or another supported VPN app. For the built-in build, accept the VPN configuration prompt for Nivo's local connection.
 
-On iOS 18 through 26, the default XCTest path requires the UI Automation switch in Settings > Developer. Enable UI Automation if the selected automation path requires it. If Poki asks for Automation Mode, let me confirm and enter the passcode myself. The default native services path on iOS 27 and later uses a different automation connection. Follow the checks shown in Poki. If I want to run a task, let me connect my own model account in Poki and approve the specific task first.
+On iOS 18 through 26, the default XCTest path requires the UI Automation switch in Settings > Developer. Enable UI Automation if the selected automation path requires it. If Nivo asks for Automation Mode, let me confirm and enter the passcode myself. The default native services path on iOS 27 and later uses a different automation connection. Follow the checks shown in Nivo. If I want to run a task, let me connect my own model account in Nivo and approve the specific task first.
 
-Tell me which revision, build variant, and iPhone you used, how long each script step took, and what you verified. If I stopped after launch, mark pairing, the local connection, automation, and model setup as unverified. A running process only proves that Poki opened and stayed up for the startup check.
+Tell me which revision, build variant, and iPhone you used, how long each script step took, and what you verified. If I stopped after launch, mark pairing, the local connection, automation, and model setup as unverified. A running process only proves that Nivo opened and stayed up for the startup check.
 ~~~
 
-See the [Poki build and signing guide](../native/ios-app/README.md#build), the [iPhone setup guide](iphone-guide.md), and [Apple's Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account/).
+See the [Nivo build and signing guide](../native/ios-app/README.md#build), the [iPhone setup guide](iphone-guide.md), and [Apple's Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account/).

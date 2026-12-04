@@ -1,17 +1,17 @@
-// The model key goes from the Mac's keychain to Poki on the iPhone sealed to a key the phone made
-// and never lets out (poki.model-key/1). Poki writes its public key in Documents/PokiSetup/poki-hello.json;
+// The model key goes from the Mac's keychain to Nivo on the iPhone sealed to a key the phone made
+// and never lets out (nivo.model-key/1). Nivo writes its public key in Documents/NivoSetup/nivo-hello.json;
 // the installer seals the key here, in its own memory, and only the sealed file crosses USB.
 // Sealing: ephemeral P-256 ECDH with the phone's key, HKDF-SHA256, AES-256-GCM. The additional data
-// binds the schema, the phone key's id, the provider, Poki's bundle id and an expiry, so a sealed key
-// opens only in that Poki, for that provider, once. native/ios-app/Poki/Setup/ModelKeySeal.swift opens it.
+// binds the schema, the phone key's id, the provider, Nivo's bundle id and an expiry, so a sealed key
+// opens only in that Nivo, for that provider, once. native/ios-app/Nivo/Setup/ModelKeySeal.swift opens it.
 import { createCipheriv, createDecipheriv, createECDH, createHash, hkdfSync, randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
-export const SCHEMA = 'poki.model-key/1';
+export const SCHEMA = 'nivo.model-key/1';
 export const KEM = 'P256-HKDF-SHA256-AES256GCM';
-// The providers Poki can take a key for (ModelProvider in native/ios-app/Poki/Chat/ModelKeys.swift).
+// The providers Nivo can take a key for (ModelProvider in native/ios-app/Nivo/Chat/ModelKeys.swift).
 export const PROVIDERS = ['anthropic', 'openai', 'deepseek', 'gemini', 'openrouter'];
 const LIFETIME_MS = 10 * 60 * 1000;
 
@@ -21,7 +21,7 @@ export const keyId = publicKey => createHash('sha256').update(publicKey).digest(
 const aad = ({ key_id, provider, bundle_id, expires_at }) => Buffer.from([SCHEMA, key_id, provider, bundle_id, expires_at].join('\n'));
 const derive = (shared, epk, recipient) => Buffer.from(hkdfSync('sha256', shared, Buffer.concat([epk, recipient]), Buffer.from(SCHEMA), 32));
 
-// The phone's public key from poki-hello.json, checked: an uncompressed P-256 point whose id matches.
+// The phone's public key from nivo-hello.json, checked: an uncompressed P-256 point whose id matches.
 export function phoneKey(hello) {
   const offer = hello?.model_key;
   if (!offer || offer.kem !== KEM) return null;
@@ -42,10 +42,10 @@ export function seal({ secret, provider, bundleId, phone, now = Date.now() }) {
   return Buffer.from(`${JSON.stringify({ ...header, epk: b64u(epk), nonce: b64u(nonce), ct: b64u(body) })}\n`);
 }
 
-// What Poki does on the phone, for the simulated Poki in fake-bridge.mjs and the tests.
+// What Nivo does on the phone, for the simulated Nivo in fake-bridge.mjs and the tests.
 export function open(sealed, { privateKey, bundleId, now = Date.now() }) {
   const env = JSON.parse(sealed);
-  if (env.schema !== SCHEMA) throw new Error('not a poki.model-key/1 file');
+  if (env.schema !== SCHEMA) throw new Error('not a nivo.model-key/1 file');
   if (env.bundle_id !== bundleId) throw new Error('sealed for another app');
   if (Date.parse(env.expires_at) < now) throw new Error('the sealed key has expired');
   const me = createECDH('prime256v1');

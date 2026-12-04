@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { latestSetup, downloadIpa } from '../src/install/setup-app.mjs';
 import { releaseSource } from './release-source.mjs';
 
-const NAME = 'PokiSetup-0.2.2-700-macos.dmg';
+const NAME = 'NivoSetup-0.2.2-700-macos.dmg';
 const dmg = source => source.asset(NAME, `/releases/1/${NAME}`, 'dmg');
 // A Beta release accepted by the installer once the catalog is verified.
 const setupRelease = (source, installer) => source.release('app-0.4.2-beta.700', [installer, source.asset('SHA256SUMS-desktop.txt', '/releases/1/SHA256SUMS-desktop.txt', 'sums')]);
@@ -42,7 +42,7 @@ test('a redirect is refused for the catalog and for a file', async t => {
   const sums = source.asset('SHA256SUMS', '/releases/1/moved-SHA256SUMS', 'sums');
   sums.browser_download_url = `${source.origin}/releases/1/SHA256SUMS`;
   source.redirect('/releases/1/SHA256SUMS', '/releases/1/moved-SHA256SUMS');
-  const files = ['Poki-external-0.4.0-700.ipa', 'Poki-signing.zip'].map(name => source.asset(name, `/releases/1/${name}`, name));
+  const files = ['Nivo-external-0.4.0-700.ipa', 'Nivo-signing.zip'].map(name => source.asset(name, `/releases/1/${name}`, name));
   source.publish([setupRelease(source, dmg(source)), source.release('ios-alpha-latest', [sums, ...files])], '/moved.json');
   source.redirect('/catalog.json', '/moved.json');
 
@@ -50,7 +50,7 @@ test('a redirect is refused for the catalog and for a file', async t => {
   await assert.rejects(latestSetup('alpha'), refused(/redirect/));
 
   source.use('/moved.json');
-  const downloads = await mkdtemp(join(tmpdir(), 'poki-catalog-'));
+  const downloads = await mkdtemp(join(tmpdir(), 'nivo-catalog-'));
   t.after(() => rm(downloads, { recursive: true, force: true }));
   await assert.rejects(downloadIpa('ios-alpha-latest', downloads), refused(/redirect/));
 });
@@ -99,13 +99,13 @@ test('a modified catalog cannot trigger a GitHub fallback', async t => {
 
 test('an interrupted R2 asset uses the same GitHub release and signed integrity', async t => {
   const source = await releaseSource(t);
-  const files = ['Poki-external-0.4.2-700.ipa', 'Poki-signing.zip'].map(name => source.asset(name, `/releases/700/${name}`, name));
+  const files = ['Nivo-external-0.4.2-700.ipa', 'Nivo-signing.zip'].map(name => source.asset(name, `/releases/700/${name}`, name));
   const sums = source.asset('SHA256SUMS', '/releases/700/SHA256SUMS', '');
   const beta = source.release('app-0.4.2-beta.700', [sums, ...files]);
   source.publish([beta]);
   source.use();
   const original = globalThis.fetch;
-  const downloads = await mkdtemp(join(tmpdir(), 'poki-r2-fallback-'));
+  const downloads = await mkdtemp(join(tmpdir(), 'nivo-r2-fallback-'));
   t.after(() => rm(downloads, { recursive: true, force: true }));
   const notices = [];
   let corrupt = false;
@@ -142,14 +142,14 @@ test('the repository source cannot be replaced by inherited environment values',
   const beta = setupRelease(source, dmg(source));
   source.publish([beta]);
   source.use();
-  const variables = ['POKI_RELEASE_CATALOG_URL', 'POKI_RELEASE_PUBLIC_KEY'];
+  const variables = ['NIVO_RELEASE_CATALOG_URL', 'NIVO_RELEASE_PUBLIC_KEY'];
   const previous = variables.map(name => process.env[name]);
   t.after(() => variables.forEach((name, index) => {
     if (previous[index] === undefined) delete process.env[name];
     else process.env[name] = previous[index];
   }));
-  process.env.POKI_RELEASE_CATALOG_URL = 'invalid-source';
-  process.env.POKI_RELEASE_PUBLIC_KEY = 'invalid-key';
+  process.env.NIVO_RELEASE_CATALOG_URL = 'invalid-source';
+  process.env.NIVO_RELEASE_PUBLIC_KEY = 'invalid-key';
   const selected = await latestSetup();
   assert.equal(selected.source, 'r2');
   assert.equal(selected.tag, beta.tag_name);

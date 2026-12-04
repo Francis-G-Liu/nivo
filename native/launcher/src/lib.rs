@@ -1,5 +1,5 @@
-//! PokiLauncher: gets the WebDriverAgent runner up on the phone it runs on, keeps it up, and pairs
-//! the phone with itself. A C ABI for the Poki app (include/poki_launcher.h); docs/ios-core.md §3.
+//! NivoLauncher: gets the WebDriverAgent runner up on the phone it runs on, keeps it up, and pairs
+//! the phone with itself. A C ABI for the Nivo app (include/nivo_launcher.h); docs/ios-core.md §3.
 
 pub mod ax;
 pub mod ddi;
@@ -37,7 +37,7 @@ pub(crate) fn runtime() -> &'static tokio::runtime::Runtime {
     RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
-            .thread_name("poki-launcher")
+            .thread_name("nivo-launcher")
             .enable_all()
             .build()
             .expect("the launcher's runtime")
@@ -50,7 +50,7 @@ fn pair_runtime() -> &'static tokio::runtime::Runtime {
     RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
-            .thread_name("poki-pairing")
+            .thread_name("nivo-pairing")
             .enable_all()
             .build()
             .expect("the pairing runtime")
@@ -83,24 +83,24 @@ unsafe fn read_str(text: *const c_char) -> Option<String> {
     unsafe { CStr::from_ptr(text) }.to_str().ok().map(String::from)
 }
 
-pub struct PokiLauncher {
+pub struct NivoLauncher {
     inner: Arc<Launcher>,
 }
 
 /// Makes a launcher from its JSON config; null when the config is unreadable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_launcher_new(config_json: *const c_char, cb: EventCallback, context: *mut c_void) -> *mut PokiLauncher {
+pub unsafe extern "C" fn nivo_launcher_new(config_json: *const c_char, cb: EventCallback, context: *mut c_void) -> *mut NivoLauncher {
     pin_crypto_provider();
     let Some(text) = (unsafe { read_str(config_json) }) else { return std::ptr::null_mut() };
     let Ok(config) = serde_json::from_str::<Config>(&text) else { return std::ptr::null_mut() };
     let callback = Callback { function: cb, context };
     let launcher = Launcher::new(config, Box::new(move |event| callback.call(&event)));
-    Box::into_raw(Box::new(PokiLauncher { inner: Arc::new(launcher) }))
+    Box::into_raw(Box::new(NivoLauncher { inner: Arc::new(launcher) }))
 }
 
 /// Starts keeping the runner up; 0 when started (or already running).
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_launcher_start(launcher: *mut PokiLauncher) -> i32 {
+pub unsafe extern "C" fn nivo_launcher_start(launcher: *mut NivoLauncher) -> i32 {
     let Some(launcher) = (unsafe { launcher.as_ref() }) else { return -1 };
     launcher.inner.clone().start();
     0
@@ -108,28 +108,28 @@ pub unsafe extern "C" fn poki_launcher_start(launcher: *mut PokiLauncher) -> i32
 
 /// Drops the session and launches again.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_launcher_restart(launcher: *mut PokiLauncher) {
+pub unsafe extern "C" fn nivo_launcher_restart(launcher: *mut NivoLauncher) {
     if let Some(launcher) = unsafe { launcher.as_ref() } {
         launcher.inner.restart();
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_launcher_stop(launcher: *mut PokiLauncher) {
+pub unsafe extern "C" fn nivo_launcher_stop(launcher: *mut NivoLauncher) {
     if let Some(launcher) = unsafe { launcher.as_ref() } {
         launcher.inner.stop();
     }
 }
 
-/// The latest state as JSON; free it with poki_string_free.
+/// The latest state as JSON; free it with nivo_string_free.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_launcher_status(launcher: *mut PokiLauncher) -> *mut c_char {
+pub unsafe extern "C" fn nivo_launcher_status(launcher: *mut NivoLauncher) -> *mut c_char {
     let Some(launcher) = (unsafe { launcher.as_ref() }) else { return std::ptr::null_mut() };
     CString::new(launcher.inner.status().to_string()).map(CString::into_raw).unwrap_or(std::ptr::null_mut())
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_launcher_free(launcher: *mut PokiLauncher) {
+pub unsafe extern "C" fn nivo_launcher_free(launcher: *mut NivoLauncher) {
     if !launcher.is_null() {
         let launcher = unsafe { Box::from_raw(launcher) };
         launcher.inner.stop();
@@ -139,40 +139,40 @@ pub unsafe extern "C" fn poki_launcher_free(launcher: *mut PokiLauncher) {
 /// The phone's remote pairing port, as the app found it in Bonjour (`_remotepairing._tcp`). Every
 /// later connection of the launcher, the pairing check and the signer goes there. 0 means 49152.
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_set_remote_pairing_port(port: u16) {
+pub extern "C" fn nivo_set_remote_pairing_port(port: u16) {
     remote::set_port(port);
 }
 
 /// The app is looking for a moved remote pairing port in Bonjour (true) or has stopped (false).
 /// While it looks, a refused connection waits for the port (code `pairing_port`); otherwise it is
-/// handled as before (on a mounted disk image, Poki's own session; else the loopback's fix).
+/// handled as before (on a mounted disk image, Nivo's own session; else the loopback's fix).
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_set_pairing_port_search(searching: bool) {
+pub extern "C" fn nivo_set_pairing_port_search(searching: bool) {
     remote::set_searching(searching);
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_string_free(text: *mut c_char) {
+pub unsafe extern "C" fn nivo_string_free(text: *mut c_char) {
     if !text.is_null() {
         drop(unsafe { CString::from_raw(text) });
     }
 }
 
-pub struct PokiPairing {
+pub struct NivoPairing {
     task: tokio::task::JoinHandle<()>,
 }
 
-/// Starts one on-device pairing. config_json: {"host_name": "Poki", "out_path": "...",
+/// Starts one on-device pairing. config_json: {"host_name": "Nivo", "out_path": "...",
 /// "identity_path": "..."}. Events: advertise {service_type, instance, port, txt}, pin {pin},
 /// paired {path}, failed {detail}. Null when the config is unreadable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_pair_start(config_json: *const c_char, cb: EventCallback, context: *mut c_void) -> *mut PokiPairing {
+pub unsafe extern "C" fn nivo_pair_start(config_json: *const c_char, cb: EventCallback, context: *mut c_void) -> *mut NivoPairing {
     pin_crypto_provider();
     let Some(text) = (unsafe { read_str(config_json) }) else { return std::ptr::null_mut() };
     let Ok(value) = serde_json::from_str::<Value>(&text) else { return std::ptr::null_mut() };
     let Some(out_path) = value["out_path"].as_str() else { return std::ptr::null_mut() };
     let config = pair::PairConfig {
-        host_name: value["host_name"].as_str().unwrap_or("Poki").to_string(),
+        host_name: value["host_name"].as_str().unwrap_or("Nivo").to_string(),
         out_path: out_path.into(),
         identity_path: value["identity_path"].as_str().map(Into::into),
     };
@@ -180,12 +180,12 @@ pub unsafe extern "C" fn poki_pair_start(config_json: *const c_char, cb: EventCa
     // Its own runtime: the signer (downloads, re-signing) and the launcher share the main one, and a
     // pairing must answer Settings at once, whatever else is running.
     let task = pair_runtime().spawn(pair::run(config, move |event| callback.call(&event)));
-    Box::into_raw(Box::new(PokiPairing { task }))
+    Box::into_raw(Box::new(NivoPairing { task }))
 }
 
 /// Stops a pairing (if still running) and frees it.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_pair_cancel(pairing: *mut PokiPairing) {
+pub unsafe extern "C" fn nivo_pair_cancel(pairing: *mut NivoPairing) {
     if !pairing.is_null() {
         let pairing = unsafe { Box::from_raw(pairing) };
         pairing.task.abort();
@@ -211,48 +211,48 @@ struct KeychainVault {
 unsafe impl Send for KeychainVault {}
 unsafe impl Sync for KeychainVault {}
 
-impl poki_setup_core::vault::Vault for KeychainVault {
-    fn get(&self, name: &str) -> poki_setup_core::Result<Option<Vec<u8>>> {
+impl nivo_setup_core::vault::Vault for KeychainVault {
+    fn get(&self, name: &str) -> nivo_setup_core::Result<Option<Vec<u8>>> {
         use base64::Engine;
-        let name = CString::new(name).map_err(|e| poki_setup_core::Error::msg(e.to_string()))?;
+        let name = CString::new(name).map_err(|e| nivo_setup_core::Error::msg(e.to_string()))?;
         let raw = (self.get)(self.context, name.as_ptr());
         if raw.is_null() {
             return Ok(None);
         }
         let text = unsafe { CStr::from_ptr(raw) }.to_string_lossy().to_string();
         unsafe { free(raw.cast()) };
-        base64::engine::general_purpose::STANDARD.decode(text.trim()).map(Some).map_err(|e| poki_setup_core::Error::msg(format!("keychain item {name:?}: {e}")))
+        base64::engine::general_purpose::STANDARD.decode(text.trim()).map(Some).map_err(|e| nivo_setup_core::Error::msg(format!("keychain item {name:?}: {e}")))
     }
-    fn set(&self, name: &str, value: &[u8]) -> poki_setup_core::Result<()> {
+    fn set(&self, name: &str, value: &[u8]) -> nivo_setup_core::Result<()> {
         use base64::Engine;
-        let name_c = CString::new(name).map_err(|e| poki_setup_core::Error::msg(e.to_string()))?;
+        let name_c = CString::new(name).map_err(|e| nivo_setup_core::Error::msg(e.to_string()))?;
         let value = CString::new(base64::engine::general_purpose::STANDARD.encode(value)).unwrap();
         match (self.set)(self.context, name_c.as_ptr(), value.as_ptr()) {
             0 => Ok(()),
-            code => Err(poki_setup_core::Error::msg(format!("Could not write {name} to the Keychain ({code})."))),
+            code => Err(nivo_setup_core::Error::msg(format!("Could not write {name} to the Keychain ({code})."))),
         }
     }
-    fn delete(&self, name: &str) -> poki_setup_core::Result<()> {
-        let name_c = CString::new(name).map_err(|e| poki_setup_core::Error::msg(e.to_string()))?;
+    fn delete(&self, name: &str) -> nivo_setup_core::Result<()> {
+        let name_c = CString::new(name).map_err(|e| nivo_setup_core::Error::msg(e.to_string()))?;
         match (self.delete)(self.context, name_c.as_ptr()) {
             0 => Ok(()),
-            code => Err(poki_setup_core::Error::msg(format!("Could not delete {name} from the Keychain ({code})."))),
+            code => Err(nivo_setup_core::Error::msg(format!("Could not delete {name} from the Keychain ({code})."))),
         }
     }
 }
 
 /// Installs the Keychain for the signer, once per process; 0 when installed, 1 when one already was.
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_signer_set_vault(get: VaultGet, set: VaultSet, delete: VaultDelete, context: *mut c_void) -> i32 {
+pub extern "C" fn nivo_signer_set_vault(get: VaultGet, set: VaultSet, delete: VaultDelete, context: *mut c_void) -> i32 {
     pin_crypto_provider();
-    if poki_setup_core::vault::install(Box::new(KeychainVault { get, set, delete, context })) { 0 } else { 1 }
+    if nivo_setup_core::vault::install(Box::new(KeychainVault { get, set, delete, context })) { 0 } else { 1 }
 }
 
 /// Runs one signer request (signer.rs) on the launcher's runtime. Events: {"event":"progress",
 /// "progress":{...}} while it runs, then exactly one {"event":"result","ok":true,"value":...} or
 /// {"event":"result","ok":false,"error":"...","code":"..."}. -1 when the request is unreadable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_signer_call(request_json: *const c_char, cb: EventCallback, context: *mut c_void) -> i32 {
+pub unsafe extern "C" fn nivo_signer_call(request_json: *const c_char, cb: EventCallback, context: *mut c_void) -> i32 {
     pin_crypto_provider();
     let Some(text) = (unsafe { read_str(request_json) }) else { return -1 };
     let Ok(request) = serde_json::from_str::<Value>(&text) else { return -1 };
@@ -273,7 +273,7 @@ pub unsafe extern "C" fn poki_signer_call(request_json: *const c_char, cb: Event
 /// {"event":"result","ok":true,"value":...} or {"event":"result","ok":false,"error":"...","fix":"...",
 /// "code":"..."}. -1 when the request is unreadable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_history_call(request_json: *const c_char, cb: EventCallback, context: *mut c_void) -> i32 {
+pub unsafe extern "C" fn nivo_history_call(request_json: *const c_char, cb: EventCallback, context: *mut c_void) -> i32 {
     pin_crypto_provider();
     let Some(text) = (unsafe { read_str(request_json) }) else { return -1 };
     let Ok(request) = serde_json::from_str::<Value>(&text) else { return -1 };
@@ -291,13 +291,13 @@ pub unsafe extern "C" fn poki_history_call(request_json: *const c_char, cb: Even
 
 /// Holds (true) or lets go (false) the reads of the history run in progress; its tunnel stays open.
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_history_pause(on: bool) {
+pub extern "C" fn nivo_history_pause(on: bool) {
     history::pause(on);
 }
 
 /// Makes the history run try its tunnel five times a second for the coming seconds, while it has none.
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_history_hurry(seconds: u32) {
+pub extern "C" fn nivo_history_hurry(seconds: u32) {
     history::hurry(seconds);
 }
 
@@ -305,7 +305,7 @@ pub extern "C" fn poki_history_hurry(seconds: u32) {
 /// carries the number returned here and "event": "alive", "dead" or "none". With `replace` a
 /// tunnel that does not answer is given up and a new one tried at once.
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_history_check(replace: bool) -> u64 {
+pub extern "C" fn nivo_history_check(replace: bool) -> u64 {
     history::check(replace)
 }
 
@@ -313,7 +313,7 @@ pub extern "C" fn poki_history_check(replace: bool) -> u64 {
 /// only bundle ids kept, or null for every app not skipped]}. A screen that would not be kept is
 /// not read at all. It holds for the run in progress and the runs to come. -1 when unreadable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn poki_history_policy(lists_json: *const c_char) -> i32 {
+pub unsafe extern "C" fn nivo_history_policy(lists_json: *const c_char) -> i32 {
     let Some(text) = (unsafe { read_str(lists_json) }) else { return -1 };
     let Ok(lists) = serde_json::from_str::<Value>(&text) else { return -1 };
     history::set_policy(&lists);
@@ -322,7 +322,7 @@ pub unsafe extern "C" fn poki_history_policy(lists_json: *const c_char) -> i32 {
 
 /// Ends the history run in progress, if any; it then answers with what it measured so far.
 #[unsafe(no_mangle)]
-pub extern "C" fn poki_history_cancel() {
+pub extern "C" fn nivo_history_cancel() {
     history::cancel();
 }
 

@@ -1,4 +1,4 @@
-// Poki MCP CoreSimulator transport. Interoperability sources: ../THIRD_PARTY_NOTICES.md.
+// Nivo MCP CoreSimulator transport. Interoperability sources: ../THIRD_PARTY_NOTICES.md.
 // XPC and AX wire contracts follow Meta idb (MIT): https://github.com/facebook/idb.
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
@@ -45,7 +45,7 @@
 - (void)push;
 @end
 
-static void fail(NSString *message) { @throw [NSException exceptionWithName:@"PokiMCP" reason:message userInfo:nil]; }
+static void fail(NSString *message) { @throw [NSException exceptionWithName:@"NivoMCP" reason:message userInfo:nil]; }
 static volatile sig_atomic_t hidInterrupted;
 static void interruptHID(int signalNumber) { hidInterrupted = signalNumber; }
 static void delayHID(double milliseconds) {
@@ -186,7 +186,7 @@ static id foregroundTranslation(id device) {
   // A point with nothing on it answers the hit test with an error, so a blank centre must not end the read.
   axHitTesting = YES;
   for (NSNumber *height in @[@0.5, @0.1, @0.25, @0.75, @0.9]) {
-    id hit = [translator objectAtPoint:CGPointMake(pixels.width / scale / 2, pixels.height / scale * height.doubleValue) displayId:0 bridgeDelegateToken:@"poki-mcp"];
+    id hit = [translator objectAtPoint:CGPointMake(pixels.width / scale / 2, pixels.height / scale * height.doubleValue) displayId:0 bridgeDelegateToken:@"nivo-mcp"];
     if (hit) { translation = [translator translationApplicationObjectForPid:[hit pid]]; break; }
   }
   axHitTesting = NO;
@@ -429,7 +429,7 @@ static int execute(void) {
           id translator = [NSClassFromString(@"AXPTranslator") sharedInstance];
           AXDelegate *delegate = [AXDelegate new];
           [translator setBridgeTokenDelegate:delegate];
-          [handle setBridgeDelegateToken:@"poki-mcp"];
+          [handle setBridgeDelegateToken:@"nivo-mcp"];
           id element = [translator macPlatformElementFromTranslation:handle];
           if (!element) fail(@"The focused field has no writable accessibility element.");
           [element setAccessibilityValue:replacement];

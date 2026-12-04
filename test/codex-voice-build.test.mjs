@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 function makeFixtureRepo(t) {
-  const root = mkdtempSync(join(tmpdir(), 'poki-codex-voice-build-'));
+  const root = mkdtempSync(join(tmpdir(), 'nivo-codex-voice-build-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
   const binDir = join(root, 'bin');
@@ -20,7 +20,7 @@ function makeFixtureRepo(t) {
 
   copyFileSync(join(repoRoot, 'native', 'codex-voice', 'build.sh'), join(adapterDir, 'build.sh'));
   copyFileSync(join(repoRoot, 'native', 'codex-voice', 'Cargo.toml'), join(adapterDir, 'Cargo.toml'));
-  copyFileSync(join(repoRoot, 'native', 'codex-voice', 'poki_codex_voice.h'), join(adapterDir, 'poki_codex_voice.h'));
+  copyFileSync(join(repoRoot, 'native', 'codex-voice', 'nivo_codex_voice.h'), join(adapterDir, 'nivo_codex_voice.h'));
   writeFileSync(join(adapterSrc, 'lib.rs'), '// fixture\n');
 
   const revision = readFileSync(join(adapterDir, 'build.sh'), 'utf8').match(/^revision=([0-9a-f]+)$/m)?.[1];
@@ -30,12 +30,12 @@ function makeFixtureRepo(t) {
   mkdirSync(join(workspace, 'http-client', 'src'), { recursive: true });
   mkdirSync(join(workspace, 'core', 'src', 'tools'), { recursive: true });
   mkdirSync(join(workspace, 'login', 'src'), { recursive: true });
-  writeFileSync(join(root, 'build', 'codex-voice', 'aarch64-apple-ios', revision, '.poki-prepared'), '');
+  writeFileSync(join(root, 'build', 'codex-voice', 'aarch64-apple-ios', revision, '.nivo-prepared'), '');
   writeFileSync(join(workspace, 'Cargo.lock'), [
     'version = 4',
     '',
     '[[package]]',
-    'name = "poki-codex-voice"',
+    'name = "nivo-codex-voice"',
     'version = "0.164.0"',
     'dependencies = [',
     ' "tokio-tungstenite",',
@@ -100,7 +100,7 @@ function makeFixtureRepo(t) {
     `printf 'ARGS=%s LTO=%s OPT=%s CGU=%s DEBUG=%s\\n' "$*" "\${CARGO_PROFILE_RELEASE_LTO:-}" "\${CARGO_PROFILE_RELEASE_OPT_LEVEL:-}" "\${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-}" "\${CARGO_PROFILE_RELEASE_DEBUG:-}" >> "${cargoLog}"`,
     'out="$CARGO_TARGET_DIR/aarch64-apple-ios/release"',
     'mkdir -p "$out"',
-    'printf "fake-archive" > "$out/libpoki_codex_voice.a"',
+    'printf "fake-archive" > "$out/libnivo_codex_voice.a"',
   ].join('\n'), { mode: 0o755 });
 
   return { root, binDir, adapterDir, adapterSrc, cargoLog, workspace };
@@ -127,11 +127,11 @@ test('codex-voice build.sh disables cross-crate ThinLTO by default and skips reb
   assert.match(firstLog[0], /CGU=8\b/);
   assert.match(firstLog[0], /DEBUG=0\b/);
 
-  // On iOS the Codex sign-in server hands the browser back to Poki instead of its localhost pages.
+  // On iOS the Codex sign-in server hands the browser back to Nivo instead of its localhost pages.
   const successPage = readFileSync(join(workspace, 'login', 'src', 'success_page.rs'), 'utf8');
-  assert.match(successPage, /if cfg!\(target_os = "ios"\) \{\n        return LoginSuccessRedirect::Hosted\("poki-chatgpt:\/\/signed-in"/);
+  assert.match(successPage, /if cfg!\(target_os = "ios"\) \{\n        return LoginSuccessRedirect::Hosted\("nivo-chatgpt:\/\/signed-in"/);
   const server = readFileSync(join(workspace, 'login', 'src', 'server.rs'), 'utf8');
-  assert.match(server, /url=poki-chatgpt:\/\/signed-in\?error=1/);
+  assert.match(server, /url=nivo-chatgpt:\/\/signed-in\?error=1/);
   assert.match(server, /render_login_error_page\(message, error_code, error_description\)/);
 
   // Second build with unchanged inputs must hit the stamp fast path without invoking cargo.
@@ -160,7 +160,7 @@ test('build-ipa and release workflows cache Codex Voice and expose Xcode script 
   assert.match(buildIpa, /codex-voice-key:/);
   assert.match(buildIpa, /codex-voice-hit:/);
   assert.match(buildIpa, /native\/codex-voice\/build\.sh build aarch64-apple-ios/);
-  assert.match(buildIpa, /libpoki_codex_voice\.a\.sha256/);
+  assert.match(buildIpa, /libnivo_codex_voice\.a\.sha256/);
   assert.match(buildIpa, /\^PhaseScriptExecution /);
 
   assert.match(prealpha, /steps\.build\.outputs\.codex-voice-hit != 'true'/);

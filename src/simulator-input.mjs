@@ -7,7 +7,7 @@ import { root } from './config.mjs';
 const idleMs = 30000, nothingSent = 75;
 const sessions = new Map();
 
-// A simulator created on a Chinese Mac types through Pinyin, which turns "hello poki" into "hellopo ki"
+// A simulator created on a Chinese Mac types through Pinyin, which turns "hello nivo" into "hellopo ki"
 // and "!" into "！", and its pasteboard is no way around that on iOS 27: simctl pbcopy and the pasteboard
 // interface both leave it empty. Selecting en_US right after a freshly launched app's first focus can be
 // lost, so this runs before launches and new connections, and again before typing in case something else

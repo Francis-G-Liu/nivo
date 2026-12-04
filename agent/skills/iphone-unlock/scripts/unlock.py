@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send one authorized iPhone passcode attempt. The caller holds the Poki lease."""
+"""Send one authorized iPhone passcode attempt. The caller holds the Nivo lease."""
 
 import argparse
 import getpass

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run against Poki installed on a dedicated, booted iOS 27 iPhone simulator.
+# Run against Nivo installed on a dedicated, booted iOS 27 iPhone simulator.
 set -euo pipefail
 
 simulator="$1"
 evidence="$2"
-bundle=nz.zheha.poki
+bundle=com.francisliu.nivo
 mkdir -p "$evidence"
 
 read_screen() {
@@ -45,26 +45,26 @@ expect_pairing_page() {
 }
 
 xcrun simctl terminate "$simulator" "$bundle" 2>/dev/null || true
-xcrun simctl launch "$simulator" "$bundle" -pokiScreen chat -uiLanguage en -AppleLanguages '(en)' -AppleLocale en_US
-read_screen '聊天起点' 'Message Poki'
+xcrun simctl launch "$simulator" "$bundle" -nivoScreen chat -uiLanguage en -AppleLanguages '(en)' -AppleLocale en_US
+read_screen '聊天起点' 'Message Nivo'
 
 checksum=$(printf '%064d' 0)
-xcrun simctl openurl "$simulator" "poki://pairing?url=https%3A%2F%2Fpairing.invalid%2Fpairing.plist&sha256=$checksum"
+xcrun simctl openurl "$simulator" "nivo://pairing?url=https%3A%2F%2Fpairing.invalid%2Fpairing.plist&sha256=$checksum"
 read_screen '首条配对链接' 'Use This Pairing File?'
 expect_pairing_page '首条配对链接'
 
-# Wait for Poki to process the second URL before reading the page behind the alert.
+# Wait for Nivo to process the second URL before reading the page behind the alert.
 container=$(xcrun simctl get_app_container "$simulator" "$bundle" data)
-log="$container/Library/Caches/poki-log.txt"
+log="$container/Library/Caches/nivo-log.txt"
 discarded_count() {
     awk '/a link came while another waits for the owner/ { count++ } END { print count + 0 }' "$log"
 }
 previous=$(discarded_count)
-xcrun simctl openurl "$simulator" 'poki://setup?relay=https%3A%2F%2Frelay.invalid'
+xcrun simctl openurl "$simulator" 'nivo://setup?relay=https%3A%2F%2Frelay.invalid'
 deadline=$((SECONDS + 15))
 until [[ "$(discarded_count)" -gt "$previous" ]]; do
     if ((SECONDS >= deadline)); then
-        printf 'Poki did not handle the second link.\n' >&2
+        printf 'Nivo did not handle the second link.\n' >&2
         exit 1
     fi
     sleep 0.2

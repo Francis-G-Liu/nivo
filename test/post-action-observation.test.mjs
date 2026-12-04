@@ -74,7 +74,7 @@ test('rotation between coordinate taps refreshes viewport before HID conversion'
   const first = await f.call('tap', { x: 80, y: 170, return_observation: true });
   assert.ok(!first.isError, 'Portrait tap is sent successfully');
 
-  // Rotate outside Poki. The previous AX-only observation is still bound
+  // Rotate outside Nivo. The previous AX-only observation is still bound
   // to the portrait frame, but the next pre-input AX root is landscape.
   await sharp({ create: { width: 200, height: 100, channels: 3, background: 'white' } })
     .png().toFile(f.image);
@@ -115,7 +115,7 @@ test('verify:false coordinate tap refreshes dimensions after rotation', { timeou
   assert.ok(!first.isError);
   assert.ok(value(first).post_action_observation, 'Create the AX-only viewport binding first');
 
-  // The phone rotates outside Poki. verify:false bypasses the pre-input AX
+  // The phone rotates outside Nivo. verify:false bypasses the pre-input AX
   // read, so the cached portrait viewport must not be used for conversion.
   await sharp({ create: { width: 200, height: 100, channels: 3, background: 'white' } })
     .png().toFile(f.image);

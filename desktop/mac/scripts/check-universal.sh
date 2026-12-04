@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
-  echo "Usage: $0 <PokiSetup.dmg>" >&2
+  echo "Usage: $0 <NivoSetup.dmg>" >&2
   exit 2
 fi
 
@@ -10,8 +10,8 @@ MOUNT="$(mktemp -d)"
 trap 'hdiutil detach "$MOUNT" -quiet; rmdir "$MOUNT"' EXIT
 hdiutil attach "$1" -readonly -nobrowse -mountpoint "$MOUNT" -quiet
 
-MACOS="$MOUNT/Poki Setup.app/Contents/MacOS"
-for B in PokiSetup poki-setup poki-setup-bridge; do
+MACOS="$MOUNT/Nivo Setup.app/Contents/MacOS"
+for B in NivoSetup nivo-setup nivo-setup-bridge; do
   if [ ! -f "$MACOS/$B" ] || [[ "$(file -b "$MACOS/$B")" != *Mach-O* ]]; then
     echo "FAIL: missing Mach-O executable: $B" >&2
     exit 1

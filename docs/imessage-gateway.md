@@ -1,10 +1,10 @@
 # Optional iMessage gateway
 
-Poki uses BlueBubbles to receive iMessage tasks and return replies. Install it only if you want this channel. The normal `./bin/setup` build and Telegram do not download a gateway.
+Nivo uses BlueBubbles to receive iMessage tasks and return replies. Install it only if you want this channel. The normal `./bin/setup` build and Telegram do not download a gateway.
 
 ## Install
 
-Use macOS on Apple Silicon or Intel, Python 3.11 or newer, and the macOS `curl` and `ditto` tools. The channel itself also needs Node.js 24+ and the [Poki Agent prerequisites](../agent/README.md).
+Use macOS on Apple Silicon or Intel, Python 3.11 or newer, and the macOS `curl` and `ditto` tools. The channel itself also needs Node.js 24+ and the [Nivo Agent prerequisites](../agent/README.md).
 
 From the repository root, run:
 
@@ -14,9 +14,9 @@ From the repository root, run:
 
 Choose `imessage` to install, or press Enter for `none`. Choosing `none` makes no network requests and writes no files. The explicit equivalents are `./bin/setup-channels --channel imessage` and `./bin/setup-channels --channel none`.
 
-The installer asks for the local server URL, the single allowed sender, the Poki device name or ID, the exact direct chat GUID, and a server password. Password input is hidden. Choose a password now and set the same one in BlueBubbles when completing its setup. For a self-chat, the GUID can be `any;-;<sender>` or `iMessage;-;<sender>`; use the exact value for that conversation. See the [existing channel guide](../agent/README.md#configure-imessage-through-bluebubbles) for sender scoping and self-chat behavior.
+The installer asks for the local server URL, the single allowed sender, the Nivo device name or ID, the exact direct chat GUID, and a server password. Password input is hidden. Choose a password now and set the same one in BlueBubbles when completing its setup. For a self-chat, the GUID can be `any;-;<sender>` or `iMessage;-;<sender>`; use the exact value for that conversation. See the [existing channel guide](../agent/README.md#configure-imessage-through-bluebubbles) for sender scoping and self-chat behavior.
 
-The command downloads the architecture-specific ZIP from the [official 1.9.12 release](https://github.com/BlueBubblesApp/bluebubbles-server/releases/tag/v1.9.12), verifies the pinned SHA-256 digest before extraction, and checks the app version. It installs `~/Applications/BlueBubbles.app` and creates `~/.config/poki-agent/imessage/`:
+The command downloads the architecture-specific ZIP from the [official 1.9.12 release](https://github.com/BlueBubblesApp/bluebubbles-server/releases/tag/v1.9.12), verifies the pinned SHA-256 digest before extraction, and checks the app version. It installs `~/Applications/BlueBubbles.app` and creates `~/.config/nivo-agent/imessage/`:
 
 - `imessage.json`: sender, direct chat GUID, device and ChatGPT authentication selection.
 - `connection.json`: local server URL and password. Keep this file private.
@@ -40,8 +40,8 @@ For unattended installation, use `--answers /path/to/private-answers.json` inste
 
 1. Open **Messages → Settings → iMessage**, then sign in to an Apple Account. Use a different account from the one on your iPhone; with the same account, every message appears twice in Messages. Complete Apple verification yourself. The installer never reads your Apple credentials.
 2. Open the installed **BlueBubbles.app**. In its **Intro → Permissions** setup, follow the links to **System Settings → Privacy & Security → Full Disk Access** and enable this copy of BlueBubbles. Follow the Accessibility prompt if you use features that need it. When macOS asks for Messages automation permission, allow BlueBubbles to control Messages.
-3. In BlueBubbles' **Connection** step, set the password you chose in the installer and click the save icon. Use the same local server port as the saved Poki URL. If you change the port or password later, update the private `connection.json` to match. Follow BlueBubbles' remaining onboarding steps, including notification setup if requested, using its [official setup guide](https://docs.bluebubbles.app/server/installation-guides/manual-setup).
-4. Keep the server reachable locally. Poki's polling channel does not require exposing a public URL, enabling Private API or disabling SIP. Do not change those settings just to send ordinary text through Poki.
+3. In BlueBubbles' **Connection** step, set the password you chose in the installer and click the save icon. Use the same local server port as the saved Nivo URL. If you change the port or password later, update the private `connection.json` to match. Follow BlueBubbles' remaining onboarding steps, including notification setup if requested, using its [official setup guide](https://docs.bluebubbles.app/server/installation-guides/manual-setup).
+4. Keep the server reachable locally. Nivo's polling channel does not require exposing a public URL, enabling Private API or disabling SIP. Do not change those settings just to send ordinary text through Nivo.
 
 The official 1.9.12 release is signed and notarized. If macOS blocks it, inspect the system warning and consult the [release notes](https://github.com/BlueBubblesApp/bluebubbles-server/releases/tag/v1.9.12); this installer does not remove quarantine attributes or bypass Gatekeeper.
 
@@ -50,15 +50,15 @@ The official 1.9.12 release is signed and notarized. If macOS blocks it, inspect
 Install the agent dependencies and complete its model login as described in the [agent guide](../agent/README.md). For a custom destination, include `--config-dir /path/to/clean/imessage` in both commands below.
 
 ```sh
-node bin/poki-imessage.mjs --check
+node bin/nivo-imessage.mjs --check
 ```
 
 This loads the password privately, authenticates and reads only the configured conversation. It sends no reply and starts no phone task. A successful check confirms the gateway connection and scoped read, not phone automation or message delivery.
 
-Once you have prepared Poki's MCP service, the selected device and model access, start the channel explicitly:
+Once you have prepared Nivo's MCP service, the selected device and model access, start the channel explicitly:
 
 ```sh
-node bin/poki-imessage.mjs
+node bin/nivo-imessage.mjs
 ```
 
 Only new messages after the first startup become tasks. Keep this process running. Do not run two workers for the same conversation or delete its state directory to restart it. Stop the worker with Ctrl-C before moving or removing its private configuration. The launcher uses the configuration directory for state; it does not use the checkout's `agent/.runtime`.

@@ -1,13 +1,13 @@
 [package]
-name = "poki-launcher"
+name = "nivo-launcher"
 version = "0.1.0"
 edition = "2024"
 publish = false
 license = "AGPL-3.0-only"
-description = "Gets the WebDriverAgent runner up on the phone it runs on, and keeps it up (PokiLauncher)."
+description = "Gets the WebDriverAgent runner up on the phone it runs on, and keeps it up (NivoLauncher)."
 
 [lib]
-name = "poki_launcher"
+name = "nivo_launcher"
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
@@ -17,8 +17,8 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 plist = "1.7"
 sha2 = "0.10"
-# Poki Setup's core without its desktop-only parts: Apple sign-in, portal, re-signing, releases.
-poki-setup-core = { path = "../../desktop/core", default-features = false }
+# Nivo Setup's core without its desktop-only parts: Apple sign-in, portal, re-signing, releases.
+nivo-setup-core = { path = "../../desktop/core", default-features = false }
 base64 = "0.22"
 # Pinned as the process default before anything else makes TLS: idevice talks to the phone with aws-lc,
 # and the signer's HTTP stack would otherwise install ring for the whole process.

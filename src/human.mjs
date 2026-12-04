@@ -6,7 +6,7 @@ export async function askHuman(message, seconds = 120) {
       set promptText to item 1 of argv
       set waitSeconds to (item 2 of argv) as integer
       try
-        set response to display dialog promptText with title "Poki MCP" buttons {"取消", "确认"} default button "确认" cancel button "取消" giving up after waitSeconds
+        set response to display dialog promptText with title "Nivo MCP" buttons {"取消", "确认"} default button "确认" cancel button "取消" giving up after waitSeconds
         if gave up of response then return "timeout"
         if button returned of response is "确认" then return "done"
         return "cancelled"

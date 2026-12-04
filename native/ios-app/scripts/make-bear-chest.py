@@ -8,7 +8,7 @@ between them, and read as two lumps.
 
 This fills that part of the chest (what the two resting paws hide, and the crease between them) with
 the chest's own colour from round it (the smooth surface through the colours at its edge), in the
-colour picture inside Poki/Bear/Model/PokiBear.usdz, and packs the model again with every other file
+colour picture inside Nivo/Bear/Model/NivoBear.usdz, and packs the model again with every other file
 as it was. Nothing of the bear's shape, rig or animation changes; standing, only the crease between
 the paws is a little lighter. On a new round of the model, trace the outline again if the paws rest
 elsewhere. It needs Pillow, NumPy and SciPy.
@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 from scipy.sparse import lil_matrix
 from scipy.sparse.linalg import spsolve
 
-MODEL = Path(__file__).resolve().parent.parent / "Poki" / "Bear" / "Model" / "PokiBear.usdz"
+MODEL = Path(__file__).resolve().parent.parent / "Nivo" / "Bear" / "Model" / "NivoBear.usdz"
 # The part of the chest to fill, as an outline in the 2048-pixel colour picture of the round 16 model:
 # the half on the bear's right, from the chest's middle (x = AXIS) round what its right paw hides in
 # every pose it stands in. The other half is the same shape on the other side of the middle.

@@ -6,7 +6,7 @@ import { fixture, value } from './fixture.mjs';
 
 test('consecutive local MCP observations retain the native helper process', async t => {
   const f = await fixture(t, { beforeStart: async dir => {
-    await writeFile(join(dir, 'build/poki-native'), `#!/usr/bin/env node
+    await writeFile(join(dir, 'build/nivo-native'), `#!/usr/bin/env node
 import { createInterface } from 'node:readline';
 import { createServer } from 'node:net';
 import { writeFileSync, readFileSync, appendFileSync } from 'node:fs';
@@ -60,7 +60,7 @@ if (process.argv[2] === '--udid') {
 
 test('a local native helper that exits before ready reports its exit status and stderr', async t => {
   const f = await fixture(t, { beforeStart: async dir => {
-    await writeFile(join(dir, 'build/poki-native'), `#!/usr/bin/env node
+    await writeFile(join(dir, 'build/nivo-native'), `#!/usr/bin/env node
 console.error('earlier setup line');
 console.error('fixture helper cannot bind its socket');
 process.exit(3);

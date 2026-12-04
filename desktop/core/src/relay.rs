@@ -1,4 +1,4 @@
-//! Deploys Poki's relay Worker (`deploy/cf-relay/worker.js`, bundled into this binary) to the
+//! Deploys Nivo's relay Worker (`deploy/cf-relay/worker.js`, bundled into this binary) to the
 //! person's own Cloudflare account through the API, the same upload DEPLOY.md documents.
 //! The API token is kept in the system keychain, so the relay can be updated without pasting it.
 use crate::{Reporter, Result};
@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 pub const WORKER_JS: &str = include_str!("../../../deploy/cf-relay/worker.js");
-pub const SCRIPT_NAME: &str = "poki-relay";
+pub const SCRIPT_NAME: &str = "nivo-relay";
 pub const COMPATIBILITY_DATE: &str = "2025-10-01";
 const API: &str = "https://api.cloudflare.com/client/v4";
 const MANUAL_DEPLOY_PATH: &str = "deploy/cf-relay/DEPLOY.md#deploy-with-the-script";
@@ -22,7 +22,7 @@ pub fn token_setup_url() -> String {
         .append_pair("permissionGroupKeys", &permissions.to_string())
         .append_pair("accountId", "*")
         .append_pair("zoneId", "all")
-        .append_pair("name", "Poki Setup Relay");
+        .append_pair("name", "Nivo Setup Relay");
     url.into()
 }
 
@@ -43,7 +43,7 @@ pub struct Deployed {
     pub address: String,
     pub first_deploy: bool,
     pub deployed_at: i64,
-    /// `poki://setup?relay=<address>`, for the QR the phone scans.
+    /// `nivo://setup?relay=<address>`, for the QR the phone scans.
     pub phone_link: String,
     /// SHA-256 of the Worker code deployed, to tell when a newer relay is out.
     #[serde(default)]
@@ -53,7 +53,7 @@ pub struct Deployed {
     pub worker_source: Option<String>,
 }
 
-/// The Poki the relay must match: the one this computer installed or renewed most recently.
+/// The Nivo the relay must match: the one this computer installed or renewed most recently.
 fn relay_for() -> crate::release::RelayFor {
     let newest = crate::keeper::all().ok().and_then(|all| all.into_iter().max_by_key(|r| r.signed_at));
     match newest {
@@ -66,7 +66,7 @@ fn relay_for() -> crate::release::RelayFor {
     }
 }
 
-/// The relay code to deploy: `poki-relay-worker.js` from the release of the Poki on the iPhone
+/// The relay code to deploy: `nivo-relay-worker.js` from the release of the Nivo on the iPhone
 /// (else the newest on the chosen channel), checked against that release's SHA256SUMS; the copy
 /// built into this app when no release has one or GitHub can't be reached.
 pub async fn worker_code() -> (String, String) {
@@ -94,11 +94,11 @@ pub fn sha256_hex(s: &str) -> String {
     hex::encode(sha2::Sha256::digest(s.as_bytes()))
 }
 
-/// Whether the relay you deployed differs from the one Poki Setup would deploy now.
+/// Whether the relay you deployed differs from the one Nivo Setup would deploy now.
 #[derive(Debug, Clone, Serialize)]
 pub struct WorkerStatus {
     pub source: String,
-    /// The worker.js to deploy by hand (the release's `poki-relay-worker.js`, or the source folder).
+    /// The worker.js to deploy by hand (the release's `nivo-relay-worker.js`, or the source folder).
     pub download_url: String,
     /// DEPLOY.md, the steps for deploying it by hand.
     pub guide_url: String,
@@ -113,7 +113,7 @@ pub async fn worker_status() -> Result<WorkerStatus> {
     let at = if source == "built in" { "main" } else { source.as_str() };
     let guide_url = format!("https://github.com/{}/blob/{at}/{MANUAL_DEPLOY_PATH}", crate::release::repo());
     let deployed_sha256 = remembered()?.and_then(|d| d.worker_sha256);
-    // A relay deployed before Poki Setup recorded hashes counts as older.
+    // A relay deployed before Nivo Setup recorded hashes counts as older.
     let update_available = remembered()?.is_some() && deployed_sha256.as_deref() != Some(sha256.as_str());
     Ok(WorkerStatus { source, download_url, guide_url, sha256, deployed_sha256, update_available })
 }
@@ -158,7 +158,7 @@ pub enum CloudflareError {
     Network,
     #[error("The relay was uploaded but is not answering yet. Wait a minute and try again.")]
     NotReady,
-    #[error("This version of Poki Setup can't update the existing Worker's migration. Use a compatible relay release and run deploy/cf-relay/deploy.sh to deploy manually.")]
+    #[error("This version of Nivo Setup can't update the existing Worker's migration. Use a compatible relay release and run deploy/cf-relay/deploy.sh to deploy manually.")]
     UnsupportedMigration,
     #[error("Cloudflare could not complete the request. Try again later.")]
     Api,
@@ -296,7 +296,7 @@ impl Cloudflare {
             if let Some(subdomain) = self.account_subdomain(&path).await? {
                 return Ok(subdomain);
             }
-            let name = format!("poki-{}", &hash[start..start + 16]);
+            let name = format!("nivo-{}", &hash[start..start + 16]);
             let res = Self::send(self.request(Method::PUT, &path).json(&serde_json::json!({"subdomain": name}))).await?;
             if res.has_code(10031) && !matches!(res.status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
                 continue;
@@ -430,7 +430,7 @@ pub fn token_or_saved(given: Option<String>) -> Result<String> {
     given.filter(|t| !t.trim().is_empty()).or_else(saved_token).ok_or_else(|| CloudflareError::InvalidToken.into())
 }
 
-pub fn phone_link(address: &str) -> String { format!("poki://setup?relay={}", urlencode(address)) }
+pub fn phone_link(address: &str) -> String { format!("nivo://setup?relay={}", urlencode(address)) }
 
 fn path() -> Result<std::path::PathBuf> { Ok(crate::paths::state_dir()?.join("relay.json")) }
 pub fn remembered() -> Result<Option<Deployed>> { Ok(std::fs::read_to_string(path()?).ok().and_then(|t| serde_json::from_str(&t).ok())) }
@@ -520,8 +520,8 @@ mod tests {
         let subdomain = format!("{account_path}/subdomain");
         let health = format!("GET /.well-known/oauth-protected-resource/v1/{}/{}/mcp", "a".repeat(52), "a".repeat(43));
         let hash = sha256_hex(ACCOUNT);
-        let first_name = format!("poki-{}", &hash[..16]);
-        let second_name = format!("poki-{}", &hash[16..32]);
+        let first_name = format!("nivo-{}", &hash[..16]);
+        let second_name = format!("nivo-{}", &hash[16..32]);
         for first in [true, false] {
             let name = if first { &second_name } else { "existing-relay" };
             let expected_address = format!("https://{SCRIPT_NAME}.{name}.workers.dev");
@@ -670,7 +670,7 @@ mod tests {
     fn worker_is_bundled() {
         assert!(super::WORKER_JS.contains("DeviceRelay"));
         assert!(super::WORKER_JS.len() > 10_000);
-        assert_eq!(super::phone_link("https://poki-relay.me.workers.dev"), "poki://setup?relay=https%3A%2F%2Fpoki-relay.me.workers.dev");
+        assert_eq!(super::phone_link("https://nivo-relay.me.workers.dev"), "nivo://setup?relay=https%3A%2F%2Fnivo-relay.me.workers.dev");
     }
 }
 

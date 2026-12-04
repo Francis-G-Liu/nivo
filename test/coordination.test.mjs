@@ -177,7 +177,7 @@ test('automatic recording retries remain bounded after repeated unexpected disco
   process.kill(receiver.pid,'SIGTERM');
  }
  // A real discovery request lets the server process the receiver close event.
- await f.call('poki_mcp_status');
+ await f.call('nivo_mcp_status');
  const stopped=value(await f.call('stop_recording'));
  assert.equal(stopped.automatic_retries,3);assert.equal(stopped.input_reconnects,0);
  assert.match(stopped.recovery_error,/retry limit/);
@@ -195,7 +195,7 @@ test('renewal and rejected management calls preserve SDK cancellation identity',
   await f.set({block:'ax_tree'});const before=(await f.events()).filter(e=>e.op==='ax_tree').length;
   const controller=new AbortController();const pending=f.a.callTool({name:'list_elements',arguments:{}},{signal:controller.signal});const rejected=assert.rejects(pending);
   await f.until(log=>log.split('"op":"ax_tree"').length-1>before);
-  const native=(await f.events()).filter(e=>e.tool==='poki-native').at(-1);
+  const native=(await f.events()).filter(e=>e.tool==='nivo-native').at(-1);
   const managed=await f.call(name,args);assert.equal(Boolean(managed.isError),shouldFail);
   controller.abort();await rejected;
   const available=await f.a.callTool({name:'wait',arguments:{seconds:0}},{timeout:1500});assert.ok(!available.isError);
@@ -365,7 +365,7 @@ test('launch reconnects a stalled foreground observation without relaunching the
  assert.notEqual(result.isError,true,result.content[0].text);
  assert.equal(value(result).foreground_verified,true);
  const events=await f.events();assert.equal(events.filter(e=>e.op==='launch_app').length,1);
- const processes=events.filter(e=>e.tool==='poki-native'),helpers=processes.filter(e=>e.args[0]==='--local-server'),current=helpers.at(-1).pid;
+ const processes=events.filter(e=>e.tool==='nivo-native'),helpers=processes.filter(e=>e.args[0]==='--local-server'),current=helpers.at(-1).pid;
  assert.notEqual(helpers[0].pid,current);assert.throws(()=>globalThis.process.kill(helpers[0].pid,0),{code:'ESRCH'});
  // ESP-80 keeps the current local helper running by design; the abandoned read and the first helper that ran it must still exit.
  for(const process of processes.filter(p=>p.pid!==current))assert.throws(()=>globalThis.process.kill(process.pid,0),{code:'ESRCH'});
@@ -438,9 +438,9 @@ test('interrupted installation retains a private recovery record for its exact d
   if(reason==='cancelled')await f.call('cancel_device',{lease_id:lease.lease_id});
   const result=await pending,receipt=value(result);assert.equal(result.isError,true);assert.equal(result._meta.stop_reason,reason);
   const record=JSON.parse(await readFile(receipt.recovery_record,'utf8'));assert.equal(record.bundle_id,'local.installfixture');assert.equal(record.device_id,'fixture-phone');
-  assert.match(record.device_staging_directory,/^PublicStaging\/poki-[0-9a-f-]{36}$/);assert.equal(record.status,'unknown');
-  const request=(await f.events()).slice(before).find(e=>e.op==='install_app').request;assert.equal(record.device_staging_directory,'PublicStaging/poki-'+request.staging_id);
-  assert.equal((await stat(receipt.recovery_record)).mode&0o777,0o600);assert.equal((await stat(f.env.POKI_MCP_STATE_DIR+'/install/operations')).mode&0o777,0o700);
+  assert.match(record.device_staging_directory,/^PublicStaging\/nivo-[0-9a-f-]{36}$/);assert.equal(record.status,'unknown');
+  const request=(await f.events()).slice(before).find(e=>e.op==='install_app').request;assert.equal(record.device_staging_directory,'PublicStaging/nivo-'+request.staging_id);
+  assert.equal((await stat(receipt.recovery_record)).mode&0o777,0o600);assert.equal((await stat(f.env.NIVO_MCP_STATE_DIR+'/install/operations')).mode&0o777,0o700);
  }
 });
 
@@ -459,7 +459,7 @@ test('a wrong later step stops the batch before any step runs',async t=>{
 
 test('a batch accepts the prefixed tool name a client shows to its model',async t=>{
  const f=await fixture(t);
- const result=await f.call('batch_commands',{commands:[{tool:'mcp__poki-mcp__wait',arguments:{seconds:0}}]});
+ const result=await f.call('batch_commands',{commands:[{tool:'mcp__nivo-mcp__wait',arguments:{seconds:0}}]});
  assert.notEqual(result.isError,true,JSON.stringify(result.content));
 });
 
@@ -559,7 +559,7 @@ test('the application itself is not a tap target, even when the text is its name
 
 test('a fill the phone could not confirm fails like one on a simulator and says what the field holds',async t=>{
  const f=await fixture(t);await f.set({field:'',typeReply:{isError:true,stop_reason:'error',sent:true,text_verified:false,reason:'text_not_verified',submit_sent:false,instruction:'Nothing was submitted.'}});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{text:'hello poki'}},{tool:'press_key',arguments:{key:'return'}}]});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{text:'hello nivo'}},{tool:'press_key',arguments:{key:'return'}}]});
  assert.equal(result.isError,true);
  assert.equal((await f.events()).filter(e=>e.op==='key').length,0);
  const summary=summaryOf(result);
@@ -584,16 +584,16 @@ test('launch_app on a simulator says the launched app is in front',async t=>{
 });
 
 test('fill enters plain text exactly when the simulator keyboard is an input method',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello poki',imeResult:'hellopo ki'});
- const named=value(await f.call('fill',{field:'Name',text:'hello poki'}));
- assert.equal(named.text_verified,true);assert.equal(named.field_value,'hello poki');
- const onlyField=value(await f.call('fill',{text:'hello poki'}));
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello nivo',imeResult:'hellopo ki'});
+ const named=value(await f.call('fill',{field:'Name',text:'hello nivo'}));
+ assert.equal(named.text_verified,true);assert.equal(named.field_value,'hello nivo');
+ const onlyField=value(await f.call('fill',{text:'hello nivo'}));
  assert.equal(onlyField.text_verified,true);
 });
 
 test('a fill that could not enter its text stops the batch',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello poki',imeResult:'hellopo ki',keyboardIgnored:true});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello poki'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello nivo',imeResult:'hellopo ki',keyboardIgnored:true});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello nivo'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
  assert.equal(result.isError,true);
  const summary=summaryOf(result);
  assert.equal(summary.failed_step.tool,'fill');assert.equal(summary.remaining_steps.length,2);
@@ -601,8 +601,8 @@ test('a fill that could not enter its text stops the batch',async t=>{
 });
 
 test('a field that vanishes while typing fails the fill and the send after it never runs',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Send',field:'',typed:'hello poki',imeResult:'hello poki',fieldVanishesOnTyping:true});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello poki'}},{tool:'tap_text',arguments:{text:'Send'}}]});
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Send',field:'',typed:'hello nivo',imeResult:'hello nivo',fieldVanishesOnTyping:true});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello nivo'}},{tool:'tap_text',arguments:{text:'Send'}}]});
  assert.equal(result.isError,true);
  const summary=summaryOf(result);
  assert.equal(summary.failed_step.tool,'fill');assert.equal(summary.remaining_steps.length,2);
@@ -610,49 +610,49 @@ test('a field that vanishes while typing fails the fill and the send after it ne
 });
 
 test('fill leaves an empty field alone before typing, because backspace can delete what holds it',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello poki',imeResult:'hello poki',backspaceDeletesEmptyField:true});
- const filled=value(await f.call('fill',{field:'Name',text:'hello poki'}));
- assert.equal(filled.text_verified,true);assert.equal(filled.field_value,'hello poki');
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello nivo',imeResult:'hello nivo',backspaceDeletesEmptyField:true});
+ const filled=value(await f.call('fill',{field:'Name',text:'hello nivo'}));
+ assert.equal(filled.text_verified,true);assert.equal(filled.field_value,'hello nivo');
 });
 
 test('fill still clears a field that holds text',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'old',typed:'hello poki',imeResult:'hello poki'});
- assert.equal(value(await f.call('fill',{field:'Name',text:'hello poki'})).text_verified,true);
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'old',typed:'hello nivo',imeResult:'hello nivo'});
+ assert.equal(value(await f.call('fill',{field:'Name',text:'hello nivo'})).text_verified,true);
  assert.ok((await f.events()).some(e=>e.op==='hid'&&e.request.events.some(event=>event.payload?.usageCode===42)));
 });
 
 test('fill targets the input when another element shares its name, and never an element that takes no text',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Name',field:'',typed:'hello poki',imeResult:'hello poki'});
- const filled=value(await f.call('fill',{field:'Name',text:'hello poki'}));
- assert.equal(filled.text_verified,true);assert.equal(filled.field_value,'hello poki');
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Name',field:'',typed:'hello nivo',imeResult:'hello nivo'});
+ const filled=value(await f.call('fill',{field:'Name',text:'hello nivo'}));
+ assert.equal(filled.text_verified,true);assert.equal(filled.field_value,'hello nivo');
  await f.set({label:'Save',field:''});
  const before=typingEvents(await f.events());
- const refused=await f.call('fill',{field:'Save',text:'hello poki'});
+ const refused=await f.call('fill',{field:'Save',text:'hello nivo'});
  assert.equal(refused.isError,true);
  assert.equal(typingEvents(await f.events()),before);
 });
 
 test('fill can still aim at text recognized on a screen accessibility cannot read',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Name',typed:'hello poki',imeResult:'hello poki',axEmptyReads:1000});
- const result=await f.call('fill',{field:'Name',text:'hello poki'});
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Name',typed:'hello nivo',imeResult:'hello nivo',axEmptyReads:1000});
+ const result=await f.call('fill',{field:'Name',text:'hello nivo'});
  assert.ok(!result.isError);
  assert.ok(typingEvents(await f.events())>0);
 });
 
 const typingEvents=events=>events.filter(e=>e.op==='hid'&&e.request.events.some(event=>event.messageType==='IndigoKeyboardButtonEvent')).length;
 
-const simulator={simulatorOnly:true,simulatorBooted:true,typed:'hello poki',imeResult:'hello poki'};
+const simulator={simulatorOnly:true,simulatorBooted:true,typed:'hello nivo',imeResult:'hello nivo'};
 test('fill aims again when a list slides the field away, so the row now under the old place keeps its text',async t=>{
  const f=await fixture(t);await f.set({...simulator,label:'Ready',field:'',list:{slideReads:1,row:'keep me'}});
- const filled=await f.call('fill',{field:'Name',text:'hello poki'});
+ const filled=await f.call('fill',{field:'Name',text:'hello nivo'});
  assert.ok(!filled.isError,filled.content[0].text);
  const shown=value(await f.call('list_elements'));
  assert.ok(shown.elements.some(e=>e.label==='keep me'&&e.type!=='TextField'));
- assert.ok(shown.elements.some(e=>e.type==='TextField'&&e.value==='hello poki'));
+ assert.ok(shown.elements.some(e=>e.type==='TextField'&&e.value==='hello nivo'));
 });
 test('a tap that lands on another row stops the fill before any text and before the send',async t=>{
  const f=await fixture(t);await f.set({...simulator,label:'Send',field:'',list:{alwaysHits:true,row:'keep me'}});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello poki'}},{tool:'tap_text',arguments:{text:'Send'}}]});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello nivo'}},{tool:'tap_text',arguments:{text:'Send'}}]});
  assert.equal(result.isError,true);
  const summary=summaryOf(result);
  assert.equal(summary.failed_step.tool,'fill');assert.match(summary.failed_step.error,/Nothing was typed/);assert.equal(summary.remaining_steps.length,2);
@@ -661,7 +661,7 @@ test('a tap that lands on another row stops the fill before any text and before 
 });
 test('a field that already has focus takes the text with no touch at all',async t=>{
  const f=await fixture(t);await f.set({...simulator,label:'Ready',field:'',focused:true});
- const filled=await f.call('fill',{field:'Name',text:'hello poki'});
+ const filled=await f.call('fill',{field:'Name',text:'hello nivo'});
  assert.ok(!filled.isError,filled.content[0].text);
  assert.equal(touches(await f.events()),0);
 });
@@ -672,38 +672,38 @@ for(const name of ['Title','']){
  // Before the rule, the tap scrolled the list, the retry at the old place hit the next field, and the text and Return went there.
  test(`two fields named ${JSON.stringify(name)} holding the same text with no id get no touch, text or Return, wherever fill aims`,async t=>{
   const f=await fixture(t);const twins={...simulator,label:'Ready',field:'',otherField:'',focused:false,sameName:name,shiftsOnTap:true};await f.set(twins);
-  refusedTwins(await f.call('fill',{x:30,y:50,text:'hello poki',submit:true}));
+  refusedTwins(await f.call('fill',{x:30,y:50,text:'hello nivo',submit:true}));
   const {ref}=value(await f.call('list_elements')).elements.find(e=>e.type==='TextField');
-  refusedTwins(await f.call('fill',{ref,text:'hello poki',submit:true}));
-  if(name)refusedTwins(await f.call('fill',{field:name,text:'hello poki',submit:true}));
+  refusedTwins(await f.call('fill',{ref,text:'hello nivo',submit:true}));
+  if(name)refusedTwins(await f.call('fill',{field:name,text:'hello nivo',submit:true}));
   await f.set({...twins,focused:true});
-  refusedTwins(await f.call('fill',{x:30,y:50,text:'hello poki',submit:true}));
+  refusedTwins(await f.call('fill',{x:30,y:50,text:'hello nivo',submit:true}));
   assert.deepEqual(await fieldValues(f),['','']);
   const events=await f.events();assert.equal(touches(events),0);assert.equal(returns(events),0);
  });
  test(`two fields named ${JSON.stringify(name)} holding different text stay apart when the tap moves the list`,async t=>{
   const f=await fixture(t);await f.set({...simulator,label:'Ready',field:'draft',otherField:'keep me',focused:false,sameName:name,shiftsOnTap:true});
-  const filled=await f.call('fill',{x:30,y:50,text:'hello poki',submit:true});
+  const filled=await f.call('fill',{x:30,y:50,text:'hello nivo',submit:true});
   assert.ok(!filled.isError,filled.content[0].text);
-  assert.deepEqual(await fieldValues(f),['hello poki','keep me']);
+  assert.deepEqual(await fieldValues(f),['hello nivo','keep me']);
   const events=await f.events();assert.equal(touches(events),1);assert.equal(returns(events),1);
  });
  test(`text that lands in another field named ${JSON.stringify(name)} fails the fill and submit never runs`,async t=>{
   const f=await fixture(t);await f.set({...simulator,label:'Ready',field:'draft',otherField:'keep me',focused:true,sameName:name,typingGoesToOther:true});
-  const astray=await f.call('fill',{x:30,y:50,text:'hello poki',submit:true});
+  const astray=await f.call('fill',{x:30,y:50,text:'hello nivo',submit:true});
   assert.equal(astray.isError,true);assert.match(astray.content[0].text,/Nothing was submitted/);
   assert.equal(returns(await f.events()),0);
  });
 }
 test('a same-looking field that appears after the tap gets no text and no Return',async t=>{
  const f=await fixture(t);await f.set({...simulator,label:'Ready',field:'',focused:false,sameName:'Title',revealsTwinOnTap:true});
- refusedTwins(await f.call('fill',{x:30,y:50,text:'hello poki',submit:true}));
+ refusedTwins(await f.call('fill',{x:30,y:50,text:'hello nivo',submit:true}));
  assert.deepEqual(await fieldValues(f),['','']);
  assert.equal(returns(await f.events()),0);
 });
 test('text that lands in another field fails the fill and submit never runs',async t=>{
  const f=await fixture(t);await f.set({...simulator,label:'Ready',field:'',otherField:'',typingGoesToOther:true});
- const result=await f.call('fill',{field:'Name',text:'hello poki',submit:true});
+ const result=await f.call('fill',{field:'Name',text:'hello nivo',submit:true});
  assert.equal(result.isError,true);assert.match(result.content.at(-1).text+result.content[0].text,/Nothing was submitted/);
  assert.equal((await f.events()).filter(e=>e.op==='hid'&&e.request.events.some(event=>event.payload?.usageCode===40)).length,0);
 });
@@ -718,19 +718,19 @@ const held=async f=>Object.fromEntries(value(await f.call('list_elements')).elem
 test('a field found by name is refused when another shares its id and text, with no tap on the phone',async t=>{
  const f=await fixture(t);const field=(placeholder,y)=>({role:'TextField',identifier:'row',placeholder,value:'',frame:{x:10,y,width:40,height:20}});
  await f.set({elements:[field('First',40),field('Second',70)]});
- refusedTwins(await f.call('fill',{field:'First',text:'hello poki',submit:true}));
+ refusedTwins(await f.call('fill',{field:'First',text:'hello nivo',submit:true}));
  const events=await f.events();assert.equal(phoneTaps(events).length,0);assert.equal(phoneInput(events).length,0);
 });
 test('a phone fill on a new row being edited leaves the row above alone, the overwrite this guards against',async t=>{
  const f=await fixture(t);await f.set(rows(oldRow,{...newRow,editing:true}));
- const filled=value(await f.call('fill',{field:'标题',text:'hello poki',submit:true}));
+ const filled=value(await f.call('fill',{field:'标题',text:'hello nivo',submit:true}));
  assert.equal(filled.text_verified,true);
- assert.deepEqual(await held(f),{o1:'keep me',o2:'hello poki'});
+ assert.deepEqual(await held(f),{o1:'keep me',o2:'hello nivo'});
  assert.equal(phoneTaps(await f.events()).length,0);
 });
 test('a phone fill at coordinates with no field there leaves the row being edited alone',async t=>{
  const f=await fixture(t);await f.set(rows({...oldRow,editing:true},newRow));
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{x:30,y:55,text:'hello poki',submit:true}},{tool:'press_key',arguments:{key:'return'}}]});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{x:30,y:55,text:'hello nivo',submit:true}},{tool:'press_key',arguments:{key:'return'}}]});
  assert.equal(result.isError,true);assert.match(summaryOf(result).failed_step.error,/Nothing was typed/);
  const events=await f.events();assert.equal(phoneInput(events).length,0);assert.equal(phoneTaps(events).length,0);assert.equal(events.filter(e=>(e.request?.op??e.op)==='key').length,0);
  assert.deepEqual(await held(f),{o1:'keep me',o2:'标题'});
@@ -739,38 +739,38 @@ test('a phone fill by ref follows its field when another row has moved under the
  const f=await fixture(t);const up=rows({...oldRow,down:70},{...newRow,editing:true});await f.set(up);
  const {ref}=value(await f.call('list_elements')).elements.find(e=>e.object_id==='o2');
  await f.set({...up,phone:{...up.phone,keyboard:false,rows:[{...oldRow,down:70},newRow]}});
- assert.equal(value(await f.call('fill',{ref,text:'hello poki'})).text_verified,true);
- assert.deepEqual(await held(f),{o1:'keep me',o2:'hello poki'});
+ assert.equal(value(await f.call('fill',{ref,text:'hello nivo'})).text_verified,true);
+ assert.deepEqual(await held(f),{o1:'keep me',o2:'hello nivo'});
 });
 test('a phone fill taps a field not being edited, then tells native which field it means',async t=>{
  const f=await fixture(t);await f.set(rows(oldRow,newRow));
- assert.equal(value(await f.call('fill',{field:'标题',text:'hello poki'})).text_verified,true);
- assert.deepEqual(await held(f),{o1:'keep me',o2:'hello poki'});
+ assert.equal(value(await f.call('fill',{field:'标题',text:'hello nivo'})).text_verified,true);
+ assert.deepEqual(await held(f),{o1:'keep me',o2:'hello nivo'});
  assert.equal(phoneTaps(await f.events()).length,1);
 });
 test('a phone tap that gives the edit to another row stops the batch with no text sent',async t=>{
  const f=await fixture(t);await f.set({...rows(oldRow,newRow),phone:{...rows(oldRow,newRow).phone,tapLandsOn:'o1'}});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'标题',text:'hello poki'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'标题',text:'hello nivo'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
  const summary=summaryOf(result);
  assert.equal(summary.failed_step.tool,'fill');assert.match(summary.failed_step.error,/Nothing was typed/);
  assert.deepEqual(await held(f),{o1:'keep me',o2:'标题'});
 });
 test('a phone field that never starts editing gets two taps and no text',async t=>{
  const f=await fixture(t);await f.set({...rows(newRow),phone:{...rows(newRow).phone,tapsIgnored:true}});
- const result=await f.call('fill',{field:'标题',text:'hello poki',submit:true});
+ const result=await f.call('fill',{field:'标题',text:'hello nivo',submit:true});
  assert.equal(result.isError,true);assert.match(result.content[0].text,/Nothing was typed/);
  const events=await f.events();
  assert.equal(phoneTaps(events).length,2);assert.equal(phoneInput(events).length,0);
 });
 test('a phone field native refuses stops the batch before the send',async t=>{
  const f=await fixture(t);await f.set({...rows({...newRow,editing:true}),typeReply:{isError:true,outcome:'not_sent',stop_reason:'error',reason:'target_changed',sent:false,text_verified:false,submit_sent:false,instruction:'The requested field changed before typing. Nothing was typed.'}});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'标题',text:'hello poki'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'标题',text:'hello nivo'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
  const summary=summaryOf(result);
  assert.equal(summary.stop_reason,'error');assert.equal(summary.failed_step.tool,'fill');assert.equal(summary.remaining_steps.length,2);
 });
 
 // The whole of locate, not a copy of it, through every tool that sends input to what it finds.
-const locating={tap_text:{text:'First'},fill:{field:'Name',text:'hello poki'},handle_alert:{button:'First'}};
+const locating={tap_text:{text:'First'},fill:{field:'Name',text:'hello nivo'},handle_alert:{button:'First'}};
 const inputSent=events=>events.some(e=>['tap','type_text'].includes(e.request?.op??e.op));
 const gone=pid=>{try{process.kill(pid,0);return false;}catch{return true;}};
 for(const [tool,args] of Object.entries(locating)){
@@ -779,7 +779,7 @@ for(const [tool,args] of Object.entries(locating)){
   const begun=performance.now();
   const result=await f.call(tool,args);
   assert.equal(result.isError,true);assert.equal(inputSent(await f.events()),false);
-  const reads=(await f.events()).filter(e=>e.tool==='poki-native'&&e.pid);
+  const reads=(await f.events()).filter(e=>e.tool==='nivo-native'&&e.pid);
   assert.ok(reads.every(e=>gone(e.pid)));
   assert.ok(performance.now()-begun<20000);
  });
@@ -815,23 +815,23 @@ test('no new look starts after the five seconds, so a late empty read never reac
 });
 
 test('fill taps again when the first tap does not give the field focus',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello poki',imeResult:'hellopo ki',tapsIgnored:1});
- const filled=value(await f.call('fill',{field:'Name',text:'hello poki'}));
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello nivo',imeResult:'hellopo ki',tapsIgnored:1});
+ const filled=value(await f.call('fill',{field:'Name',text:'hello nivo'}));
  assert.equal(filled.text_verified,true);
  assert.equal(touches(await f.events()),2);
 });
 
 test('a field that never takes focus fails the fill and stops the batch',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello poki',imeResult:'hellopo ki',tapsIgnored:1000});
- const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello poki'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello nivo',imeResult:'hellopo ki',tapsIgnored:1000});
+ const result=await f.call('batch_commands',{commands:[{tool:'fill',arguments:{field:'Name',text:'hello nivo'}},{tool:'tap_text',arguments:{text:'Ready'}}]});
  assert.equal(result.isError,true);
  const summary=summaryOf(result);
  assert.equal(summary.failed_step.tool,'fill');assert.equal(summary.remaining_steps.length,2);
 });
 
 test('a lost tap never types over the field that still has focus',async t=>{
- const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',otherField:'keep me',typed:'hello poki',imeResult:'hellopo ki',tapsIgnored:1000});
- const result=await f.call('fill',{field:'Name',text:'hello poki'});
+ const f=await fixture(t);await f.set({simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',otherField:'keep me',typed:'hello nivo',imeResult:'hellopo ki',tapsIgnored:1000});
+ const result=await f.call('fill',{field:'Name',text:'hello nivo'});
  assert.equal(result.isError,true);assert.match(result.content[0].text,/Nothing was typed/);
  assert.equal(typingEvents(await f.events()),0);
 });
@@ -866,10 +866,10 @@ test('a connection lost during a send reports an unknown outcome and sends nothi
 });
 
 test('typing selects the keyboard again when it changed under a live connection',async t=>{
- const f=await fixture(t),ready={simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello poki',imeResult:'hellopo ki'};await f.set(ready);
+ const f=await fixture(t),ready={simulatorOnly:true,simulatorBooted:true,label:'Ready',field:'',typed:'hello nivo',imeResult:'hellopo ki'};await f.set(ready);
  await f.call('tap_text',{text:'Ready'});
  await f.set({...ready,keyboard:'zh_Hans-Pinyin'});
- const filled=value(await f.call('fill',{field:'Name',text:'hello poki'}));
+ const filled=value(await f.call('fill',{field:'Name',text:'hello nivo'}));
  assert.equal(filled.text_verified,true);
  assert.equal(inputConnections(await f.events()),1);
 });

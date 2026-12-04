@@ -1,10 +1,10 @@
 #!/bin/sh
-# Start (or restart) the Poki Telegram channel worker on an iStoreOS router.
+# Start (or restart) the Nivo Telegram channel worker on an iStoreOS router.
 # Usage: sh start-telegram.sh [--check]
 set -eu
 umask 077
 
-BASE_DIR=${BASE_DIR:-/mnt/data/poki}
+BASE_DIR=${BASE_DIR:-/mnt/data/nivo}
 TOKEN_FILE=${TOKEN_FILE:-$BASE_DIR/telegram-token}
 CONF_DIR=${CONF_DIR:-$BASE_DIR/telegram}
 ENV_FILE=${ENV_FILE:-$CONF_DIR/telegram.env}
@@ -31,7 +31,7 @@ chmod 700 "$CONF_DIR" "$CONF_DIR/state"
 # them. The env file does not hide them from `docker inspect` (Config.Env still lists them),
 # but anyone who can run docker here can read the files they came from anyway.
 {
-  echo "POKI_MCP_STATE_DIR=/state"
+  echo "NIVO_MCP_STATE_DIR=/state"
   echo "HOME=/root"
   echo "TELEGRAM_BOT_TOKEN=$(cat "$TOKEN_FILE")"
 } > "$ENV_FILE"
@@ -44,7 +44,7 @@ if [ -s "$AUTH_FILE" ]; then
   # The file is at $CONF_DIR/auth.json, which $CONF_DIR already carries to /tg. Mounting it again
   # read-only would break the refresh write, and mounting it read-write at a second path over the
   # same directory is fragile, so it is not mounted separately at all.
-  echo "POKI_AGENT_AUTH_FILE=/tg/auth.json" >> "$ENV_FILE"
+  echo "NIVO_AGENT_AUTH_FILE=/tg/auth.json" >> "$ENV_FILE"
 fi
 chmod 600 "$ENV_FILE"
 
@@ -56,23 +56,23 @@ if [ ! -s "$KEY_FILE" ] && [ ! -s "$AUTH_FILE" ]; then
   fi
 fi
 
-docker rm -f poki-telegram >/dev/null 2>&1 || true
+docker rm -f nivo-telegram >/dev/null 2>&1 || true
 # Container PIDs are reused across restarts, so a stale lock looks "alive" to the
 # worker's kill(pid, 0) probe. Removing it is safe: the only worker that could
 # hold it was just stopped above.
 rm -f "$CONF_DIR/state/messages.lock"
 
-docker run -d --name poki-telegram \
+docker run -d --name nivo-telegram \
   --network host \
   --restart unless-stopped \
   -v "$BASE_DIR/src":/app -w /app \
   -v "$BASE_DIR/state":/state \
-  -v "$BASE_DIR/agent-config":/root/.config/poki-agent \
+  -v "$BASE_DIR/agent-config":/root/.config/nivo-agent \
   -v "$CONF_DIR":/tg \
   --env-file "$ENV_FILE" \
-  poki:linux node agent/telegram.mjs --config /tg/telegram.json --state /tg/state "$@" >/dev/null
+  nivo:linux node agent/telegram.mjs --config /tg/telegram.json --state /tg/state "$@" >/dev/null
 
 sleep 6
-docker ps --filter name=poki-telegram --format "{{.Names}} {{.Status}}"
+docker ps --filter name=nivo-telegram --format "{{.Names}} {{.Status}}"
 echo "--- log ---"
-docker logs poki-telegram 2>&1 | tail -20
+docker logs nivo-telegram 2>&1 | tail -20

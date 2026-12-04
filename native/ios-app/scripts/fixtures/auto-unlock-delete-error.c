@@ -6,24 +6,24 @@
 static atomic_bool fail_next_delete;
 static atomic_bool fail_next_write;
 
-void poki_test_fail_next_auto_unlock_delete(int enabled) {
+void nivo_test_fail_next_auto_unlock_delete(int enabled) {
     atomic_store(&fail_next_delete, enabled != 0);
 }
 
-void poki_test_fail_next_auto_unlock_write(int enabled) {
+void nivo_test_fail_next_auto_unlock_write(int enabled) {
     atomic_store(&fail_next_write, enabled != 0);
 }
 
 __attribute__((constructor)) static void configure_failure(void) {
-    poki_test_fail_next_auto_unlock_delete(getenv("POKI_TEST_FAIL_AUTO_UNLOCK_DELETE") != NULL);
-    poki_test_fail_next_auto_unlock_write(getenv("POKI_TEST_FAIL_AUTO_UNLOCK_WRITE") != NULL);
+    nivo_test_fail_next_auto_unlock_delete(getenv("NIVO_TEST_FAIL_AUTO_UNLOCK_DELETE") != NULL);
+    nivo_test_fail_next_auto_unlock_write(getenv("NIVO_TEST_FAIL_AUTO_UNLOCK_WRITE") != NULL);
 }
 
 static bool is_auto_unlock_item(CFDictionaryRef query) {
     if (!query) return false;
     CFTypeRef service = CFDictionaryGetValue(query, kSecAttrService);
     CFTypeRef account = CFDictionaryGetValue(query, kSecAttrAccount);
-    return service && account && CFEqual(service, CFSTR("nz.zheha.poki")) &&
+    return service && account && CFEqual(service, CFSTR("com.francisliu.nivo")) &&
         CFEqual(account, CFSTR("device-unlock.passcode.v1"));
 }
 

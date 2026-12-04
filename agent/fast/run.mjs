@@ -1,5 +1,5 @@
-// Source: poki-app gateway/fast/run.mjs at 9972d34.
-// Source: poki-mcp/client/fast/run.mjs. The plan loop is retained; App owns model handoff.
+// Source: nivo-app gateway/fast/run.mjs at 9972d34.
+// Source: nivo-mcp/client/fast/run.mjs. The plan loop is retained; App owns model handoff.
 import { FastSession } from './session.mjs';
 import { candidatesFor, succeeded, conditionsMatch, matching } from './task.mjs';
 import { reusableActionObservation } from '../post-action-observation.mjs';

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the startup log from a fresh Poki install on a dedicated, booted iOS simulator."""
+"""Check the startup log from a fresh Nivo install on a dedicated, booted iOS simulator."""
 
 import argparse
 import os
@@ -37,17 +37,17 @@ def check(device, app):
         bundle = plistlib.load(stream)["CFBundleIdentifier"]
     simctl("install", device, str(app))
     container = Path(simctl("get_app_container", device, bundle, "data"))
-    support = container / "Library" / "Application Support" / "Poki"
+    support = container / "Library" / "Application Support" / "Nivo"
     support.mkdir(parents=True, exist_ok=True)
     log = support / "startup.log"
-    assert not log.exists(), "Use a dedicated simulator with a fresh install of Poki"
+    assert not log.exists(), "Use a dedicated simulator with a fresh install of Nivo"
     descriptor, queue = watch(support)
     try:
         launch(device, bundle)
         deadline = monotonic() + 15
         while not log.exists():
             if not queue.control(None, 1, max(0, deadline - monotonic())):
-                raise AssertionError("First launch did not write a startup log for Poki Setup")
+                raise AssertionError("First launch did not write a startup log for Nivo Setup")
         content = log.read_text()
         assert re.search(r"\bfirst_frame_ms=[1-9]\d*\b", content), content
         for view in ("ChatTopBar", "ComposerInputView", "HomeSuggestions", "FirstRunGuide"):
@@ -75,7 +75,7 @@ def check(device, app):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("device", help="UDID of a booted simulator with no Poki install")
-    parser.add_argument("app", type=Path, help="path to the built Poki.app")
+    parser.add_argument("device", help="UDID of a booted simulator with no Nivo install")
+    parser.add_argument("app", type=Path, help="path to the built Nivo.app")
     args = parser.parse_args()
     check(args.device, args.app)

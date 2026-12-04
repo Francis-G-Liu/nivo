@@ -1,6 +1,6 @@
 {
   "title": "The Beta with two extra releases for installed clients",
-  "repo": "JosssphZhou/poki",
+  "repo": "Francis-G-Liu/nivo",
   "base": "releases-2026-11-13.json",
   "firstPublishAt": "2026-11-14T00:00:00Z",
   "installed": {
@@ -24,12 +24,12 @@
       "releases": [
         {
           "tag": "app-prealpha-latest",
-          "ipa": "Poki-external-0.4.0-{N}.ipa",
+          "ipa": "Nivo-external-0.4.0-{N}.ipa",
           "content": "candidate"
         },
         {
           "tag": "ios-prealpha-latest",
-          "ipa": "Poki-external-0.4.0-{N}.ipa",
+          "ipa": "Nivo-external-0.4.0-{N}.ipa",
           "content": "candidate"
         }
       ]
@@ -39,12 +39,12 @@
       "releases": [
         {
           "tag": "app-alpha-latest",
-          "ipa": "Poki-external-0.4.0-{N}.ipa",
+          "ipa": "Nivo-external-0.4.0-{N}.ipa",
           "content": "candidate"
         },
         {
           "tag": "ios-alpha-latest",
-          "ipa": "Poki-external-0.4.0-{N}.ipa",
+          "ipa": "Nivo-external-0.4.0-{N}.ipa",
           "content": "candidate"
         }
       ]
@@ -54,7 +54,7 @@
       "releases": [
         {
           "tag": "app-0.4.0-alpha.{N}",
-          "ipa": "Poki-external-0.4.0-{N}.ipa",
+          "ipa": "Nivo-external-0.4.0-{N}.ipa",
           "content": "candidate"
         }
       ]
@@ -64,7 +64,7 @@
       "releases": [
         {
           "tag": "ios-beta-0.4.0-{N}",
-          "ipa": "Poki-external-0.4.0-{N}.ipa",
+          "ipa": "Nivo-external-0.4.0-{N}.ipa",
           "content": "candidate"
         }
       ]
@@ -74,7 +74,7 @@
       "releases": [
         {
           "tag": "app-0.4.0-beta.1",
-          "ipa": "Poki-external-0.4.0-beta.1.ipa",
+          "ipa": "Nivo-external-0.4.0-beta.1.ipa",
           "content": "candidate",
           "setupFrom": "app-alpha-latest"
         }
@@ -85,7 +85,7 @@
       "releases": [
         {
           "tag": "app-prealpha-latest",
-          "ipa": "Poki-external-0.4.1-{N+1}.ipa",
+          "ipa": "Nivo-external-0.4.1-{N+1}.ipa",
           "content": {
             "version": "0.4.1",
             "build": "{N+1}"
@@ -93,7 +93,7 @@
         },
         {
           "tag": "ios-prealpha-latest",
-          "ipa": "Poki-external-0.4.1-{N+1}.ipa",
+          "ipa": "Nivo-external-0.4.1-{N+1}.ipa",
           "content": {
             "version": "0.4.1",
             "build": "{N+1}"

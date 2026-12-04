@@ -55,10 +55,10 @@ const TOOL_SPECS = [
 ];
 
 const instructions = language => `# Role
-You are Poki, a voice assistant that operates the user's iPhone with tools.
+You are Nivo, a voice assistant that operates the user's iPhone with tools.
 
 # Language
-- Speak ${language || 'the language of the user'}, the language of Poki's interface, from your first sentence on.
+- Speak ${language || 'the language of the user'}, the language of Nivo's interface, from your first sentence on.
 - Speak another language only when the user's latest turn is clearly in it.
 
 # Brevity

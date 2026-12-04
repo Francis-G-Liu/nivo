@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Deploys your own Poki relay to your own Cloudflare account, then prints the relay address to
-# enter in Poki (Connect > Relay address). Poki has no default relay: traffic goes only through a
+# Deploys your own Nivo relay to your own Cloudflare account, then prints the relay address to
+# enter in Nivo (Connect > Relay address). Nivo has no default relay: traffic goes only through a
 # Worker you control.
 #
-#   ./deploy.sh                              # https://poki-relay.<your subdomain>.workers.dev
+#   ./deploy.sh                              # https://nivo-relay.<your subdomain>.workers.dev
 #   ./deploy.sh --domain relay.example.com   # a hostname on a zone in your account
 #   ./deploy.sh --dry-run                    # build and check only; nothing is uploaded
 set -euo pipefail
 
-name=poki-relay
+name=nivo-relay
 domain=
 dry_run=0
 while [ $# -gt 0 ]; do
@@ -75,5 +75,5 @@ if [ -z "$address" ]; then
 fi
 echo
 echo "Your relay: $address"
-echo "In Poki on the iPhone, open Connect, tap Relay address, and enter it."
+echo "In Nivo on the iPhone, open Connect, tap Relay address, and enter it."
 echo "Check it any time with: node test/phone-sim.mjs $address --check"

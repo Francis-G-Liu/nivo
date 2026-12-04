@@ -1,20 +1,20 @@
 {
-  "name": "Poki",
-  "identifier": "nz.zheha.poki.source",
+  "name": "Nivo",
+  "identifier": "com.francisliu.nivo.source",
   "subtitle": "Let an AI agent use your iPhone, with your approval.",
-  "description": "Poki and Poki Runner. Install both with the same Apple ID; Poki starts and stops the runner by itself.",
-  "iconURL": "https://raw.githubusercontent.com/JosssphZhou/poki/main/docs/images/poki-icon.png",
-  "website": "https://github.com/JosssphZhou/poki",
+  "description": "Nivo and Nivo Runner. Install both with the same Apple ID; Nivo starts and stops the runner by itself.",
+  "iconURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/main/docs/images/nivo-icon.png",
+  "website": "https://github.com/Francis-G-Liu/nivo",
   "tintColor": "#2084FD",
-  "sourceURL": "https://raw.githubusercontent.com/JosssphZhou/poki/main/deploy/altstore/source.json",
+  "sourceURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/main/deploy/altstore/source.json",
   "apps": [
     {
-      "name": "Poki (external connection)",
-      "bundleIdentifier": "nz.zheha.poki",
-      "developerName": "Poki",
+      "name": "Nivo (external connection)",
+      "bundleIdentifier": "com.francisliu.nivo",
+      "developerName": "Nivo",
       "subtitle": "Your iPhone, for your AI agent.",
       "localizedDescription": "Pairs with the phone it runs on, keeps the runner up, carries MCP requests through the relay, and asks you on the Lock Screen before payments, deletes, messages and passwords.",
-      "iconURL": "https://raw.githubusercontent.com/JosssphZhou/poki/main/docs/images/poki-icon.png",
+      "iconURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/main/docs/images/nivo-icon.png",
       "tintColor": "#2084FD",
       "category": "utilities",
       "screenshots": [],
@@ -24,7 +24,7 @@
           "buildVersion": "RUN_NUMBER",
           "date": "2026-11-06T00:00:00Z",
           "localizedDescription": "See CHANGELOG.md.",
-          "downloadURL": "https://github.com/JosssphZhou/poki/releases/download/ios-v0.1.0/Poki-external-0.1.0-RUN_NUMBER.ipa",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/ios-v0.1.0/Nivo-external-0.1.0-RUN_NUMBER.ipa",
           "size": 0,
           "minOSVersion": "26.0"
         }
@@ -32,18 +32,18 @@
       "appPermissions": {
         "entitlements": ["com.apple.security.application-groups"],
         "privacy": {
-          "NSLocalNetworkUsageDescription": "Poki talks to this iPhone's own developer services to start the runner.",
-          "NSUserNotificationsUsageDescription": "Poki asks you before sensitive actions."
+          "NSLocalNetworkUsageDescription": "Nivo talks to this iPhone's own developer services to start the runner.",
+          "NSUserNotificationsUsageDescription": "Nivo asks you before sensitive actions."
         }
       }
     },
     {
-      "name": "Poki Runner",
+      "name": "Nivo Runner",
       "bundleIdentifier": "com.facebook.WebDriverAgentRunner.xctrunner",
-      "developerName": "Poki",
-      "subtitle": "Poki's automation runner. Poki opens it; you never need to.",
-      "localizedDescription": "The on-phone runner Poki starts and stops. Built from Appium WebDriverAgent with Poki's patches.",
-      "iconURL": "https://raw.githubusercontent.com/JosssphZhou/poki/main/docs/images/runner/AppIcon-1024.png",
+      "developerName": "Nivo",
+      "subtitle": "Nivo's automation runner. Nivo opens it; you never need to.",
+      "localizedDescription": "The on-phone runner Nivo starts and stops. Built from Appium WebDriverAgent with Nivo's patches.",
+      "iconURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/main/docs/images/runner/AppIcon-1024.png",
       "tintColor": "#2084FD",
       "category": "utilities",
       "screenshots": [],
@@ -52,8 +52,8 @@
           "version": "0.1.0",
           "buildVersion": "RUN_NUMBER",
           "date": "2026-11-06T00:00:00Z",
-          "localizedDescription": "Released together with Poki 0.1.0.",
-          "downloadURL": "https://github.com/JosssphZhou/poki/releases/download/ios-v0.1.0/PokiRunner-0.1.0-RUN_NUMBER.ipa",
+          "localizedDescription": "Released together with Nivo 0.1.0.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/ios-v0.1.0/NivoRunner-0.1.0-RUN_NUMBER.ipa",
           "size": 0,
           "minOSVersion": "26.0"
         }

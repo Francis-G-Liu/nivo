@@ -1,14 +1,14 @@
-//! `poki-setup`: the command line over Poki Setup's core. Same steps as the app, for maintainers,
+//! `nivo-setup`: the command line over Nivo Setup's core. Same steps as the app, for maintainers,
 //! scripts and anyone without a window system.
 use anyhow::{Context, Result, anyhow};
 use clap::{Parser, Subcommand};
-use poki_setup_core::apple::anisette::Source;
-use poki_setup_core::{Reporter, agent, device, keeper, mcp, pairshare, relay, release, setup, support};
+use nivo_setup_core::apple::anisette::Source;
+use nivo_setup_core::{Reporter, agent, device, keeper, mcp, pairshare, relay, release, setup, support};
 use std::path::PathBuf;
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(name = "poki-setup", version, about = "Install Poki on an iPhone, keep it signed, and manage the relay and connector links.", after_help = "For agents: start with `poki-setup next --json`, and `poki-setup prompt` prints the full instructions. With --json, results go to stdout, progress to stderr as JSON lines. Exit codes: 0 done, 1 failed, 2 a person has to act, 3 waiting for the Apple sign-in code.")]
+#[command(name = "nivo-setup", version, about = "Install Nivo on an iPhone, keep it signed, and manage the relay and connector links.", after_help = "For agents: start with `nivo-setup next --json`, and `nivo-setup prompt` prints the full instructions. With --json, results go to stdout, progress to stderr as JSON lines. Exit codes: 0 done, 1 failed, 2 a person has to act, 3 waiting for the Apple sign-in code.")]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -27,7 +27,7 @@ enum Cmd {
     },
     /// The instructions to hand an agent on this computer (Claude Code, Codex and the like).
     Prompt,
-    /// Update Poki Setup itself to the newest version on the channel.
+    /// Update Nivo Setup itself to the newest version on the channel.
     Update {
         /// Only say whether there is one.
         #[arg(long)]
@@ -42,7 +42,7 @@ enum Cmd {
         /// Seconds to wait for the Trust tap.
         #[arg(long, default_value_t = 120)]
         wait: u64,
-        /// After pairing, serve the file on the LAN and print the QR for Poki to scan.
+        /// After pairing, serve the file on the LAN and print the QR for Nivo to scan.
         #[arg(long)]
         share: bool,
     },
@@ -76,7 +76,7 @@ enum Cmd {
         #[arg(long = "use")]
         use_team: Option<String>,
     },
-    /// The whole setup: pair, Developer Mode, get Poki, sign it for your team, install it, give it the pairing file.
+    /// The whole setup: pair, Developer Mode, get Nivo, sign it for your team, install it, give it the pairing file.
     Install {
         #[arg(long)]
         udid: Option<String>,
@@ -88,19 +88,19 @@ enum Cmd {
         /// Also serve the pairing file for the phone's QR.
         #[arg(long)]
         hand_off: bool,
-        /// Pre-seed the developer disk image into Poki's container.
+        /// Pre-seed the developer disk image into Nivo's container.
         #[arg(long)]
         seed_ddi: bool,
         #[arg(long, default_value_t = 120)]
         wait: u64,
-        /// When the Apple Account is at its certificate limit, replace the Poki certificate the
+        /// When the Apple Account is at its certificate limit, replace the Nivo certificate the
         /// last attempt named. Every app it signed stops opening until it is installed again.
         #[arg(long)]
         replace_certificate: bool,
-        /// Close Poki on the device when it is running and an update would replace it. Without
-        /// it, the install stops with the error kind poki_running so the person can be asked.
+        /// Close Nivo on the device when it is running and an update would replace it. Without
+        /// it, the install stops with the error kind nivo_running so the person can be asked.
         #[arg(long)]
-        close_poki: bool,
+        close_nivo: bool,
     },
     /// Sign an IPA for a team without installing it.
     Sign {
@@ -132,14 +132,14 @@ enum Cmd {
     /// For support: the team's development certificates as Apple lists them.
     #[command(hide = true)]
     DebugCerts,
-    /// Sign Poki again and reinstall it on a phone this computer set up.
+    /// Sign Nivo again and reinstall it on a phone this computer set up.
     Renew {
         #[arg(long)]
         udid: Option<String>,
         /// Every phone whose profile is due.
         #[arg(long)]
         due: bool,
-        /// As for install: replace the Poki certificate the last attempt named.
+        /// As for install: replace the Nivo certificate the last attempt named.
         #[arg(long)]
         replace_certificate: bool,
     },
@@ -175,7 +175,7 @@ enum Cmd {
         #[command(subcommand)]
         cmd: McpCmd,
     },
-    /// The latest Poki release on the chosen channel, or every channel with --all.
+    /// The latest Nivo release on the chosen channel, or every channel with --all.
     Release {
         /// List every channel and its newest release.
         #[arg(long)]
@@ -197,7 +197,7 @@ enum RelayCmd {
     },
     /// Is a relay answering at this address?
     Check { address: String },
-    /// The QR that tells Poki on the phone which relay to use.
+    /// The QR that tells Nivo on the phone which relay to use.
     Qr {
         address: Option<String>,
         #[arg(long)]
@@ -214,15 +214,15 @@ enum McpCmd {
     Check { url: String },
     /// Client setups for the link.
     Snippets { url: String },
-    /// Poki MCP for agents on this computer (stdio): the phone over USB, else Wi-Fi, else the
-    /// relay, plus Poki Setup's own steps as a tool. Add it to an agent with `mcp connect`.
+    /// Nivo MCP for agents on this computer (stdio): the phone over USB, else Wi-Fi, else the
+    /// relay, plus Nivo Setup's own steps as a tool. Add it to an agent with `mcp connect`.
     Serve {
-        /// An iOS Simulator with WebDriverAgent at POKI_WDA_URL instead of a phone, through
-        /// PokiCore on this Mac (poki-core-mac).
+        /// An iOS Simulator with WebDriverAgent at NIVO_WDA_URL instead of a phone, through
+        /// NivoCore on this Mac (nivo-core-mac).
         #[arg(long)]
         simulator: bool,
     },
-    /// How to add Poki MCP to Claude Code, Codex, Cursor and other agents on this computer.
+    /// How to add Nivo MCP to Claude Code, Codex, Cursor and other agents on this computer.
     Connect,
 }
 
@@ -262,15 +262,15 @@ fn classify(e: &anyhow::Error) -> (&'static str, i32) {
     if e.downcast_ref::<NeedsCode>().is_some() {
         return ("needs_code", EXIT_NEEDS_CODE);
     }
-    match e.downcast_ref::<poki_setup_core::Error>() {
-        Some(poki_setup_core::Error::NeedsCode(_)) => ("needs_code", EXIT_NEEDS_CODE),
-        Some(poki_setup_core::Error::NeedsPerson(_)) => ("needs_person", EXIT_PERSON),
-        Some(poki_setup_core::Error::Keychain(_)) => ("keychain", EXIT_PERSON),
-        Some(poki_setup_core::Error::CertificateLimit(_)) => ("certificate_limit", EXIT_PERSON),
-        Some(poki_setup_core::Error::Apple { .. }) => ("apple", EXIT_FAILED),
-        Some(poki_setup_core::Error::Device(_)) => ("device", EXIT_FAILED),
-        Some(poki_setup_core::Error::Http(_)) => ("network", EXIT_FAILED),
-        Some(poki_setup_core::Error::Sign(_)) => ("sign", EXIT_FAILED),
+    match e.downcast_ref::<nivo_setup_core::Error>() {
+        Some(nivo_setup_core::Error::NeedsCode(_)) => ("needs_code", EXIT_NEEDS_CODE),
+        Some(nivo_setup_core::Error::NeedsPerson(_)) => ("needs_person", EXIT_PERSON),
+        Some(nivo_setup_core::Error::Keychain(_)) => ("keychain", EXIT_PERSON),
+        Some(nivo_setup_core::Error::CertificateLimit(_)) => ("certificate_limit", EXIT_PERSON),
+        Some(nivo_setup_core::Error::Apple { .. }) => ("apple", EXIT_FAILED),
+        Some(nivo_setup_core::Error::Device(_)) => ("device", EXIT_FAILED),
+        Some(nivo_setup_core::Error::Http(_)) => ("network", EXIT_FAILED),
+        Some(nivo_setup_core::Error::Sign(_)) => ("sign", EXIT_FAILED),
         _ => ("error", EXIT_FAILED),
     }
 }
@@ -307,7 +307,7 @@ fn finish(json: bool, value: serde_json::Value, text: impl AsRef<str>) -> Result
 }
 
 fn read_password(from_stdin: bool) -> Result<String> {
-    if let Ok(p) = std::env::var("POKI_SETUP_PASSWORD") {
+    if let Ok(p) = std::env::var("NIVO_SETUP_PASSWORD") {
         if !p.is_empty() {
             return Ok(p);
         }
@@ -318,7 +318,7 @@ fn read_password(from_stdin: bool) -> Result<String> {
         std::io::stdin().lock().read_line(&mut line)?;
         let p = line.trim_end_matches(['\r', '\n']).to_string();
         if p.is_empty() {
-            return Err(poki_setup_core::Error::NeedsPerson("No password on stdin. Ask the person to run `poki-setup login <email>` in their own terminal.".into()).into());
+            return Err(nivo_setup_core::Error::NeedsPerson("No password on stdin. Ask the person to run `nivo-setup login <email>` in their own terminal.".into()).into());
         }
         return Ok(p);
     }
@@ -330,7 +330,7 @@ fn cli_env_filter(rust_log: Option<&str>) -> tracing_subscriber::EnvFilter {
         Some(v) => tracing_subscriber::EnvFilter::new(v),
         None => tracing_subscriber::EnvFilter::new(format!(
             "error,{}=info",
-            poki_setup_core::apple::gsa::CODE_REQUEST_LOG_TARGET
+            nivo_setup_core::apple::gsa::CODE_REQUEST_LOG_TARGET
         )),
     }
 }
@@ -356,16 +356,16 @@ impl std::io::Write for FileOrSink {
 /// to start again. `ask` prompts the person; `finish` checks one code and hands back the
 /// verification step the signer kept.
 async fn enter_codes(
-    mut current: poki_setup_core::apple::gsa::Pending,
+    mut current: nivo_setup_core::apple::gsa::Pending,
     mut ask: impl FnMut() -> Result<String>,
-    mut finish: impl AsyncFnMut(poki_setup_core::apple::gsa::Pending, String) -> (poki_setup_core::Result<()>, Option<poki_setup_core::apple::gsa::Pending>),
+    mut finish: impl AsyncFnMut(nivo_setup_core::apple::gsa::Pending, String) -> (nivo_setup_core::Result<()>, Option<nivo_setup_core::apple::gsa::Pending>),
 ) -> Result<()> {
     loop {
         let code = ask()?;
         let (res, saved) = finish(current.clone(), code).await;
         match res {
             Ok(()) => return Ok(()),
-            Err(e) if poki_setup_core::apple::gsa::is_rate_limit(&e) || poki_setup_core::apple::gsa::is_incomplete_session(&e) => return Err(e.into()),
+            Err(e) if nivo_setup_core::apple::gsa::is_rate_limit(&e) || nivo_setup_core::apple::gsa::is_incomplete_session(&e) => return Err(e.into()),
             Err(e) => {
                 current = saved.unwrap_or(current);
                 if current.failed_attempts >= 2 {
@@ -379,9 +379,9 @@ async fn enter_codes(
 
 async fn run() -> Result<()> {
     use tracing_subscriber::fmt::writer::MakeWriterExt;
-    let file = poki_setup_core::paths::log_dir()
+    let file = nivo_setup_core::paths::log_dir()
         .ok()
-        .and_then(|d| std::fs::OpenOptions::new().create(true).append(true).open(d.join("poki-setup.log")).ok());
+        .and_then(|d| std::fs::OpenOptions::new().create(true).append(true).open(d.join("nivo-setup.log")).ok());
     let writer = std::io::stderr.and(std::sync::Mutex::new(FileOrSink(file)));
     tracing_subscriber::fmt()
         .with_env_filter(cli_env_filter(std::env::var(tracing_subscriber::EnvFilter::DEFAULT_ENV).ok().as_deref()))
@@ -408,12 +408,12 @@ async fn run() -> Result<()> {
             let info = release::desktop_update().await?;
             if check || !info.newer {
                 return out(cli.json, &info, |i| match (&i.latest, i.newer) {
-                    (Some(v), true) => println!("Poki Setup {} is available (this is {}). Run `poki-setup update`.", poki_setup_core::display_version(v), poki_setup_core::display_version(&i.current)),
-                    _ => println!("Poki Setup {} is up to date on the {} channel.", poki_setup_core::display_version(&i.current), i.channel.title()),
+                    (Some(v), true) => println!("Nivo Setup {} is available (this is {}). Run `nivo-setup update`.", nivo_setup_core::display_version(v), nivo_setup_core::display_version(&i.current)),
+                    _ => println!("Nivo Setup {} is up to date on the {} channel.", nivo_setup_core::display_version(&i.current), i.channel.title()),
                 });
             }
             let done = release::install_desktop_update(&reporter).await?;
-            finish(cli.json, serde_json::json!({ "installed": done.path, "relaunching": done.relaunching, "version": info.latest }), format!("Installed Poki Setup {} at {}.", poki_setup_core::display_version(&info.latest.unwrap_or_default()), done.path.display()))
+            finish(cli.json, serde_json::json!({ "installed": done.path, "relaunching": done.relaunching, "version": info.latest }), format!("Installed Nivo Setup {} at {}.", nivo_setup_core::display_version(&info.latest.unwrap_or_default()), done.path.display()))
         }
         Cmd::Phones => {
             let phones = device::Phone::list().await?;
@@ -442,10 +442,10 @@ async fn run() -> Result<()> {
             println!("Paired. Pairing file: {}", path.display());
             if share {
                 let server = pairshare::serve(record).await?;
-                println!("\nIn Poki on the iPhone, scan this (same Wi-Fi), or open {}\n", server.handoff.link);
+                println!("\nIn Nivo on the iPhone, scan this (same Wi-Fi), or open {}\n", server.handoff.link);
                 println!("{}", qr_text(&server.handoff.link));
                 if server.wait_fetched(Duration::from_secs(600)).await {
-                    println!("Poki fetched the pairing file.");
+                    println!("Nivo fetched the pairing file.");
                 } else {
                     println!("Nobody fetched it in ten minutes; run again when ready.");
                 }
@@ -462,26 +462,26 @@ async fn run() -> Result<()> {
         Cmd::Login { apple_id, password_stdin, code, keep_password, anisette } => {
             let mut signer = setup::Signer::open()?;
             if let Some(code) = code {
-                let mut pending = signer.pending().cloned().or_else(poki_setup_core::apple::store::load_pending).ok_or_else(|| anyhow!("No sign-in is waiting for a code. Run `poki-setup login <email>` first."))?;
+                let mut pending = signer.pending().cloned().or_else(nivo_setup_core::apple::store::load_pending).ok_or_else(|| anyhow!("No sign-in is waiting for a code. Run `nivo-setup login <email>` first."))?;
                 if keep_password {
                     signer.set_pending_keep_password(true);
                     pending.keep_password = true;
                 }
                 signer.finish_sign_in(pending, &code).await?;
             } else {
-                let apple_id = apple_id.ok_or_else(|| anyhow!("Give the Apple Account email: poki-setup login you@example.com"))?;
+                let apple_id = apple_id.ok_or_else(|| anyhow!("Give the Apple Account email: nivo-setup login you@example.com"))?;
                 if let Some(a) = anisette {
                     signer.set_anisette(if a == "system" { Source::System } else { Source::Remote { url: a } })?;
                 }
                 let password = read_password(password_stdin)?;
                 if let Some(pending) = signer.sign_in(&apple_id, &password, keep_password).await? {
                     let via = match pending.via {
-                        poki_setup_core::apple::gsa::Factor::TrustedDevice => "your Apple devices",
-                        poki_setup_core::apple::gsa::Factor::Sms => "a text message",
+                        nivo_setup_core::apple::gsa::Factor::TrustedDevice => "your Apple devices",
+                        nivo_setup_core::apple::gsa::Factor::Sms => "a text message",
                     };
                     use std::io::IsTerminal;
                     if cli.json || password_stdin || !std::io::stdin().is_terminal() {
-                        return Err(NeedsCode(format!("Apple sent a six-digit code to {via}. Ask the person for it, then run: poki-setup login --code <code>")).into());
+                        return Err(NeedsCode(format!("Apple sent a six-digit code to {via}. Ask the person for it, then run: nivo-setup login --code <code>")).into());
                     }
                     enter_codes(
                         pending,
@@ -496,7 +496,7 @@ async fn run() -> Result<()> {
             }
             let team = signer.team().await?;
             let name = signer.account.display_name().unwrap_or_default();
-            finish(cli.json, serde_json::json!({ "signed_in": true, "account": name, "team": team.name, "team_id": team.team_id, "free": team.is_free }), format!("Signed in as {name}. Team: {} ({}){}", team.name, team.team_id, if team.is_free { ", free: Poki is signed for 7 days at a time" } else { "" }))
+            finish(cli.json, serde_json::json!({ "signed_in": true, "account": name, "team": team.name, "team_id": team.team_id, "free": team.is_free }), format!("Signed in as {name}. Team: {} ({}){}", team.name, team.team_id, if team.is_free { ", free: Nivo is signed for 7 days at a time" } else { "" }))
         }
         Cmd::Logout => {
             let mut signer = setup::Signer::open()?;
@@ -524,19 +524,19 @@ async fn run() -> Result<()> {
                 }
             })
         }
-        Cmd::Install { udid, ipa, signing_zip, hand_off, seed_ddi, wait, replace_certificate, close_poki } => {
-            if replace_certificate && poki_setup_core::apple::identity::approve_replacement()? == 0 {
+        Cmd::Install { udid, ipa, signing_zip, hand_off, seed_ddi, wait, replace_certificate, close_nivo } => {
+            if replace_certificate && nivo_setup_core::apple::identity::approve_replacement()? == 0 {
                 return Err(anyhow!("No certificate is waiting to be replaced. Run install without --replace-certificate first; it names the certificate if your account is at its limit."));
             }
             let mut signer = setup::Signer::open()?;
             if !signer.signed_in() {
-                return Err(anyhow!("Sign in first: poki-setup login you@example.com"));
+                return Err(anyhow!("Sign in first: nivo-setup login you@example.com"));
             }
-            let done = setup::run(&mut signer, setup::Options { udid, ipa, signing_zip, wait: Some(Duration::from_secs(wait)), hand_off, seed_ddi, test_build: None, close_poki }, &reporter).await?;
+            let done = setup::run(&mut signer, setup::Options { udid, ipa, signing_zip, wait: Some(Duration::from_secs(wait)), hand_off, seed_ddi, test_build: None, close_nivo }, &reporter).await?;
             for n in &done.notes {
                 reporter.note("install", n.clone());
             }
-            let line = format!("Poki {} ({}) is installed on {} as {}; signed until {} days from now.", done.record.version, done.record.build, done.record.phone_name, done.record.bundle_id, done.record.days_left());
+            let line = format!("Nivo {} ({}) is installed on {} as {}; signed until {} days from now.", done.record.version, done.record.build, done.record.phone_name, done.record.bundle_id, done.record.days_left());
             if done.handoff.is_none() {
                 return finish(cli.json, serde_json::json!({ "installed": &done.record, "notes": &done.notes, "days_left": done.record.days_left() }), line);
             }
@@ -562,14 +562,14 @@ async fn run() -> Result<()> {
             Ok(())
         }
         Cmd::SelftestSign { ipa, out: out_path, signing_zip, team } => {
-            for n in poki_setup_core::sign::selftest(&ipa, signing_zip.as_deref(), &out_path, &team)? {
+            for n in nivo_setup_core::sign::selftest(&ipa, signing_zip.as_deref(), &out_path, &team)? {
                 eprintln!("  · {n}");
             }
             println!("{}", out_path.display());
             Ok(())
         }
         Cmd::Renew { udid, due, replace_certificate } => {
-            if replace_certificate && poki_setup_core::apple::identity::approve_replacement()? == 0 {
+            if replace_certificate && nivo_setup_core::apple::identity::approve_replacement()? == 0 {
                 return Err(anyhow!("No certificate is waiting to be replaced. Run renew without --replace-certificate first; it names the certificate if your account is at its limit."));
             }
             let mut signer = setup::Signer::open()?;
@@ -587,7 +587,7 @@ async fn run() -> Result<()> {
                 None => phone(None).await?.udid,
             };
             let rec = setup::renew(&mut signer, &udid, &reporter).await?;
-            finish(cli.json, serde_json::json!({ "renewed": &rec, "days_left": rec.days_left() }), format!("{} renewed: Poki {} ({}) signed for {} more days.", rec.phone_name, rec.version, rec.build, rec.days_left()))
+            finish(cli.json, serde_json::json!({ "renewed": &rec, "days_left": rec.days_left() }), format!("{} renewed: Nivo {} ({}) signed for {} more days.", rec.phone_name, rec.version, rec.build, rec.days_left()))
         }
         Cmd::Status => {
             let all = keeper::all()?;
@@ -596,7 +596,7 @@ async fn run() -> Result<()> {
                     println!("No iPhone set up from this computer yet.");
                 }
                 for r in all {
-                    println!("{}  {}  Poki {} ({})  team {}{}  {} days left{}{}", r.udid, r.phone_name, r.version, r.build, r.team_name, if r.team_is_free { " (free)" } else { "" }, r.days_left(), if r.is_due() { "  DUE" } else { "" }, r.last_error.as_ref().map(|e| format!("  last error: {e}")).unwrap_or_default());
+                    println!("{}  {}  Nivo {} ({})  team {}{}  {} days left{}{}", r.udid, r.phone_name, r.version, r.build, r.team_name, if r.team_is_free { " (free)" } else { "" }, r.days_left(), if r.is_due() { "  DUE" } else { "" }, r.last_error.as_ref().map(|e| format!("  last error: {e}")).unwrap_or_default());
                 }
             })
         }
@@ -647,7 +647,7 @@ async fn run() -> Result<()> {
                 };
                 let d = cf.deploy(&acct, &reporter).await?;
                 relay::remember(&d)?;
-                println!("Your relay: {}\nIn Poki, open Connect → Relay address and enter it, or scan:\n{}", d.address, qr_text(&d.phone_link));
+                println!("Your relay: {}\nIn Nivo, open Connect → Relay address and enter it, or scan:\n{}", d.address, qr_text(&d.phone_link));
                 Ok(())
             }
             RelayCmd::Check { address } => {
@@ -707,14 +707,14 @@ async fn run() -> Result<()> {
                 Ok(())
             }
             McpCmd::Serve { simulator } => {
-                let mut server = poki_setup_core::mcpserve::Server::new(agent::cli_path());
+                let mut server = nivo_setup_core::mcpserve::Server::new(agent::cli_path());
                 server.simulator = simulator;
                 let server = std::sync::Arc::new(server);
                 server.serve_stdio().await?;
                 Ok(())
             }
             McpCmd::Connect => {
-                let cli_path = agent::cli_path().map(|p| p.display().to_string()).unwrap_or_else(|| "poki-setup".into());
+                let cli_path = agent::cli_path().map(|p| p.display().to_string()).unwrap_or_else(|| "nivo-setup".into());
                 let snippets = mcp::local_snippets(&cli_path);
                 out(cli.json, &serde_json::json!({ "command": cli_path, "args": ["mcp", "serve"], "snippets": snippets.iter().map(|(t, b)| serde_json::json!({"client": t, "setup": b})).collect::<Vec<_>>() }), |_| {
                     for (title, body) in &snippets {
@@ -725,13 +725,13 @@ async fn run() -> Result<()> {
         },
         Cmd::Release { all: false } => {
             let r = release::latest().await?;
-            out(cli.json, &r, |r| println!("{}  Poki {} ({})  {}  {}", r.tag, r.version, r.build, r.published_at, r.ipa_url))
+            out(cli.json, &r, |r| println!("{}  Nivo {} ({})  {}  {}", r.tag, r.version, r.build, r.published_at, r.ipa_url))
         }
         Cmd::Release { all: true } | Cmd::Channel { set: None } => {
             let list = release::channels().await?;
             out(cli.json, &list, |list| {
                 for c in list {
-                    let latest = c.latest.as_ref().map(|r| format!("Poki {} ({})  {}", r.version, r.build, r.tag)).unwrap_or_else(|| "nothing published".into());
+                    let latest = c.latest.as_ref().map(|r| format!("Nivo {} ({})  {}", r.version, r.build, r.tag)).unwrap_or_else(|| "nothing published".into());
                     println!("{} {:<10} {}", if c.selected { "*" } else { " " }, c.title, latest);
                 }
             })
@@ -775,12 +775,12 @@ mod tests {
 
     #[test]
     fn default_cli_filter_outputs_2fa_code_request_without_rust_log() {
-        let dir = std::env::temp_dir().join(format!("poki-cli-log-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nivo-cli-log-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         unsafe {
-            std::env::set_var("POKI_SETUP_HOME", &dir);
-            std::env::set_var("POKI_SETUP_FILE_SECRETS", "1");
+            std::env::set_var("NIVO_SETUP_HOME", &dir);
+            std::env::set_var("NIVO_SETUP_FILE_SECRETS", "1");
         }
 
         let out = SharedBuf::default();
@@ -818,9 +818,9 @@ mod tests {
                 let mut hash = [0u8; 6];
                 hash.copy_from_slice(&Sha256::digest(url.as_bytes())[..6]);
                 let tag: String = hash.iter().map(|b| format!("{b:02x}")).collect();
-                let ani_dir = poki_setup_core::paths::anisette_dir().unwrap();
-                let client_info = poki_setup_core::apple::anisette::CLIENT_INFO_OVERRIDE.map(|(c, _)| c.to_string());
-                let state = poki_setup_core::apple::anisette::remote::State {
+                let ani_dir = nivo_setup_core::paths::anisette_dir().unwrap();
+                let client_info = nivo_setup_core::apple::anisette::CLIENT_INFO_OVERRIDE.map(|(c, _)| c.to_string());
+                let state = nivo_setup_core::apple::anisette::remote::State {
                     keychain_identifier: vec![2u8; 16],
                     adi_pb: Some(b"provisioned-adi".to_vec()),
                     client_info,
@@ -828,7 +828,7 @@ mod tests {
                 std::fs::write(ani_dir.join(format!("state-{tag}.json")), serde_json::to_vec(&state).unwrap()).unwrap();
 
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
-                let pending: poki_setup_core::apple::gsa::Pending = serde_json::from_value(serde_json::json!({
+                let pending: nivo_setup_core::apple::gsa::Pending = serde_json::from_value(serde_json::json!({
                     "apple_id": "person@example.com",
                     "password": "synthetic-secret-password",
                     "keep_password": false,
@@ -848,9 +848,9 @@ mod tests {
                     "last_sent_at": now - 120
                 }))
                 .unwrap();
-                poki_setup_core::apple::store::save_pending(&pending).unwrap();
+                nivo_setup_core::apple::store::save_pending(&pending).unwrap();
 
-                let mut signer = poki_setup_core::setup::Signer::open().unwrap();
+                let mut signer = nivo_setup_core::setup::Signer::open().unwrap();
                 let _ = signer.resend_code().await;
             });
         });
@@ -871,7 +871,7 @@ mod tests {
     #[tokio::test]
     async fn code_prompt_stops_once_apple_needs_a_fresh_sign_in() {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
-        let pending: poki_setup_core::apple::gsa::Pending = serde_json::from_value(serde_json::json!({
+        let pending: nivo_setup_core::apple::gsa::Pending = serde_json::from_value(serde_json::json!({
             "apple_id": "person@example.com",
             "password": "synthetic-saved-password",
             "keep_password": true,
@@ -893,7 +893,7 @@ mod tests {
                 Ok("654321".into())
             },
             // What the signer answers when Apple takes the code but opens no session.
-            async |_, _| (Err(poki_setup_core::apple::gsa::incomplete_session()), None),
+            async |_, _| (Err(nivo_setup_core::apple::gsa::incomplete_session()), None),
         )
         .await;
         assert_eq!(prompts, 1, "the person must not be asked for another code once the sign-in has to start again");

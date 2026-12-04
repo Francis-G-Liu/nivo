@@ -35,7 +35,7 @@ A task with a deliberately wrong button name showed no measurable time differenc
 **Current state on an iOS 27.0 simulator.** `bin/verify-fixture.mjs` passes. `bin/verify-platform.mjs --with-core` passes and reports the pasteboard limit below, so it does not verify clipboard writes on this runtime. `npm test` passes on a loaded Mac. Occasional failures were seen under heavy load, and the cause of one is not known yet.
 
 - **Protocol suite (`npm test`)**: Runs against an isolated temporary state directory and ephemeral port. It verifies the `stdio`-to-HTTP bridge, authentication, tool discovery, absent-device error handling, and wait-only batches without injecting input into a phone or simulator. All external device programs are replaced in an isolated copied runtime, including discovery and the approval dialog. No phone, simulator UI or real system dialog is used. The coordination suite covers two clients, lease expiry and exit cleanup, queued/SDK cancellation, stale references, OCR reuse, read deadlines, recording receipt preservation and bounded recovery. Node dependencies must be installed; native helpers need not be built.
-- **Live simulator verification (`bin/verify-fixture.mjs`, `bin/verify-platform.mjs`)**: Optional scripts that perform real UI and application mutations. They require a dedicated disposable simulator named `Poki MCP QA` with the `PokiMCPFixture` app (`local.pokimcp.fixture`) installed, and are intentionally excluded from `npm test`.
+- **Live simulator verification (`bin/verify-fixture.mjs`, `bin/verify-platform.mjs`)**: Optional scripts that perform real UI and application mutations. They require a dedicated disposable simulator named `Nivo MCP QA` with the `NivoMCPFixture` app (`local.nivomcp.fixture`) installed, and are intentionally excluded from `npm test`.
 
 These coordination checks use external-process fixtures. They do not establish real-device cancellation, gesture effects, first-time system permissions, or an independent new-user installation. Those checks still require separately authorized device acceptance.
 
@@ -55,8 +55,8 @@ For deeper architecture notes, see the [physical-device bridge documentation](..
 ## Disclaimers
 
 - Speed scales with the model and service tier you choose. Actual time depends on the model service, your Mac, and the phone's state.
-- Saved routes require the page to stay the same. When it changes, Poki falls back to the model.
+- Saved routes require the page to stay the same. When it changes, Nivo falls back to the model.
 - Screen contents are sent to your configured model service.
-- Poki does not confirm actions on the device. It operates a real device as instructed, and you are responsible for any messages sent or payments made.
+- Nivo does not confirm actions on the device. It operates a real device as instructed, and you are responsible for any messages sent or payments made.
 - Provided as is under the AGPL-3.0-only license, without warranty.
-- Poki is not affiliated with Apple. iPhone and iMessage are trademarks of Apple.
+- Nivo is not affiliated with Apple. iPhone and iMessage are trademarks of Apple.

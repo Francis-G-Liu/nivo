@@ -7,8 +7,8 @@ import { mkdtemp, rm, lstat } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { join, resolve } from 'node:path';
 
-const binary = process.argv[2] ?? resolve(import.meta.dirname, '../build/poki-native');
-const directory = await mkdtemp('/tmp/poki-lifecycle-');
+const binary = process.argv[2] ?? resolve(import.meta.dirname, '../build/nivo-native');
+const directory = await mkdtemp('/tmp/nivo-lifecycle-');
 const path = join(directory, 'native.sock');
 const child = spawn(binary, ['--local-server', 'protocol-only-no-device', path], { stdio: ['pipe', 'pipe', 'pipe'] });
 const exited = once(child, 'close');

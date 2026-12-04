@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, failureText, okToReplacePoki, onProgress, type Handoff, type Record_ } from "../api";
+import { api, failureText, okToReplaceNivo, onProgress, type Handoff, type Record_ } from "../api";
 import { progressLine, t } from "../i18n";
 import { Capsule, Card, ErrorBox, JobBar, Pill, Qr, RENEW_WEIGHTS, useSteps } from "../ui";
 
@@ -19,7 +19,7 @@ export default function Phones() {
 
   const renew = async (udid: string) => {
     const name = records.find((r) => r.udid === udid)?.phone_name ?? t("Device");
-    if (!(await okToReplacePoki(udid, name))) return;
+    if (!(await okToReplaceNivo(udid, name))) return;
     setBusy(udid); setError(null); reset();
     try { await api.renew(udid); } catch (e) { fail(failureText(e)); setError(failureText(e)); }
     setBusy(null); load();
@@ -32,7 +32,7 @@ export default function Phones() {
   return (
     <>
       <h1 className="page-title">{t("Devices")}</h1>
-      <p className="page-sub">{t("free, Poki is signed 7 days at a time")}.</p>
+      <p className="page-sub">{t("free, Nivo is signed 7 days at a time")}.</p>
       <ErrorBox error={error} />
       {records.length === 0 && <Card><span className="muted">{t("No device set up from this computer yet.")}</span></Card>}
       {records.map((r) => {
@@ -42,7 +42,7 @@ export default function Phones() {
             <div className="row between">
               <div className="grow">
                 <h2 style={{ margin: 0 }}>{r.phone_name}</h2>
-                <div className="muted small">iOS {r.ios} · Poki {r.version} ({r.build}) · {r.team_name}{r.team_is_free ? " · free" : ""} · <span className="mono">{r.bundle_id}</span></div>
+                <div className="muted small">iOS {r.ios} · Nivo {r.version} ({r.build}) · {r.team_name}{r.team_is_free ? " · free" : ""} · <span className="mono">{r.bundle_id}</span></div>
                 {r.test_build && <div className="muted small">{t("Test build")} {r.test_build.run_number} {t("from")} {r.test_build.branch} ({r.test_build.sha.slice(0, 7)})</div>}
                 {r.last_error && <div className="small" style={{ color: "var(--bad)", marginTop: 4 }}>{progressLine(r.last_error)}</div>}
               </div>
@@ -56,7 +56,7 @@ export default function Phones() {
               <div className="row" style={{ marginTop: 14, alignItems: "flex-start" }}>
                 <Qr svg={qr.handoff.qr_svg} />
                 <div className="grow">
-                  <p style={{ marginTop: 0 }}>{t("Scan this in Poki on the device (same Wi-Fi).")}</p>
+                  <p style={{ marginTop: 0 }}>{t("Scan this in Nivo on the device (same Wi-Fi).")}</p>
                   <code className="small" style={{ userSelect: "text" }}>{qr.handoff.link}</code>
                   <div style={{ marginTop: 10 }}><Capsule kind="ghost" sm onClick={() => { api.stopSharing(); setQr(null); }}>{t("Stop")}</Capsule></div>
                 </div>

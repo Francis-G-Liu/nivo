@@ -6,10 +6,10 @@ import { flagOn } from './element-flags.mjs';
 
 const json = value => ({ type: 'text', text: JSON.stringify(value) });
 const receipt = value => ({ type: 'text', text: JSON.stringify(value, null, 2) });
-export const offDevice = new Set(['wait', 'list_devices', 'poki_mcp_status', 'request_human_action']);
+export const offDevice = new Set(['wait', 'list_devices', 'nivo_mcp_status', 'request_human_action']);
 export const changesDevice = new Set(['select_device', 'start_simulator', 'shut_down_simulator']);
 // Clients show tools under a prefixed name, and models copy it into a step.
-export const stepTool = tool => tool.replace(/^mcp__poki-mcp__/, '');
+export const stepTool = tool => tool.replace(/^mcp__nivo-mcp__/, '');
 // A step's stop_reason that ends the run, for batch_commands and run_code alike. An ordinary error
 // and a touch with no observed change are left to the caller: stop_on_error, or the script.
 export const stopsRun = reason => Boolean(reason) && reason !== 'error' && reason !== 'no_change';

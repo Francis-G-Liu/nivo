@@ -1,6 +1,6 @@
 # The phone's side of the relay
 
-This is how the Poki app talks to the relay Worker. The normative spec is relay frames v1 in `docs/ios-core.md`; this guide is the practical version. `test/phone-sim.mjs` is a working reference in about 150 lines.
+This is how the Nivo app talks to the relay Worker. The normative spec is relay frames v1 in `docs/ios-core.md`; this guide is the practical version. `test/phone-sim.mjs` is a working reference in about 150 lines.
 
 ## 1. Identity and connector secrets (made once, on the phone)
 
@@ -12,7 +12,7 @@ This is how the Poki app talks to the relay Worker. The normative spec is relay 
 Open `wss://<relay host>/v1/<label>/connect`.
 
 1. The relay sends `{"t":"challenge","nonce":"<base64>"}`.
-2. Sign the bytes `poki-relay-v1:<label>:` followed by the decoded nonce, and send:
+2. Sign the bytes `nivo-relay-v1:<label>:` followed by the decoded nonce, and send:
    `{"t":"hello","v":1,"key":"<base64 raw public key>","sig":"<base64>","access":["<sha256 hex>",...],"app":"<version>"}`
    `access` holds at most 8 hashes, one per secret that is not revoked.
 3. The relay answers `{"t":"ready","max_body":4194304,"req_timeout_ms":180000}`. Use these numbers rather than assuming them.
@@ -50,18 +50,18 @@ Answer each one exactly once:
 
 ## 4. The user's side
 
-1. In Poki, the user taps **Add connector** and copies the URL.
+1. In Nivo, the user taps **Add connector** and copies the URL.
 2. In claude.ai: Settings → Connectors → Add custom connector, paste the URL, Connect. ChatGPT works the same way in developer mode.
 3. The client discovers the metadata, registers and starts OAuth. The relay checks that the connected phone knows the connector secret, then waits for the user to approve on the phone. The relay sends a v1 `consent` frame with the connector hash, client name and callback display value. The phone replies with `consent_res` and a matching ID. Explicit approval grants a code, refusal or no answer returns `access_denied`, and an offline phone returns HTTP 503.
    If registration returns `invalid_redirect_uri`, check the callback address against the [supported callback rules](DEPLOY.md#oauth-design).
    The relay supports Streamable HTTP only. A client that probes for SSE with `GET` on the MCP URL gets 405 from the phone, and a client that follows the spec then falls back to `POST`. Do not answer that `GET` with a stream.
-4. The client now calls tools, and each call arrives at the phone as a `req`. To disconnect a client, the user revokes its secret in Poki.
+4. The client now calls tools, and each call arrives at the phone as a `req`. To disconnect a client, the user revokes its secret in Nivo.
 
 ## Trying it without a phone
 
 ```sh
-node test/phone-sim.mjs https://poki-relay.you.workers.dev           # acts as a phone; prints the connector URL
-node test/phone-sim.mjs https://poki-relay.you.workers.dev --check   # checks refusal and approval, then initialize + tools/call
+node test/phone-sim.mjs https://nivo-relay.you.workers.dev           # acts as a phone; prints the connector URL
+node test/phone-sim.mjs https://nivo-relay.you.workers.dev --check   # checks refusal and approval, then initialize + tools/call
 ```
 
 The simulator keeps its key and secret in `./phone-sim.json`, or the file named by `PHONE_SIM_STATE`, so its URL stays the same between runs. It needs Node 22 or later. Locally, run it against `wrangler dev` with `TOKEN_SECRET` set in `.dev.vars`: `node test/phone-sim.mjs http://127.0.0.1:8787 --check`.

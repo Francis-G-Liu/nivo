@@ -57,7 +57,7 @@ const summary=JSON.parse(result.content.at(-1).text);
 
 test('a gated tool says who approved it, and the status names the tools approval covers', { timeout: 30000 }, async t => {
  const f=await fixture(t,{approvalMode:'allow'});await f.set({simulatorOnly:true,simulatorBooted:true});
- const status=value(await f.call('poki_mcp_status'));
+ const status=value(await f.call('nivo_mcp_status'));
  assert.equal(status.approval_mode,'operator-preapproved');
  assert.ok(status.approval_covers.includes('open_url')&&!status.approval_covers.includes('tap'));
  const opened=await f.call('open_url',{url:'https://example.com'});
@@ -131,5 +131,5 @@ test('the Home Screen is named com.apple.springboard, and later reads of it say 
 
 test('the status shows the commit recorded at build time when git is not there', { timeout: 30000 }, async t => {
  const f=await fixture(t,{beforeStart:dir=>writeFile(join(dir,'build/commit'),'abc1234\n')});
- assert.equal(value(await f.call('poki_mcp_status')).commit,'abc1234');
+ assert.equal(value(await f.call('nivo_mcp_status')).commit,'abc1234');
 });

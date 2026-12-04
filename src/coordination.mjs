@@ -9,7 +9,7 @@ export const managementTools = new Set(['acquire_device', 'renew_device', 'relea
 
 export class Coordination {
   leases = new Map(); operations = new Set(); revisions = new Map(); scenes = new Map(); queue = Promise.resolve();
-  // Undefined unless POKI_INPUT_LOCK=1; then each session has its own queue (see input-lock.mjs).
+  // Undefined unless NIVO_INPUT_LOCK=1; then each session has its own queue (see input-lock.mjs).
   inputLock = inputLockFromEnv();
   revision(id) { return this.revisions.get(id) ?? 0; }
   changed(id) { this.revisions.set(id, this.revision(id) + 1); }

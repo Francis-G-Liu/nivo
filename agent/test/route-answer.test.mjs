@@ -32,7 +32,7 @@ test('Route answers use changed current activity names and times and reject unkn
   const origin = `http://127.0.0.1:${server.address().port}`;
   process.env.OPENAI_API_KEY = 'sk-fake-route-answer';
   process.env.OPENAI_BASE_URL = origin + '/v1';
-  delete process.env.POKI_AGENT_SERVICE_TIER;
+  delete process.env.NIVO_AGENT_SERVICE_TIER;
   globalThis.fetch = (url, options) => {
     assert.equal(new URL(typeof url === 'string' ? url : url.url ?? url).origin, origin);
     return originalFetch(url, options);

@@ -1,4 +1,4 @@
-//! Whether Poki is running on the device, and closing it before an update replaces it.
+//! Whether Nivo is running on the device, and closing it before an update replaces it.
 //! Two routes, tried in order:
 //! - CoreDevice's app service through the CoreDevice tunnel (iOS 17 and later): lists processes
 //!   and sends SIGKILL, the way Xcode stops an app.
@@ -11,7 +11,7 @@ use idevice::dvt::{device_info::DeviceInfoClient, process_control::ProcessContro
 use idevice::{IdeviceService, ReadWrite, RsdService, core_device_proxy::CoreDeviceProxy, rsd::RsdHandshake, tcp::handle::AdapterHandle};
 use std::time::Duration;
 
-/// A running Poki process (the app itself, not its extensions).
+/// A running Nivo process (the app itself, not its extensions).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Running {
     pub pid: u64,
@@ -87,7 +87,7 @@ async fn routes(phone: &Phone) -> Result<Vec<Route>> {
         tracing::warn!(reason = %w, "a way to see the device's apps did not connect");
     }
     if out.is_empty() {
-        return Err(Error::device(format!("Poki Setup could not see the apps running on the device ({}).", why.join("; "))));
+        return Err(Error::device(format!("Nivo Setup could not see the apps running on the device ({}).", why.join("; "))));
     }
     Ok(out)
 }
@@ -100,7 +100,7 @@ impl Route {
         }
     }
 
-    async fn poki(&mut self, app_path: Option<&str>) -> std::result::Result<Vec<Running>, String> {
+    async fn nivo(&mut self, app_path: Option<&str>) -> std::result::Result<Vec<Running>, String> {
         let all: Vec<(u64, String, bool)> = match self {
             Route::Apps { client, .. } => within(15, "listing processes", client.list_processes())
                 .await?
@@ -118,16 +118,16 @@ impl Route {
         };
         let found: Vec<Running> = all
             .iter()
-            .filter(|(_, path, app)| is_poki(path, *app, app_path))
+            .filter(|(_, path, app)| is_nivo(path, *app, app_path))
             .map(|(pid, path, _)| Running { pid: *pid, name: path.rsplit('/').next().unwrap_or_default().to_string() })
             .collect();
-        let near: Vec<&String> = all.iter().map(|(_, p, _)| p).filter(|p| p.contains("Poki")).collect();
-        tracing::info!(route = self.name(), app_path, processes = all.len(), found = ?found, poki_like = ?near, "looked for Poki on the device");
+        let near: Vec<&String> = all.iter().map(|(_, p, _)| p).filter(|p| p.contains("Nivo")).collect();
+        tracing::info!(route = self.name(), app_path, processes = all.len(), found = ?found, nivo_like = ?near, "looked for Nivo on the device");
         Ok(found)
     }
 
     async fn kill(&mut self, pid: u64) -> std::result::Result<(), String> {
-        tracing::info!(route = self.name(), pid, "closing Poki");
+        tracing::info!(route = self.name(), pid, "closing Nivo");
         match self {
             Route::Apps { client, .. } => within(15, "sending SIGKILL", client.send_signal(pid as u32, SIGKILL)).await.map(|_| ()),
             Route::Instruments { server, .. } => {
@@ -138,11 +138,11 @@ impl Route {
     }
 }
 
-/// Whether a process is Poki itself. Instruments names an app by its bundle path
-/// (`/private/var/containers/Bundle/Application/<id>/Poki.app`) on some iOS versions and by its
-/// executable inside it on others, so both count. Its extensions (`Poki.app/PlugIns/…`) do not:
-/// they end with it. `app_path` is where installation_proxy says the installed Poki lives.
-fn is_poki(real_app_name: &str, is_application: bool, app_path: Option<&str>) -> bool {
+/// Whether a process is Nivo itself. Instruments names an app by its bundle path
+/// (`/private/var/containers/Bundle/Application/<id>/Nivo.app`) on some iOS versions and by its
+/// executable inside it on others, so both count. Its extensions (`Nivo.app/PlugIns/…`) do not:
+/// they end with it. `app_path` is where installation_proxy says the installed Nivo lives.
+fn is_nivo(real_app_name: &str, is_application: bool, app_path: Option<&str>) -> bool {
     let path = real_app_name.trim_end_matches('/');
     if path.contains("/PlugIns/") || path.contains(".appex") {
         return false;
@@ -153,7 +153,7 @@ fn is_poki(real_app_name: &str, is_application: bool, app_path: Option<&str>) ->
     };
     match app_path {
         Some(bundle) if !bundle.is_empty() => inside(bundle) || inside(&format!("/private{bundle}")) || bundle.strip_prefix("/private").is_some_and(inside),
-        _ => is_application && (path.ends_with("/Poki.app") || path.contains("/Poki.app/")),
+        _ => is_application && (path.ends_with("/Nivo.app") || path.contains("/Nivo.app/")),
     }
 }
 
@@ -166,19 +166,19 @@ pub(crate) async fn on_own_thread<T: Send + 'static>(phone: &Phone, work: impl A
         let answer = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(Error::from).and_then(|rt| rt.block_on(work(&phone)));
         let _ = tx.send(answer);
     });
-    let answer = rx.await.map_err(|_| Error::device("Poki Setup lost its connection to the device."))?;
+    let answer = rx.await.map_err(|_| Error::device("Nivo Setup lost its connection to the device."))?;
     if let Err(e) = &answer {
         tracing::warn!(error = %e, "device work over Instruments or the CoreDevice tunnel failed");
     }
     answer
 }
 
-/// Poki's processes now running (in front or in the background).
-pub async fn poki(phone: &Phone, app_path: Option<String>) -> Result<Vec<Running>> {
+/// Nivo's processes now running (in front or in the background).
+pub async fn nivo(phone: &Phone, app_path: Option<String>) -> Result<Vec<Running>> {
     on_own_thread(phone, async move |p: &Phone| {
         let mut why = Vec::new();
         for mut route in routes(p).await? {
-            match route.poki(app_path.as_deref()).await {
+            match route.nivo(app_path.as_deref()).await {
                 Ok(found) => return Ok(found),
                 Err(e) => {
                     tracing::warn!(route = route.name(), reason = %e, "could not list the device's processes");
@@ -186,13 +186,13 @@ pub async fn poki(phone: &Phone, app_path: Option<String>) -> Result<Vec<Running
                 }
             }
         }
-        Err(Error::device(format!("Poki Setup could not list the apps running on the device ({}).", why.join("; "))))
+        Err(Error::device(format!("Nivo Setup could not list the apps running on the device ({}).", why.join("; "))))
     })
     .await
 }
 
-/// Closes Poki and checks it is gone. Returns how many processes were ended.
-pub async fn close_poki(phone: &Phone, app_path: Option<String>) -> Result<usize> {
+/// Closes Nivo and checks it is gone. Returns how many processes were ended.
+pub async fn close_nivo(phone: &Phone, app_path: Option<String>) -> Result<usize> {
     on_own_thread(phone, async move |p: &Phone| close_here(p, app_path.as_deref()).await).await
 }
 
@@ -201,7 +201,7 @@ async fn close_here(phone: &Phone, app_path: Option<&str>) -> Result<usize> {
     // Each route keeps its own connection open through the kill and the checks after it:
     // killPid: gets no reply, and closing the connection right after can drop it.
     for mut route in routes(phone).await? {
-        let running = match route.poki(app_path).await {
+        let running = match route.nivo(app_path).await {
             Ok(r) => r,
             Err(e) => {
                 why.push(e);
@@ -214,7 +214,7 @@ async fn close_here(phone: &Phone, app_path: Option<&str>) -> Result<usize> {
         let mut sent = true;
         for p in &running {
             if let Err(e) = route.kill(p.pid).await {
-                tracing::warn!(route = route.name(), pid = p.pid, reason = %e, "could not close Poki");
+                tracing::warn!(route = route.name(), pid = p.pid, reason = %e, "could not close Nivo");
                 why.push(e);
                 sent = false;
             }
@@ -224,9 +224,9 @@ async fn close_here(phone: &Phone, app_path: Option<&str>) -> Result<usize> {
         }
         for _ in 0..15 {
             tokio::time::sleep(Duration::from_millis(300)).await;
-            match route.poki(app_path).await {
+            match route.nivo(app_path).await {
                 Ok(left) if left.is_empty() => {
-                    tracing::info!(route = route.name(), "Poki is closed");
+                    tracing::info!(route = route.name(), "Nivo is closed");
                     return Ok(running.len());
                 }
                 Ok(_) => {}
@@ -236,29 +236,29 @@ async fn close_here(phone: &Phone, app_path: Option<&str>) -> Result<usize> {
                 }
             }
         }
-        why.push(format!("{}: Poki was still running after the kill", route.name()));
+        why.push(format!("{}: Nivo was still running after the kill", route.name()));
     }
-    tracing::warn!(reasons = ?why, "Poki is still running");
-    Err(Error::NeedsPerson(format!("Poki Setup could not close Poki on the device ({}). Close it from the app switcher, then try again.", why.join("; "))))
+    tracing::warn!(reasons = ?why, "Nivo is still running");
+    Err(Error::NeedsPerson(format!("Nivo Setup could not close Nivo on the device ({}). Close it from the app switcher, then try again.", why.join("; "))))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_poki;
-    const APP: &str = "/private/var/containers/Bundle/Application/AB-12/Poki.app";
+    use super::is_nivo;
+    const APP: &str = "/private/var/containers/Bundle/Application/AB-12/Nivo.app";
 
     #[test]
     fn the_bundle_path_or_the_executable_counts() {
-        assert!(is_poki(APP, true, None));
-        assert!(is_poki(&format!("{APP}/Poki"), true, None));
-        assert!(is_poki(APP, false, Some(APP)));
-        assert!(is_poki(&format!("{APP}/Poki"), true, Some("/var/containers/Bundle/Application/AB-12/Poki.app")));
+        assert!(is_nivo(APP, true, None));
+        assert!(is_nivo(&format!("{APP}/Nivo"), true, None));
+        assert!(is_nivo(APP, false, Some(APP)));
+        assert!(is_nivo(&format!("{APP}/Nivo"), true, Some("/var/containers/Bundle/Application/AB-12/Nivo.app")));
     }
 
     #[test]
     fn extensions_and_other_apps_do_not() {
-        assert!(!is_poki(&format!("{APP}/PlugIns/Widget.appex/Widget"), false, Some(APP)));
-        assert!(!is_poki("/Applications/MobileSafari.app/MobileSafari", true, Some(APP)));
-        assert!(!is_poki("/private/var/containers/Bundle/Application/AB-123/Poki.app", true, Some(APP)));
+        assert!(!is_nivo(&format!("{APP}/PlugIns/Widget.appex/Widget"), false, Some(APP)));
+        assert!(!is_nivo("/Applications/MobileSafari.app/MobileSafari", true, Some(APP)));
+        assert!(!is_nivo("/private/var/containers/Bundle/Application/AB-123/Nivo.app", true, Some(APP)));
     }
 }

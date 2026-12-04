@@ -61,8 +61,8 @@ export const api = {
   teams: () => invoke<Team[]>("teams"),
   chooseTeam: (teamId: string) => invoke<void>("choose_team", { teamId }),
   setAnisette: (source: Anisette) => invoke<void>("set_anisette", { source }),
-  install: (udid: string | null, handOff: boolean, ipa: string | null = null, testBuild: BuildRef | null = null, closePoki = false) => invoke<InstallResult>("install", { udid, ipa, handOff, testBuild, closePoki }),
-  pokiRunning: (udid: string) => invoke<boolean | null>("poki_running", { udid }),
+  install: (udid: string | null, handOff: boolean, ipa: string | null = null, testBuild: BuildRef | null = null, closeNivo = false) => invoke<InstallResult>("install", { udid, ipa, handOff, testBuild, closeNivo }),
+  nivoRunning: (udid: string) => invoke<boolean | null>("nivo_running", { udid }),
   devState: () => invoke<DevState>("dev_state"),
   devSetPrefs: (prefs: DevPrefs) => invoke<DevState>("dev_set_prefs", { prefs }),
   githubSignInStart: () => invoke<GithubSignIn>("github_sign_in_start"),
@@ -122,31 +122,31 @@ export function failureKind(e: unknown): string {
   return e && typeof e === "object" && "kind" in e ? String((e as Failure).kind) : "message";
 }
 
-/** Asks whether to close Poki on the device (a native dialog). */
-export async function askToClosePoki(name: string): Promise<boolean> {
+/** Asks whether to close Nivo on the device (a native dialog). */
+export async function askToCloseNivo(name: string): Promise<boolean> {
   const { ask } = await import("@tauri-apps/plugin-dialog");
-  return ask(t("Poki is open on the device, in front or in the background. Poki Setup closes it so the update installs cleanly. You can skip this question under Developer, Test Builds."), { title: `${t("Close Poki on")} ${name}?`, kind: "warning", okLabel: t("Close Poki and Update"), cancelLabel: t("Cancel") });
+  return ask(t("Nivo is open on the device, in front or in the background. Nivo Setup closes it so the update installs cleanly. You can skip this question under Developer, Test Builds."), { title: `${t("Close Nivo on")} ${name}?`, kind: "warning", okLabel: t("Close Nivo and Update"), cancelLabel: t("Cancel") });
 }
 
-/** Before an update replaces Poki: asks to close it when it is running (unless Developer says not to ask). */
-export async function okToReplacePoki(udid: string, name: string): Promise<boolean> {
+/** Before an update replaces Nivo: asks to close it when it is running (unless Developer says not to ask). */
+export async function okToReplaceNivo(udid: string, name: string): Promise<boolean> {
   const dev = await api.devState().catch(() => null);
   if (dev?.prefs.close_without_asking) return true;
   const records = await api.records().catch(() => [] as Record_[]);
   if (!records.some((r) => r.udid === udid)) return true;
-  const running = await api.pokiRunning(udid).catch(() => null);
-  return running === true ? askToClosePoki(name) : true;
+  const running = await api.nivoRunning(udid).catch(() => null);
+  return running === true ? askToCloseNivo(name) : true;
 }
 
-/** Ask only if the device reports that this install would replace a running Poki. */
-export async function installClosingPoki(udid: string, name: string, handOff: boolean, ipa: string | null = null, testBuild: BuildRef | null = null, onRetry?: () => void): Promise<InstallResult> {
+/** Ask only if the device reports that this install would replace a running Nivo. */
+export async function installClosingNivo(udid: string, name: string, handOff: boolean, ipa: string | null = null, testBuild: BuildRef | null = null, onRetry?: () => void): Promise<InstallResult> {
   const dev = await api.devState().catch(() => null);
   const closeWithoutAsking = dev?.prefs.close_without_asking ?? false;
   try {
     return await api.install(udid, handOff, ipa, testBuild, closeWithoutAsking);
   } catch (e) {
-    if (failureKind(e) !== "poki_running" || closeWithoutAsking) throw e;
-    if (!(await askToClosePoki(name))) throw { kind: "cancelled", message: "Install canceled" } satisfies Failure;
+    if (failureKind(e) !== "nivo_running" || closeWithoutAsking) throw e;
+    if (!(await askToCloseNivo(name))) throw { kind: "cancelled", message: "Install canceled" } satisfies Failure;
     onRetry?.();
     return await api.install(udid, handOff, ipa, testBuild, true);
   }

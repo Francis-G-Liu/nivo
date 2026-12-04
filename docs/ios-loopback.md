@@ -1,34 +1,34 @@
 # Local developer connection
 
-Poki must work without Shadowrocket or another paid proxy app. The default build embeds a local
+Nivo must work without Shadowrocket or another paid proxy app. The default build embeds a local
 packet tunnel. The owner opens Setup, enables the local connection, and approves iOS's VPN prompt.
-Poki then checks the phone's developer services before marking this setup step complete. Cloudflare
+Nivo then checks the phone's developer services before marking this setup step complete. Cloudflare
 remains the MCP relay; it cannot provide the phone's local developer connection.
 
 ## Design
 
 Two shapes were considered: require every user to install a helper such as LocalDevVPN, or embed
-the connection in Poki. The embedded connection is the default because it keeps setup in one app.
+the connection in Nivo. The embedded connection is the default because it keeps setup in one app.
 An external-connection build remains necessary for signing without Network Extensions and users
 who need to keep a compatible existing VPN. No VPN profile is changed, and no tunnel started, automatically on app launch.
 Setup offers the external connection first when a supported VPN app is installed, including Karing.
 The user can explicitly choose the built-in fallback. Karing's own `loopback_address` can supply
-the reflection while continuing to proxy internet traffic; Poki must keep its tunnel off in this mode.
+the reflection while continuing to proxy internet traffic; Nivo must keep its tunnel off in this mode.
 This shares one VPN rather than trying to run two packet tunnels at once.
 
 The app calls `LoopbackTunnel.connect()` only after the owner enables the built-in connection or
 explicitly starts a session with that method selected. While a session is on, `LoopbackTunnel` also
 dials its own tunnel again after it failed or dropped (`ReconnectPlan`: 1, 2, 4, 8, 16, 30, 30, 30 s,
 then it stops). It never does so after the owner ended it, after another VPN took the packet tunnel,
-or while another VPN is detected (`OtherVPN`, best effort: a VPN that sets no proxy, such as Tailscale, may not be detected); it says so in the app instead. `refresh()` only reads Poki's saved profile;
+or while another VPN is detected (`OtherVPN`, best effort: a VPN that sets no proxy, such as Tailscale, may not be detected); it says so in the app instead. `refresh()` only reads Nivo's saved profile;
 `disconnect()` only stops that profile. Its provider id is read from the embedded extension, so a
 signing tool's rewritten identifiers are used. Switching methods is disabled during pairing, an
 active session, or a pending configuration change. Errors give the owner an external fallback.
 
 The extension calls `LoopbackNetworkSettings.make()` and passes packets through
-`LoopbackPacket.reflect(Data) -> Data?`. These are production interfaces in the small `PokiLoopback`
-package, also exercised directly on macOS. `PokiTunnel` owns the serial packet read/write lifetime.
-PokiCore and the Rust launcher retain their existing interfaces.
+`LoopbackPacket.reflect(Data) -> Data?`. These are production interfaces in the small `NivoLoopback`
+package, also exercised directly on macOS. `NivoTunnel` owns the serial packet read/write lifetime.
+NivoCore and the Rust launcher retain their existing interfaces.
 
 The route contract is:
 
@@ -47,7 +47,7 @@ lockdown (`62078`) accepts a TCP connection through `10.7.0.1`.
 
 ## Signing and distribution
 
-`native/ios-app/project.yml` includes `project-base.yml` and adds `PokiTunnel`. Both the app and
+`native/ios-app/project.yml` includes `project-base.yml` and adds `NivoTunnel`. Both the app and
 tunnel require `com.apple.developer.networking.networkextension = [packet-tunnel-provider]` in
 matching provisioning profiles. The app and widget also require matching App Groups for approvals.
 Do not remove these capabilities to make a build sign and then describe it as equivalent.
@@ -70,8 +70,8 @@ in Apple's configuration model; compatibility must be measured for the actual co
 
 The Setup item is named "Set Up the Local Connection". It shows whether 10.7.0.1 answers (two
 ports are tried together, and a second 3 s round runs before the state leaves Working), a "Check
-Again" button, and one row per proxy app that says only what Poki can know: Chosen or Installed.
-Which app the loopback comes from cannot be told from inside Poki, so no per-app working state is
+Again" button, and one row per proxy app that says only what Nivo can know: Chosen or Installed.
+Which app the loopback comes from cannot be told from inside Nivo, so no per-app working state is
 shown.
 
 ### Shadowrocket
@@ -112,25 +112,25 @@ try again.":
 
 How the image is mounted depends on iOS. From 26.4 it is a Cryptex1 cryptex installed through
 cryptexd. Before 26.4 (17.4 to 26.3) there is no such install, and iOS 18.7.7 closed the cryptexd
-connection ("device socket io failed (BrokenPipe)", issue 124). There Poki downloads the
+connection ("device socket io failed (BrokenPipe)", issue 124). There Nivo downloads the
 personalized image and mounts it through the image mounter, the route StikDebug and pymobiledevice3
-use. The launcher (`ddi::method_for`), the app (`DeveloperDiskImage.Kind`) and Poki Setup
+use. The launcher (`ddi::method_for`), the app (`DeveloperDiskImage.Kind`) and Nivo Setup
 (`device::ddi::Kind`) pick by the same rule.
 
 The preserved `dev/esp-409-preserve-030` branch has a different design. It includes
 `AutomationChooser`, native services, and its own mounted-image fallback. Those features are not
 present in the current product code.
 
-The local fallback adapts [PR #91](https://github.com/JosssphZhou/poki/pull/91) by Zeno6898.
-[Its field report](https://github.com/JosssphZhou/poki/issues/35#issuecomment-6735040996) shows a
+The local fallback adapts [PR #91](https://github.com/Francis-G-Liu/nivo/pull/91) by Zeno6898.
+[Its field report](https://github.com/Francis-G-Liu/nivo/issues/35#issuecomment-6735040996) shows a
 configured iPhone using cellular with no working loopback. That report covers an older build, so
-the integrated build needs its own device check. [PR #84](https://github.com/JosssphZhou/poki/pull/84)
+the integrated build needs its own device check. [PR #84](https://github.com/Francis-G-Liu/nivo/pull/84)
 retains an automation session through idle and adds owner pause and resume. It needs a prepared
 session and does not make an unavailable developer endpoint reachable. When integrating #84, keep
 first-open passcode consent and explicit owner pause behavior. Do not use automation readiness as
 proof that pairing or renewal is ready.
 
-[Earlier Shadowrocket measurements](https://github.com/JosssphZhou/poki/issues/35#issuecomment-6705290849)
+[Earlier Shadowrocket measurements](https://github.com/Francis-G-Liu/nivo/issues/35#issuecomment-6705290849)
 stopped at TCP connect on cellular. They also found a route to 10.7.0.1 after switching networks.
 The reported localhost rejection is a different connection, so it does not establish the exact
 server-side cause on the reflected address. Neither those results nor this app's path monitor
@@ -140,12 +140,12 @@ For a failed local connection, connect to Wi-Fi, reconnect the selected local co
 retry. Test Wi-Fi enabled without an associated network separately; enabling the radio alone is
 not a verified workaround. [SideStore's JIT guide](https://docs.sidestore.io/docs/advanced/jit)
 describes starting a VPN, using Airplane Mode, and returning to cellular. That is an upstream
-workaround, not verified Poki support. It can interrupt internet access needed for a relay or
+workaround, not verified Nivo support. It can interrupt internet access needed for a relay or
 Apple signing. The earlier Shadowrocket test did not succeed with cellular temporarily disabled.
 
 ## Acceptance
 
-Run `swift test --package-path native/ios/PokiLoopback`. The three tests protect distinct contracts:
+Run `swift test --package-path native/ios/NivoLoopback`. The three tests protect distinct contracts:
 TCP conversation reflection, rejection of out-of-scope/malformed packets, and actual SDK network
 settings that leave DNS/IPv6/default internet routing alone. No alternate packet implementation or
 test-only production export is used. The packet and route tests failed against the new feature's

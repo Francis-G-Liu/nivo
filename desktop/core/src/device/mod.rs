@@ -21,7 +21,7 @@ use idevice::{
 use serde::{Deserialize, Serialize};
 use std::{future::Future, net::IpAddr, pin::Pin};
 
-pub const LABEL: &str = "poki-setup";
+pub const LABEL: &str = "nivo-setup";
 
 /// How the phone is reached right now.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -75,7 +75,7 @@ impl Phone {
     }
 
     /// Every way usbmuxd reaches each phone, with its usbmuxd id: cables first, then Wi-Fi sync.
-    /// poki-mcp tries them in that order (issue #609).
+    /// nivo-mcp tries them in that order (issue #609).
     pub async fn list_all_links() -> Result<Vec<(Phone, u32)>> {
         let mut mux = UsbmuxdConnection::default().await?;
         let mut all: Vec<(Phone, u32)> = mux
@@ -128,9 +128,9 @@ impl Phone {
 /// usbmuxd's connection factory, with one change: sessions open with the record the phone last
 /// accepted from this computer ([`pairing::settle`]) instead of whatever record usbmuxd holds.
 ///
-/// usbmuxd's record and the one Poki Setup saved can drift apart: Apple Devices on Windows or
+/// usbmuxd's record and the one Nivo Setup saved can drift apart: Apple Devices on Windows or
 /// Finder on the Mac may keep an old record the phone forgot (after Reset Location & Privacy, an
-/// erase or an update), or may not take the record Poki Setup gave it. Pairing then checked one
+/// erase or an update), or may not take the record Nivo Setup gave it. Pairing then checked one
 /// record and every later step (profiles, install, remote pairing) used the other, and failed
 /// with "not paired" right after pairing worked (#421). Only when nothing was settled in this run
 /// is usbmuxd's record used, as before.

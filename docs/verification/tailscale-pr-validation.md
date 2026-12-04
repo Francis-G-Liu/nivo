@@ -13,7 +13,7 @@ The added or modified tests in this PR are:
 | `Remote screen capture survives observation cancellation and daemon restart after new connections are refused` in `test/remote.test.mjs` | A later capture still works after an observation deadline and a daemon restart | Killing the persistent helper on observation cancellation or losing it on daemon restart | Yes: before the cancellation fix, the next screenshot failed with `Remote helper stopped before becoming ready.` |
 | `stdio reaches the authenticated local MCP service and rejects an absent device` in `test/protocol.test.mjs` | Default discovery stays limited while full HTTP discovery exposes the maintenance tools | Keeping the old full-catalog size after adding the two tools | Yes: full discovery returns 56 instead of 58 |
 | `an all-profile HTTP service still lets each stdio client choose its own list` in `test/protocol.test.mjs` | Per-client default/full catalog selection survives the HTTP bridge | Applying the default filter to the full client | Yes: the full catalog lacks the two added tools |
-| `Poki Agent opens its own MCP with the complete catalog even when the parent uses the default profile` in `test/protocol.test.mjs` | The independent Agent receives the full catalog | Losing the full profile when launching its own MCP client | Yes: the full catalog lacks the two added tools |
+| `Nivo Agent opens its own MCP with the complete catalog even when the parent uses the default profile` in `test/protocol.test.mjs` | The independent Agent receives the full catalog | Losing the full profile when launching its own MCP client | Yes: the full catalog lacks the two added tools |
 
 The protocol cases already existed; this PR updates their expected full-catalog size. The pasteboard, app-directory, and batch-input cases were reused without modification.
 
@@ -22,7 +22,7 @@ The protocol cases already existed; this PR updates their expected full-catalog 
 Tested on iPhone17,1 with iOS 27.3. The operator confirmed USB disconnection and cellular use.
 
 - After initialization over Wi-Fi, the same native session continued on 5G.
-- Restarting the Poki daemon preserved the helper. Settings launched, and `poki123 AbC 中文24680` was entered with exact accessibility readback and a matching screen capture inspected during the check. The field was subsequently cleared.
+- Restarting the Nivo daemon preserved the helper. Settings launched, and `nivo123 AbC 中文24680` was entered with exact accessibility readback and a matching screen capture inspected during the check. The field was subsequently cleared.
 - A failed explicit reconnect preserved the old usable session.
 - Disconnecting Tailscale caused capture to fail explicitly rather than return a cached frame.
 

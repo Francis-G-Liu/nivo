@@ -1,35 +1,35 @@
-// PokiRunnerHost: a small library loaded into Poki Runner (Xcode's XCTRunner host) before its own code.
+// NivoRunnerHost: a small library loaded into Nivo Runner (Xcode's XCTRunner host) before its own code.
 //
-// Started by Poki (through testmanagerd, with the XCTest session in the environment), XCTRunner runs
-// as always, and this library draws Poki Runner's in-use screen over XCTRunner's black window as soon
+// Started by Nivo (through testmanagerd, with the XCTest session in the environment), XCTRunner runs
+// as always, and this library draws Nivo Runner's in-use screen over XCTRunner's black window as soon
 // as the scene is up: the person sees what is going on and that the runner must stay open. The WDA
-// test calls PokiRunnerShowInUse too, once it serves.
+// test calls NivoRunnerShowInUse too, once it serves.
 //
 // Opened by hand from the home screen, XCTRunner's app delegate is emptied, so it starts no test: no
-// UI Automation, no passcode prompt. It shows a short screen with an Open Poki button.
+// UI Automation, no passcode prompt. It shows a short screen with an Open Nivo button.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
-static BOOL PokiStartedByTestManager(void) {
+static BOOL NivoStartedByTestManager(void) {
   NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
   // Any of these (some may be empty) means testmanagerd launched the runner for a test session.
   return env[@"XCTestSessionIdentifier"] != nil || env[@"XCTestConfigurationFilePath"] != nil ||
          env[@"XCTestBundlePath"] != nil || env[@"XCTestManagerVariant"] != nil;
 }
 
-static UIColor *PokiBlue(void) { return [UIColor colorWithRed:0x20/255.0 green:0x84/255.0 blue:0xFD/255.0 alpha:1]; }
+static UIColor *NivoBlue(void) { return [UIColor colorWithRed:0x20/255.0 green:0x84/255.0 blue:0xFD/255.0 alpha:1]; }
 
-static void PokiOpenPokiNow(void) {
-  [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"poki://"] options:@{} completionHandler:nil];
+static void NivoOpenNivoNow(void) {
+  [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"nivo://"] options:@{} completionHandler:nil];
 }
 
-static UIFont *PokiRounded(CGFloat size, UIFontWeight weight) {
+static UIFont *NivoRounded(CGFloat size, UIFontWeight weight) {
   UIFont *font = [UIFont systemFontOfSize:size weight:weight];
   UIFontDescriptor *rounded = [font.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];
   return rounded ? [UIFont fontWithDescriptor:rounded size:size] : font;
 }
 
-static UILabel *PokiLabel(NSString *text, UIFont *font, CGFloat alpha, NSTextAlignment alignment) {
+static UILabel *NivoLabel(NSString *text, UIFont *font, CGFloat alpha, NSTextAlignment alignment) {
   UILabel *label = [UILabel new];
   NSMutableParagraphStyle *paragraph = [NSMutableParagraphStyle new];
   paragraph.lineSpacing = 3;
@@ -44,11 +44,11 @@ static UILabel *PokiLabel(NSString *text, UIFont *font, CGFloat alpha, NSTextAli
 }
 
 /// One line with an icon, for the in-use screen's card.
-static UIView *PokiTip(NSString *symbol, NSString *text) {
+static UIView *NivoTip(NSString *symbol, NSString *text) {
   UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightSemibold]]];
   icon.tintColor = UIColor.whiteColor;
   icon.contentMode = UIViewContentModeCenter;
-  UILabel *label = PokiLabel(text, [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline], 0.95, NSTextAlignmentLeft);
+  UILabel *label = NivoLabel(text, [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline], 0.95, NSTextAlignmentLeft);
   UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[icon, label]];
   row.axis = UILayoutConstraintAxisHorizontal;
   row.alignment = UIStackViewAlignmentTop;
@@ -57,16 +57,16 @@ static UIView *PokiTip(NSString *symbol, NSString *text) {
   return row;
 }
 
-@interface PokiRunnerScreen : UIViewController
+@interface NivoRunnerScreen : UIViewController
 @property (nonatomic) BOOL inUse;
 @end
 
-@implementation PokiRunnerScreen
+@implementation NivoRunnerScreen
 
 - (void)viewDidLoad {
   [super viewDidLoad];
-  self.view.backgroundColor = PokiBlue();
-  self.view.accessibilityIdentifier = @"PokiRunnerScreen";
+  self.view.backgroundColor = NivoBlue();
+  self.view.accessibilityIdentifier = @"NivoRunnerScreen";
 
   UIImageView *bear = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"LaunchBear"]];
   bear.contentMode = UIViewContentModeScaleAspectFit;
@@ -76,19 +76,19 @@ static UIView *PokiTip(NSString *symbol, NSString *text) {
   bear.layer.shadowOffset = CGSizeMake(0, 10);
 
   NSMutableArray<UIView *> *views = [NSMutableArray arrayWithObject:bear];
-  UILabel *title = PokiLabel(self.inUse ? @"Poki is using\nthis iPhone" : @"Poki Runner", PokiRounded(30, UIFontWeightBold), 1, NSTextAlignmentCenter);
+  UILabel *title = NivoLabel(self.inUse ? @"Nivo is using\nthis iPhone" : @"Nivo Runner", NivoRounded(30, UIFontWeightBold), 1, NSTextAlignmentCenter);
   [views addObject:title];
-  UILabel *body = PokiLabel(self.inUse ? @"An agent is working on this iPhone through Poki. Poki Runner can stay in the background."
-                                       : @"Poki starts this helper when an agent needs your iPhone. There's nothing to do here.",
+  UILabel *body = NivoLabel(self.inUse ? @"An agent is working on this iPhone through Nivo. Nivo Runner can stay in the background."
+                                       : @"Nivo starts this helper when an agent needs your iPhone. There's nothing to do here.",
                             [UIFont preferredFontForTextStyle:UIFontTextStyleBody], 0.88, NSTextAlignmentCenter);
   [views addObject:body];
 
   UIView *card = nil;
   if (self.inUse) {
     UIStackView *tips = [[UIStackView alloc] initWithArrangedSubviews:@[
-      PokiTip(@"rectangle.stack.badge.minus", @"Don't close Poki Runner while the agent works. Closing it stops the agent."),
-      PokiTip(@"stop.circle", @"To stop, tap Stop in Poki or on the Live Activity."),
-      PokiTip(@"moon.zzz", @"When the agent goes quiet, Poki puts the runner to sleep by itself."),
+      NivoTip(@"rectangle.stack.badge.minus", @"Don't close Nivo Runner while the agent works. Closing it stops the agent."),
+      NivoTip(@"stop.circle", @"To stop, tap Stop in Nivo or on the Live Activity."),
+      NivoTip(@"moon.zzz", @"When the agent goes quiet, Nivo puts the runner to sleep by itself."),
     ]];
     tips.axis = UILayoutConstraintAxisVertical;
     tips.spacing = 14;
@@ -109,17 +109,17 @@ static UIView *PokiTip(NSString *symbol, NSString *text) {
 
   UIButtonConfiguration *style = UIButtonConfiguration.filledButtonConfiguration;
   style.baseBackgroundColor = UIColor.whiteColor;
-  style.baseForegroundColor = PokiBlue();
+  style.baseForegroundColor = NivoBlue();
   style.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
   style.buttonSize = UIButtonConfigurationSizeLarge;
   style.contentInsets = NSDirectionalEdgeInsetsMake(14, 28, 14, 28);
   style.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *attributes) {
     NSMutableDictionary *out = [attributes mutableCopy];
-    out[NSFontAttributeName] = PokiRounded(17, UIFontWeightSemibold);
+    out[NSFontAttributeName] = NivoRounded(17, UIFontWeightSemibold);
     return out;
   };
-  UIButton *open = [UIButton buttonWithConfiguration:style primaryAction:[UIAction actionWithTitle:@"Open Poki" image:nil identifier:nil handler:^(__kindof UIAction *action) {
-    PokiOpenPokiNow();
+  UIButton *open = [UIButton buttonWithConfiguration:style primaryAction:[UIAction actionWithTitle:@"Open Nivo" image:nil identifier:nil handler:^(__kindof UIAction *action) {
+    NivoOpenNivoNow();
   }]];
   [views addObject:open];
 
@@ -154,57 +154,57 @@ static UIView *PokiTip(NSString *symbol, NSString *text) {
 - (UIStatusBarStyle)preferredStatusBarStyle { return UIStatusBarStyleLightContent; }
 @end
 
-// MARK: In use (started by Poki)
+// MARK: In use (started by Nivo)
 
-static UIWindow *PokiInUseWindow;
+static UIWindow *NivoInUseWindow;
 
 /// Shows the in-use screen over XCTRunner's window on the first window scene. Safe to call more than
 /// once and from the WDA test.
-__attribute__((visibility("default"))) void PokiRunnerShowInUse(void) {
-  if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ PokiRunnerShowInUse(); }); return; }
-  if (PokiInUseWindow.windowScene) { return; }
+__attribute__((visibility("default"))) void NivoRunnerShowInUse(void) {
+  if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ NivoRunnerShowInUse(); }); return; }
+  if (NivoInUseWindow.windowScene) { return; }
   UIWindowScene *scene = nil;
   for (UIScene *candidate in UIApplication.sharedApplication.connectedScenes) {
     if ([candidate isKindOfClass:UIWindowScene.class]) { scene = (UIWindowScene *)candidate; break; }
   }
   if (!scene) { return; }
-  PokiRunnerScreen *screen = [PokiRunnerScreen new];
+  NivoRunnerScreen *screen = [NivoRunnerScreen new];
   screen.inUse = YES;
-  PokiInUseWindow = [[UIWindow alloc] initWithWindowScene:scene];
-  PokiInUseWindow.windowLevel = UIWindowLevelAlert + 1;
-  PokiInUseWindow.rootViewController = screen;
-  PokiInUseWindow.hidden = NO;
-  NSLog(@"PokiRunnerHost: showing the in-use screen");
+  NivoInUseWindow = [[UIWindow alloc] initWithWindowScene:scene];
+  NivoInUseWindow.windowLevel = UIWindowLevelAlert + 1;
+  NivoInUseWindow.rootViewController = screen;
+  NivoInUseWindow.hidden = NO;
+  NSLog(@"NivoRunnerHost: showing the in-use screen");
 }
 
 // MARK: Opened by hand
 
-static BOOL PokiYes(id self, SEL _cmd, ...) { return YES; }
-static id PokiNothing(id self, SEL _cmd, ...) { return nil; }
+static BOOL NivoYes(id self, SEL _cmd, ...) { return YES; }
+static id NivoNothing(id self, SEL _cmd, ...) { return nil; }
 
-/// Opened by hand, each scene gets Poki Runner's own screen, kept in XCTRunner's window property.
-static void PokiSceneWillConnect(id self, SEL _cmd, UIScene *scene, UISceneSession *session, UISceneConnectionOptions *options) {
+/// Opened by hand, each scene gets Nivo Runner's own screen, kept in XCTRunner's window property.
+static void NivoSceneWillConnect(id self, SEL _cmd, UIScene *scene, UISceneSession *session, UISceneConnectionOptions *options) {
   if (![scene isKindOfClass:UIWindowScene.class]) { return; }
   UIWindow *window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
-  window.rootViewController = [PokiRunnerScreen new];
+  window.rootViewController = [NivoRunnerScreen new];
   if ([self respondsToSelector:@selector(setWindow:)]) { [self performSelector:@selector(setWindow:) withObject:window]; }
   objc_setAssociatedObject(self, @selector(setWindow:), window, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   [window makeKeyAndVisible];
-  NSLog(@"PokiRunnerHost: showing Poki Runner's screen");
+  NSLog(@"NivoRunnerHost: showing Nivo Runner's screen");
 }
 
 /// Runs when the library loads, before XCTRunner's main. (Running a whole app from here instead would
 /// hold dyld's lock and hang.)
-__attribute__((constructor)) static void PokiRunnerHostTakeOver(void) {
-  if (PokiStartedByTestManager()) {
+__attribute__((constructor)) static void NivoRunnerHostTakeOver(void) {
+  if (NivoStartedByTestManager()) {
     // Cover XCTRunner's black window as soon as there is a scene; the WDA test calls this again.
     [NSNotificationCenter.defaultCenter addObserverForName:UISceneDidActivateNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-      PokiRunnerShowInUse();
+      NivoRunnerShowInUse();
     }];
     return;
   }
   Class delegate = objc_getClass("_XCTRunnerAppDelegate") ?: objc_getClass("XCTRunnerAppDelegate");
-  if (!delegate) { NSLog(@"PokiRunnerHost: no XCTRunner app delegate"); return; }
+  if (!delegate) { NSLog(@"NivoRunnerHost: no XCTRunner app delegate"); return; }
   // Kept: the window property (the scene's storyboard window lives in it) and the destructor.
   NSSet<NSString *> *keep = [NSSet setWithArray:@[@"window", @"setWindow:", @".cxx_destruct"]];
   unsigned int count = 0, emptied = 0;
@@ -214,10 +214,10 @@ __attribute__((constructor)) static void PokiRunnerHostTakeOver(void) {
     const char *types = method_getTypeEncoding(methods[i]);
     if ([keep containsObject:NSStringFromSelector(name)] || !strchr("v@cBqQi", types[0])) { continue; }
     BOOL yes = sel_isEqual(name, @selector(application:didFinishLaunchingWithOptions:)) || sel_isEqual(name, @selector(application:willFinishLaunchingWithOptions:));
-    method_setImplementation(methods[i], yes ? (IMP)PokiYes : (IMP)PokiNothing);
+    method_setImplementation(methods[i], yes ? (IMP)NivoYes : (IMP)NivoNothing);
     emptied++;
   }
   free(methods);
-  class_replaceMethod(delegate, @selector(scene:willConnectToSession:options:), (IMP)PokiSceneWillConnect, "v@:@@@");
-  NSLog(@"PokiRunnerHost: opened by hand; %u of %u XCTRunner delegate methods emptied", emptied, count);
+  class_replaceMethod(delegate, @selector(scene:willConnectToSession:options:), (IMP)NivoSceneWillConnect, "v@:@@@");
+  NSLog(@"NivoRunnerHost: opened by hand; %u of %u XCTRunner delegate methods emptied", emptied, count);
 }

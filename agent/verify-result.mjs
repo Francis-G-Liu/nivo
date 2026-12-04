@@ -1,4 +1,4 @@
-// Source: poki-app gateway/verify-result.mjs at 9b1c24d.
+// Source: nivo-app gateway/verify-result.mjs at 9b1c24d.
 import { PiSession } from './pi-session.mjs';
 
 export async function verifyResult({ prompt, success = true, summary, details, answer: answerPlan, trace, interactions = [], finalObservation = [], modelConfig, signal, onResponse = () => {}, onRequest = () => {}, onWarning = () => {} }) {

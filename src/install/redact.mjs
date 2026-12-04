@@ -11,14 +11,14 @@ const IDENTIFIER_KEYS = /^(?:udid|unique_chip_id|ecid|serial(?:_number)?|mux_id|
 const patterns = [
   [/-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----/g, '[pem removed]'],
   [/<data>[\s\S]*?<\/data>/g, '<data>[removed]</data>'],
-  [/\bpoki:\/\/[^\s"'<>)]+/g, '[poki link removed]'],
+  [/\bnivo:\/\/[^\s"'<>)]+/g, '[nivo link removed]'],
   [/\bhttps?:\/\/[^\s"'<>)]*workers\.dev[^\s"'<>)]*/g, '[relay removed]'],
   [/\b(Bearer|Basic)\s+[^\s"',]+/gi, '$1 [removed]'],
   [/\b(sk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/g, '[key removed]'],
   [/\b(token|secret|password|passwd|passcode|api[_-]?key|authorization|cookie)\b(["']?\s*[:=]\s*["']?)[^\s"',}&]+/gi, '$1$2[removed]'],
   [/([?&](?:secret|token|key|sig|code)=)[^&\s"']+/gi, '$1[removed]'],
-  // Poki Setup names the signed app after the Apple team and the phone: "Poki-<team id>-<UDID>.ipa".
-  [/\b(Poki-)[A-Z0-9]{10}(?=-[^\s\/"']*\.ipa\b)/g, '$1[team]'],
+  // Nivo Setup names the signed app after the Apple team and the phone: "Nivo-<team id>-<UDID>.ipa".
+  [/\b(Nivo-)[A-Z0-9]{10}(?=-[^\s\/"']*\.ipa\b)/g, '$1[team]'],
   [/\b(team_id|certificate_id|cert_request_id)(["']?\s*[:=]\s*["']?)[A-Za-z0-9]+/gi, '$1$2[removed]'],
   [/\b[0-9A-F]{8}-[0-9A-F]{16}\b/gi, '[udid]'],
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, '[uuid]'],
@@ -32,12 +32,12 @@ const patterns = [
   // Default phone names in other languages: "李雷的iPhone", "太郎のiPhone", "iPhone von Anna", "iPhone de Ana".
   [/[\p{L}\p{M}'’.-]+(?: [\p{L}\p{M}'’.-]+)?(?:的|の|의) ?(?:iPhone|iPad)/gu, '[device name]'],
   [/\b(?:iPhone|iPad) (?:von|de|di|van|av|af|från|fra|do|da|del|des) \p{Lu}[\p{L}\p{M}.'’-]*(?: \p{Lu}[\p{L}\p{M}.'’-]*)?/gu, '[device name]'],
-  // Poki Setup's log names the phone after "done pair:" in "<name> · iOS <version>" and "Poki <v> is on <name>".
+  // Nivo Setup's log names the phone after "done pair:" in "<name> · iOS <version>" and "Nivo <v> is on <name>".
   [/[^\s·]+(?: [^\s·]+){0,3}(?= · iOS \d)/g, '[device name]'],
-  [/\b(Poki [\d.]+ is on ).+$/gm, '$1[device name]'],
-  // A free Apple Account's team is named after its holder: "Signing Poki for <name>", "signed for <name>",
+  [/\b(Nivo [\d.]+ is on ).+$/gm, '$1[device name]'],
+  // A free Apple Account's team is named after its holder: "Signing Nivo for <name>", "signed for <name>",
   // "<name> (free, 7-day signing)", "<name> (Personal Team)".
-  [/\b(Signing Poki for |signed for )(?!\d+ days?\b)[^\n(]+?(?=\s*(?:\(|$))/gm, '$1[team name]'],
+  [/\b(Signing Nivo for |signed for )(?!\d+ days?\b)[^\n(]+?(?=\s*(?:\(|$))/gm, '$1[team name]'],
   [/(?:[\p{L}\p{M}'’.-]+ ){1,4}(?=\((?:free, 7-day signing|Personal Team)\))/gu, '[team name] '],
   // The development certificate list names the Mac, which usually carries its owner's name.
   [/\b(machine|computer_?name|host_?name)(\s*[=:]\s*)[^\n,;]+/gi, '$1$2[mac name]'],
@@ -69,7 +69,7 @@ export function knownValues(value, found = []) {
   return found;
 }
 
-// What Poki Setup itself remembers about each phone (state/phones.json under its home): the team id,
+// What Nivo Setup itself remembers about each phone (state/phones.json under its home): the team id,
 // bundle id, Apple Account and UDID, which its own log repeats.
 export async function setupKnownValues(setupHomes) {
   const found = [];

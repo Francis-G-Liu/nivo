@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Prepares the idevice checkout PokiLauncher builds against: the revision bin/setup pins, with
+# Prepares the idevice checkout NivoLauncher builds against: the revision bin/setup pins, with
 # native/patches/*.patch applied, in .deps/idevice-launcher. bin/setup's own .deps/idevice stays an
-# unmodified checkout, so setup and `poki update` keep working next to it. Safe to run again.
+# unmodified checkout, so setup and `nivo update` keep working next to it. Safe to run again.
 #   native/launcher/fetch-idevice.sh
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -21,7 +21,7 @@ if [ -e "$dir" ]; then
       exit 1
     }
   done
-  echo "idevice for PokiLauncher is ready in $dir"
+  echo "idevice for NivoLauncher is ready in $dir"
   exit 0
 fi
 
@@ -30,4 +30,4 @@ git init -q "$dir"
 git -C "$dir" fetch -q --depth 1 https://github.com/jkcoxson/idevice.git "$revision"
 git -C "$dir" checkout -q --detach FETCH_HEAD
 for patch in "${patches[@]}"; do git -C "$dir" apply "$patch"; done
-echo "idevice $revision with Poki's patches is ready in $dir"
+echo "idevice $revision with Nivo's patches is ready in $dir"

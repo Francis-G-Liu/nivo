@@ -34,14 +34,14 @@ pub struct Prepared {
 fn stop(message: &'static str) -> Error { Error::UpdateCheck(message) }
 
 fn check_installed(installed: &Installed, app: &device::install::InstalledApp, record: &keeper::Record) -> Result<()> {
-    if installed.schema != "poki.update/1" || installed.version != app.version || installed.build != app.build || installed.bundle_id != app.bundle_id {
-        return Err(stop("Poki's update information is missing or stale; open the installed Poki and retry update-only."));
+    if installed.schema != "nivo.update/1" || installed.version != app.version || installed.build != app.build || installed.bundle_id != app.bundle_id {
+        return Err(stop("Nivo's update information is missing or stale; open the installed Nivo and retry update-only."));
     }
     if installed.team.is_empty() || app.team.as_deref() != Some(installed.team.as_str()) || installed.team != record.team_id || installed.bundle_id != record.bundle_id {
-        return Err(stop("The installed app and this computer have different signing teams; keep Poki installed and use the original signing computer."));
+        return Err(stop("The installed app and this computer have different signing teams; keep Nivo installed and use the original signing computer."));
     }
     if installed.app_group != sign::team_app_group(&record.team_id) || installed.certificate_sha256.len() != 64 || !installed.certificate_sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(stop("Poki's app group or public signing identity cannot be verified; keep Poki installed and use its original update method."));
+        return Err(stop("Nivo's app group or public signing identity cannot be verified; keep Nivo installed and use its original update method."));
     }
     Ok(())
 }
@@ -60,16 +60,16 @@ fn check_target(installed: &Installed, unpacked: &sign::Unpacked, channel: relea
     let old = version_and_build(&installed.version, &installed.build);
     let new = version_and_build(&unpacked.version, &unpacked.build);
     if old.is_none() || new.is_none() || new <= old {
-        return Err(stop("The target release is not newer than the installed release. Keep Poki installed and wait for a newer Beta release."));
+        return Err(stop("The target release is not newer than the installed release. Keep Nivo installed and wait for a newer Beta release."));
     }
     if channel != release::Channel::Beta {
-        return Err(stop("The selected release is not a Beta update; keep Poki installed and check for a Beta release."));
+        return Err(stop("The selected release is not a Beta update; keep Nivo installed and check for a Beta release."));
     }
     if unpacked.bundles.first().map(|b| b.new_id.as_str()) != Some(installed.bundle_id.as_str()) || unpacked.app_group != installed.app_group {
-        return Err(stop("The target app identifier or app group differs from the installed app; keep Poki installed and use its original update method."));
+        return Err(stop("The target app identifier or app group differs from the installed app; keep Nivo installed and use its original update method."));
     }
     if installed.extensions.iter().any(|id| !unpacked.bundles.iter().skip(1).any(|b| &b.new_id == id)) {
-        return Err(stop("The target cannot preserve every installed extension; keep Poki installed and obtain an update that preserves those extensions."));
+        return Err(stop("The target cannot preserve every installed extension; keep Nivo installed and obtain an update that preserves those extensions."));
     }
     Ok(Target { version: unpacked.version.clone(), build: unpacked.build.clone() })
 }
@@ -81,35 +81,35 @@ pub async fn readback(udid: &str) -> Result<device::install::InstalledApp> {
 }
 
 async fn installed_app(phone: &device::Phone, record: &keeper::Record) -> Result<device::install::InstalledApp> {
-    device::install::find_apps(phone, crate::POKI_BUNDLE_ID).await?.into_iter().find(|app| app.bundle_id == record.bundle_id)
-        .ok_or_else(|| stop("The recorded Poki is not installed on this iPhone; check the selected phone and use first-install only if it has no existing Poki data."))
+    device::install::find_apps(phone, crate::NIVO_BUNDLE_ID).await?.into_iter().find(|app| app.bundle_id == record.bundle_id)
+        .ok_or_else(|| stop("The recorded Nivo is not installed on this iPhone; check the selected phone and use first-install only if it has no existing Nivo data."))
 }
 
 async fn public_snapshot(phone: &device::Phone, bundle: &str) -> Result<Installed> {
-    const HELLO: &str = "Documents/PokiSetup/poki-hello.json";
+    const HELLO: &str = "Documents/NivoSetup/nivo-hello.json";
     let read = async || -> Result<serde_json::Value> {
         let bytes = device::container::read_file(phone, bundle, HELLO).await?;
         Ok(serde_json::from_slice(&bytes)?)
     };
-    let before = read().await.map_err(|_| stop("Poki has no public update information; open a Poki build with update-only support and retry without reinstalling it."))?;
-    if before["update"]["schema"] != "poki.update/1" {
-        return Err(stop("This Poki build cannot report its signing identity and extensions; keep it installed and use its existing update method."));
+    let before = read().await.map_err(|_| stop("Nivo has no public update information; open a Nivo build with update-only support and retry without reinstalling it."))?;
+    if before["update"]["schema"] != "nivo.update/1" {
+        return Err(stop("This Nivo build cannot report its signing identity and extensions; keep it installed and use its existing update method."));
     }
     let nonce = uuid::Uuid::new_v4().to_string();
     let request = serde_json::to_vec(&serde_json::json!({"nonce": nonce}))?;
-    device::container::write_file(phone, bundle, "Documents/PokiSetup/update-request.json", &request).await?;
+    device::container::write_file(phone, bundle, "Documents/NivoSetup/update-request.json", &request).await?;
     let wait = async {
         loop {
             if let Ok(hello) = read().await {
                 if hello["update"]["nonce"].as_str() == Some(&nonce) {
-                    return serde_json::from_value(hello["update"].clone()).map_err(|_| stop("Poki's public update information is incomplete; keep it installed and ask for help with this build."));
+                    return serde_json::from_value(hello["update"].clone()).map_err(|_| stop("Nivo's public update information is incomplete; keep it installed and ask for help with this build."));
                 }
             }
             tokio::time::sleep(std::time::Duration::from_millis(250)).await;
         }
     };
     tokio::time::timeout(std::time::Duration::from_secs(10), wait).await
-        .map_err(|_| stop("Poki did not answer the update check; open Poki on the unlocked iPhone and retry update-only."))?
+        .map_err(|_| stop("Nivo did not answer the update check; open Nivo on the unlocked iPhone and retry update-only."))?
 }
 
 pub async fn prepare(signer: &mut setup::Signer, udid: Option<&str>, reporter: &Reporter) -> Result<Prepared> {
@@ -156,13 +156,13 @@ impl Prepared {
         check_installed(&installed, &current, &self.record)?;
         check_target(&installed, &self.unpacked, self.release.channel)?;
         if installed.certificate_sha256 != self.installed.certificate_sha256 {
-            return Err(stop("The installed signing identity changed during preparation; keep Poki installed and rerun update-only."));
+            return Err(stop("The installed signing identity changed during preparation; keep Nivo installed and rerun update-only."));
         }
         let out = crate::paths::cache_dir()?.join(format!("update-{}.ipa", uuid::Uuid::new_v4()));
         let built = signer.sign_update(&self.team, self.unpacked, &self.installed.certificate_sha256, &out, &Reporter::silent()).await
             .map_err(|e| match e {
                 Error::UpdateCheck(_) | Error::NeedsCode(_) => e,
-                _ => stop("The original signing identity could not prepare this update; keep Poki installed and check the original signing computer."),
+                _ => stop("The original signing identity could not prepare this update; keep Nivo installed and check the original signing computer."),
             })?;
         device::install::install_profiles(&self.phone, &built.profiles, reporter).await?;
         device::install::install_ipa(&self.phone, &built.ipa, true, reporter).await?;
@@ -178,21 +178,21 @@ mod tests {
 
     fn installed() -> Installed {
         Installed {
-            schema: "poki.update/1".into(), nonce: "fresh-request".into(), version: "0.4.0".into(), build: "100".into(),
-            channel: release::Channel::Alpha, team: "TESTTEAM".into(), bundle_id: "nz.zheha.poki.TESTTEAM".into(),
-            app_group: "group.nz.zheha.poki.TESTTEAM".into(), certificate_sha256: "a".repeat(64),
-            extensions: vec!["nz.zheha.poki.TESTTEAM.widgets".into()],
+            schema: "nivo.update/1".into(), nonce: "fresh-request".into(), version: "0.4.0".into(), build: "100".into(),
+            channel: release::Channel::Alpha, team: "TESTTEAM".into(), bundle_id: "com.francisliu.nivo.TESTTEAM".into(),
+            app_group: "group.com.francisliu.nivo.TESTTEAM".into(), certificate_sha256: "a".repeat(64),
+            extensions: vec!["com.francisliu.nivo.TESTTEAM.widgets".into()],
         }
     }
 
     fn target(version: &str, build: &str) -> sign::Unpacked {
         let dir = tempfile::tempdir().unwrap();
-        let app = dir.path().join("Poki.app");
-        let widget = app.join("PlugIns/PokiWidgets.appex");
+        let app = dir.path().join("Nivo.app");
+        let widget = app.join("PlugIns/NivoWidgets.appex");
         std::fs::create_dir_all(&widget).unwrap();
-        let info = serde_json::json!({"CFBundleIdentifier": "nz.zheha.poki", "CFBundleShortVersionString": version, "CFBundleVersion": build, "PokiAppGroup": "group.nz.zheha.poki"});
+        let info = serde_json::json!({"CFBundleIdentifier": "com.francisliu.nivo", "CFBundleShortVersionString": version, "CFBundleVersion": build, "NivoAppGroup": "group.com.francisliu.nivo"});
         plist::to_file_xml(app.join("Info.plist"), &info).unwrap();
-        plist::to_file_xml(widget.join("Info.plist"), &serde_json::json!({"CFBundleIdentifier": "nz.zheha.poki.widgets"})).unwrap();
+        plist::to_file_xml(widget.join("Info.plist"), &serde_json::json!({"CFBundleIdentifier": "com.francisliu.nivo.widgets"})).unwrap();
         let ipa = dir.path().join("target.ipa");
         sign::package_app(&app, &ipa).unwrap();
         sign::unpack(&ipa, "TESTTEAM", &Default::default(), &Reporter::silent()).unwrap()
@@ -242,24 +242,24 @@ mod tests {
         }
         assert!(check_target(&installed, &target, release::Channel::Alpha).unwrap_err().to_string().contains("Beta"));
         let mut changed = installed.clone();
-        changed.extensions.push("nz.zheha.poki.TESTTEAM.tunnel".into());
+        changed.extensions.push("com.francisliu.nivo.TESTTEAM.tunnel".into());
         assert!(check_target(&changed, &target, release::Channel::Beta).unwrap_err().to_string().contains("every installed extension"));
         let mut changed = installed.clone();
         changed.app_group = "group.custom".into();
         assert!(check_target(&changed, &target, release::Channel::Beta).unwrap_err().to_string().contains("app group"));
         let mut changed = installed;
-        changed.bundle_id = "custom.poki".into();
+        changed.bundle_id = "custom.nivo".into();
         assert!(check_target(&changed, &target, release::Channel::Beta).unwrap_err().to_string().contains("app identifier"));
     }
 
     #[test]
     fn installed_facts_must_match_phone_and_original_record() {
         let installed = installed();
-        let app = device::install::InstalledApp { bundle_id: installed.bundle_id.clone(), name: "Poki".into(), version: "0.4.0".into(), build: "100".into(), team: Some("TESTTEAM".into()), path: None };
+        let app = device::install::InstalledApp { bundle_id: installed.bundle_id.clone(), name: "Nivo".into(), version: "0.4.0".into(), build: "100".into(), team: Some("TESTTEAM".into()), path: None };
         let record: keeper::Record = serde_json::from_value(serde_json::json!({
             "udid": "fake-phone", "phone_name": "Fixture", "ios": "27.0", "apple_id": "fixture@example.invalid",
             "team_id": "TESTTEAM", "team_name": "Fixture", "team_is_free": true,
-            "bundle_id": "nz.zheha.poki.TESTTEAM", "app_group": "group.nz.zheha.poki.TESTTEAM",
+            "bundle_id": "com.francisliu.nivo.TESTTEAM", "app_group": "group.com.francisliu.nivo.TESTTEAM",
             "version": "0.3.0", "build": "90", "release_tag": "app-alpha-latest", "signed_at": 0,
             "profile_expires_at": 0, "pairing_handed_off": true,
         })).unwrap();

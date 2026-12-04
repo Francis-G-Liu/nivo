@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, failureKind, failureText, installClosingPoki, onProgress, type Account, type Handoff, type PhoneRow } from "../api";
+import { api, failureKind, failureText, installClosingNivo, onProgress, type Account, type Handoff, type PhoneRow } from "../api";
 import { progressLine, t } from "../i18n";
 import { Capsule, Card, ErrorBox, INSTALL_WEIGHTS, JobBar, Pill, Qr, useInterval, useSteps } from "../ui";
 
@@ -40,7 +40,7 @@ export default function Setup({ goAccount }: { goAccount: () => void }) {
     setRunning(true); setResult(null); setCertQuestion(null); reset();
     try {
       if (replaceCertificate) await api.approveCertificateReplacement();
-      const r = await installClosingPoki(phone.phone.udid, phone.facts?.name ?? t("Device"), false, null, null, reset);
+      const r = await installClosingNivo(phone.phone.udid, phone.facts?.name ?? t("Device"), false, null, null, reset);
       setResult({ notes: r.notes, handoff: r.handoff, name: r.record.phone_name, version: r.record.version });
     } catch (e) {
       const kind = failureKind(e);
@@ -68,8 +68,8 @@ export default function Setup({ goAccount }: { goAccount: () => void }) {
       <div className="hero" style={{ marginBottom: 24 }}>
         <img className="bear" src="/icon.png" alt="" />
         <div>
-          <h1>{t("Set up Poki on this device")}</h1>
-          <p className="page-sub" style={{ margin: 0 }}>{t("Poki requires iOS or iPadOS 18 or later.")}</p>
+          <h1>{t("Set up Nivo on this device")}</h1>
+          <p className="page-sub" style={{ margin: 0 }}>{t("Nivo requires iOS or iPadOS 18 or later.")}</p>
         </div>
       </div>
 
@@ -104,14 +104,14 @@ export default function Setup({ goAccount }: { goAccount: () => void }) {
         ) : (
           <div className="row between">
             <span className="muted small grow">{account?.name ?? account?.apple_id ?? ""}{account?.team_id ? ` · ${t("Team")} ${account.team_id}` : ""}</span>
-            <Capsule big={false} onClick={() => start()} disabled={!phone || running || !account?.signed_in}>{running ? t("Setting up…") : t("Set up Poki")}</Capsule>
+            <Capsule big={false} onClick={() => start()} disabled={!phone || running || !account?.signed_in}>{running ? t("Setting up…") : t("Set up Nivo")}</Capsule>
           </div>
         )}
       </Card>
 
       {(running || result != null || steps.some((s) => s.state === "failed")) && (
         <Card>
-          <JobBar steps={steps} running={running} weights={INSTALL_WEIGHTS} doneTitle="Poki is installed" detailsOnly={result != null} />
+          <JobBar steps={steps} running={running} weights={INSTALL_WEIGHTS} doneTitle="Nivo is installed" detailsOnly={result != null} />
         </Card>
       )}
       {certQuestion && (
@@ -127,15 +127,15 @@ export default function Setup({ goAccount }: { goAccount: () => void }) {
 
       {result && (
         <Card white>
-          <h2>{t("Poki is installed")}</h2>
-          <p style={{ margin: 0 }}>Poki {result.version} · {result.name}</p>
-          <p>{t("Open Poki on your device. If it says the developer is untrusted, go to Settings › General › VPN & Device Management and trust your Apple Account.")}</p>
+          <h2>{t("Nivo is installed")}</h2>
+          <p style={{ margin: 0 }}>Nivo {result.version} · {result.name}</p>
+          <p>{t("Open Nivo on your device. If it says the developer is untrusted, go to Settings › General › VPN & Device Management and trust your Apple Account.")}</p>
           {result.notes.map((n, i) => <p key={i} className="muted small" style={{ margin: "6px 0 0" }}>{progressLine(n)}</p>)}
           {result.handoff && (
             <div className="row" style={{ marginTop: 14, alignItems: "flex-start" }}>
               <Qr svg={result.handoff.qr_svg} />
               <div className="grow">
-                <p style={{ marginTop: 0 }}>{t("Scan this with the device's Camera (same Wi-Fi). Poki opens and takes the pairing file.")}</p>
+                <p style={{ marginTop: 0 }}>{t("Scan this with the device's Camera (same Wi-Fi). Nivo opens and takes the pairing file.")}</p>
                 <code className="small" style={{ userSelect: "text" }}>{result.handoff.link}</code>
               </div>
             </div>
@@ -163,7 +163,7 @@ function DeviceServiceCard({ text }: { text: string }) {
   return (
     <div className="note">
       <strong>{t("Install Apple Devices to connect the iPhone or iPad")}</strong>
-      <p className="small" style={{ margin: "6px 0 10px" }}>{t("Windows needs Apple's device driver to talk to an iPhone or iPad over the cable. It comes with Apple Devices from the Microsoft Store, or with iTunes from apple.com. Install one, open it once, then plug the device in again. Poki Setup checks again by itself.")}</p>
+      <p className="small" style={{ margin: "6px 0 10px" }}>{t("Windows needs Apple's device driver to talk to an iPhone or iPad over the cable. It comes with Apple Devices from the Microsoft Store, or with iTunes from apple.com. Install one, open it once, then plug the device in again. Nivo Setup checks again by itself.")}</p>
       <div className="row" style={{ gap: 8 }}>
         <Capsule onClick={() => openLink("ms-windows-store://pdp/?productid=9NP83LWLPZ9K")}>{t("Get Apple Devices")}</Capsule>
         <button className="link" onClick={() => openLink("https://www.apple.com/itunes/")}>{t("Download iTunes")}</button>

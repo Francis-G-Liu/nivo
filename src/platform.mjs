@@ -31,7 +31,7 @@ const physical = async (id, args, expect) => {
 };
 async function configuration(target, method, value) {
   if (target.remote) return nativeRequest(target, { op: 'configuration', method, ...(value === undefined ? {} : { value }) });
-  const { stdout } = await platformRun(join(root, 'build/poki-native'), ['--udid', target.id], { input: JSON.stringify({ op: 'configuration', method, ...(value === undefined ? {} : { value }) }) });
+  const { stdout } = await platformRun(join(root, 'build/nivo-native'), ['--udid', target.id], { input: JSON.stringify({ op: 'configuration', method, ...(value === undefined ? {} : { value }) }) });
   return JSON.parse(stdout);
 }
 
@@ -78,7 +78,7 @@ async function prepareSimulatorAccessibility(target) {
   const directory = join(target.dataPath, 'Library/Preferences');
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const path = join(directory, 'com.apple.Accessibility.plist');
-  const temporary = await mkdtemp(join(directory, '.poki-mcp-accessibility-'));
+  const temporary = await mkdtemp(join(directory, '.nivo-mcp-accessibility-'));
   const staged = join(temporary, 'preferences.plist');
   try {
     try { await copyFile(path, staged, constants.COPYFILE_EXCL); }
@@ -116,7 +116,7 @@ async function startSimulator(ctx, args) {
     checkWork();
     if (ctx.coordinator.owned(ctx)) throw new Error('Release the current device lease before creating another simulator.');
     ctx.access({ id: `simulator-model:${matches[0].id}` });
-    const id = await simctl(['create', `Poki MCP ${matches[0].name}`, matches[0].id, runtime.identifier]);
+    const id = await simctl(['create', `Nivo MCP ${matches[0].name}`, matches[0].id, runtime.identifier]);
     matches = [{ id, state: 'Shutdown' }];
     created = true;
   } else {
@@ -155,7 +155,7 @@ async function apps(target, includeSystem = false) {
       path: app.Path, executable: app.CFBundleExecutable,
     })).filter(app => includeSystem || !app.system);
   }
-  const { stdout } = await platformRun(join(root, 'build/poki-native'), ['--udid', target.id], { input: JSON.stringify({ op: 'list_apps' }), timeout: 95000 });
+  const { stdout } = await platformRun(join(root, 'build/nivo-native'), ['--udid', target.id], { input: JSON.stringify({ op: 'list_apps' }), timeout: 95000 });
   return JSON.parse(stdout).apps.filter(app => includeSystem || !app.system);
 }
 
@@ -324,13 +324,13 @@ async function applicationMutation(target, request, verify, timeout) {
     await chmod(directory, 0o700);
     const path = join(directory, `${request.staging_id}.json`);
     const record = { bundle_id: request.bundle_id, device_id: target.id,
-      device_staging_directory: `PublicStaging/poki-${request.staging_id}`, status: 'prepared' };
+      device_staging_directory: `PublicStaging/nivo-${request.staging_id}`, status: 'prepared' };
     await writeFile(path, JSON.stringify(record), { flag: 'wx', mode: 0o600 });
     recovery = { path, record };
   }
   let receipt = {}, result;
   try {
-    const { stdout } = await platformRun(join(root, 'build/poki-native'), ['--udid', target.id], {
+    const { stdout } = await platformRun(join(root, 'build/nivo-native'), ['--udid', target.id], {
       input: JSON.stringify(request), timeout: timeout ?? (request.op === 'install_app' ? 185000 : 95000),
     });
     receipt = JSON.parse(stdout);
@@ -362,28 +362,28 @@ async function applicationMutation(target, request, verify, timeout) {
 }
 
 // iOS will not replace an app while its process is alive: the install then waits on the phone
-// ("Updating Poki") until the helper gives up many minutes later. For Poki's own builds the process
+// ("Updating Nivo") until the helper gives up many minutes later. For Nivo's own builds the process
 // is ended first, and an install that makes no progress is cut short and tried once more. This is a
 // deliberate exception to "no install command is retried" (installation.rs): the stuck attempt never
 // returned a receipt, its helper is killed first, and each attempt stages under its own directory.
-const pokiBundlePrefix = 'nz.zheha.poki';
-const pokiInstallStuckMs = 90000;
-export const pokiStuckInstallError = 'Poki on the iPhone is stuck updating. Swipe Poki away on the phone and try again. (手机上的 Poki 卡住了更新，请在手机上划掉 Poki 后重试)';
-export const isPokiBundle = bundle => bundle.startsWith(pokiBundlePrefix);
+const nivoBundlePrefix = 'com.francisliu.nivo';
+const nivoInstallStuckMs = 90000;
+export const nivoStuckInstallError = 'Nivo on the iPhone is stuck updating. Swipe Nivo away on the phone and try again. (手机上的 Nivo 卡住了更新，请在手机上划掉 Nivo 后重试)';
+export const isNivoBundle = bundle => bundle.startsWith(nivoBundlePrefix);
 // Only this install's own 90-second limit counts; a caller that cancelled or ran out of time stops the work instead.
 // A receipt that says completed is never repeated, even when reading the app list back ran out of time.
 const installTimedOut = result => result.isError === true && result.stop_reason === 'timeout' && result.outcome !== 'completed' && !signal()?.aborted;
 
 // stop() ends the running app and attempt() runs one install; both are given so the order can be tested.
-export async function installPokiBuild({ stop, attempt }) {
+export async function installNivoBuild({ stop, attempt }) {
   const firstStop = await stop();
   const first = await attempt();
-  if (!installTimedOut(first)) return { ...first, poki_stop: firstStop };
+  if (!installTimedOut(first)) return { ...first, nivo_stop: firstStop };
   const secondStop = await stop();
   const second = await attempt();
-  if (!installTimedOut(second)) return { ...second, poki_stop: secondStop, install_retried: true };
-  return { ...second, isError: true, outcome: 'unknown', stop_reason: 'unknown', install_retried: true, error: pokiStuckInstallError,
-    instruction: `${pokiStuckInstallError} The update may still finish on the phone: inspect list_apps before another install.`,
+  if (!installTimedOut(second)) return { ...second, nivo_stop: secondStop, install_retried: true };
+  return { ...second, isError: true, outcome: 'unknown', stop_reason: 'unknown', install_retried: true, error: nivoStuckInstallError,
+    instruction: `${nivoStuckInstallError} The update may still finish on the phone: inspect list_apps before another install.`,
     ...(first.recovery_record ? { earlier_recovery_record: first.recovery_record } : {}) };
 }
 
@@ -437,10 +437,10 @@ async function install(target, value) {
         return { installed: true, ...app };
       };
       const request = { op: 'install_app', ipa_path: archive, bundle_id: bundle };
-      if (!isPokiBundle(bundle)) return await applicationMutation(target, request, verify);
-      return await installPokiBuild({
+      if (!isNivoBundle(bundle)) return await applicationMutation(target, request, verify);
+      return await installNivoBuild({
         stop: () => stopInstalledApp(target, bundle),
-        attempt: () => applicationMutation(target, request, verify, pokiInstallStuckMs),
+        attempt: () => applicationMutation(target, request, verify, nivoInstallStuckMs),
       });
     }
     const app = (await apps(target, true)).find(app => app.bundle_id === bundle);

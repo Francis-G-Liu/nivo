@@ -2,9 +2,9 @@
 
 The standalone Rust program in `native/bridge/` uses the public protocol interfaces of the pinned `idevice` revision without modifying upstream. Media session initialization adapts MIT-licensed code from `jkcoxson/idevice`. The source files retain provenance, and `LICENSE.idevice` retains the license.
 
-Build with `./bin/build-native`. This remaps build paths before producing `build/poki-native`.
+Build with `./bin/build-native`. This remaps build paths before producing `build/nivo-native`.
 
-Run `build/poki-native --udid ID` and send one JSON object through standard input. Success returns JSON on standard output. Failure returns JSON on standard error and exits with code 1. The overall command timeout is 90 seconds.
+Run `build/nivo-native --udid ID` and send one JSON object through standard input. Success returns JSON on standard output. Failure returns JSON on standard error and exits with code 1. The overall command timeout is 90 seconds.
 
 | op | Parameters | Behavior |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Run `build/poki-native --udid ID` and send one JSON object through standard inpu
 | `key` | `key`, `modifiers=[]`, `count=1` | Send a keyboard combination with command/control/option/shift modifiers. |
 | `button` | `button`, `count=1`, `interval_ms=120` | Send home, lock/power, volume_up, volume_down, mute, or siri. The internal keyboard value toggles the software keyboard. |
 | `type_text` | `text`, `clear=false`, `submit=false`, `target` | Paste Unicode through the clipboard and Command-V, optionally clearing first and sending Return afterward. |
-| `type_keys` | `text`, `clear=false` | Type `text` as US-layout hardware key presses on one keyboard session, with no pasteboard (`POKI_TYPE_KEY_MS` between reports, default 12). At most 2000 characters; a character with no key is refused before anything is sent, so the caller can fall back to `type_text`. `clear` sends Command-A and Delete first. |
+| `type_keys` | `text`, `clear=false` | Type `text` as US-layout hardware key presses on one keyboard session, with no pasteboard (`NIVO_TYPE_KEY_MS` between reports, default 12). At most 2000 characters; a character with no key is refused before anything is sent, so the caller can fall back to `type_text`. `clear` sends Command-A and Delete first. |
 | `pasteboard` | `action`, `text?` | `get` the general pasteboard's text, list its `items` (`index`, `uti`, `state`, `size`), or `set` it to `text` (at most 1 MiB). Used to save and restore the user's clipboard around a paste. Pasteboard data is neither logged nor written to files. |
 | `app_for_pid` | `pid` | Name the app running as `pid` through AppService's process list and the installed bundle paths. Returns `{pid, running, executable?, bundle_id, name}`; `bundle_id` is null when no installed bundle contains the executable, such as SpringBoard. |
 
@@ -83,11 +83,11 @@ Launch failures preserve the send boundary. Connection or name-resolution failur
 
 Installation and removal use the paired InstallationProxy service. Installation first uploads through AFC into a fresh random staging directory. After Complete, MCP verifies the application inventory. Unknown outcomes, including network interruption, stop the batch without replay. An unknown installation keeps its staged input and reports the exact path for later read-only confirmation and cleanup. iOS still decides signature validity and authorization.
 
-Before sending an installation, the host creates a mode-0600 recovery record at `install/operations/<UUID>.json` beneath its mode-0700 state directory. It records the necessary bundle, device identifier, and `PublicStaging/poki-<UUID>` path. The native program accepts only a canonical version-4 UUID, checks that the directory is absent, and creates it exclusively. Cancellation, lease expiry, or response loss keeps the record. A prepared record does not prove the device directory was created. The record is removed only after confirmed staging deletion; unrelated staging directories are never scanned or automatically deleted. If inventory verification fails after Complete, the result retains `outcome=completed`, `inventory_verified=false`, `verification_outcome=unknown`, and the stop reason.
+Before sending an installation, the host creates a mode-0600 recovery record at `install/operations/<UUID>.json` beneath its mode-0700 state directory. It records the necessary bundle, device identifier, and `PublicStaging/nivo-<UUID>` path. The native program accepts only a canonical version-4 UUID, checks that the directory is absent, and creates it exclusively. Cancellation, lease expiry, or response loss keeps the record. A prepared record does not prove the device directory was created. The record is removed only after confirmed staging deletion; unrelated staging directories are never scanned or automatically deleted. If inventory verification fails after Complete, the result retains `outcome=completed`, `inventory_verified=false`, `verification_outcome=unknown`, and the stop reason.
 
 ## Persistent input sessions
 
-The daemon uses `poki-native --local-server ID SOCKET` for USB and local Wi-Fi devices. The helper accepts the same single-request Unix socket protocol as `--remote-server CONFIG SOCKET`. Each accepted connection receives a PID greeting before sending one JSON request. The helper executes requests serially and keeps the device tunnel and input media session between calls. Audio and video packets are consumed and discarded; this path does not cache screenshots or accessibility trees.
+The daemon uses `nivo-native --local-server ID SOCKET` for USB and local Wi-Fi devices. The helper accepts the same single-request Unix socket protocol as `--remote-server CONFIG SOCKET`. Each accepted connection receives a PID greeting before sending one JSON request. The helper executes requests serially and keeps the device tunnel and input media session between calls. Audio and video packets are consumed and discarded; this path does not cache screenshots or accessibility trees.
 
 The input media session waits for its initial one-second warmup once. Each input still holds its touch connection for 300 milliseconds. `release_input` closes the media session when a remote input operation or group ends, as well as before screen recording starts or resumes. An idle helper also releases an open media session after one second without requests (or five seconds after the last input during continuous read-only polling) while keeping the tunnel open, so an idle session does not keep `DisplayService` active and block the iPhone's camera or microphone; the next input after a release reconnects `DisplayService` and waits for its one-second warmup again. Input errors and cancelled input requests discard that media session. A request is never replayed after its input may have been written.
 
@@ -95,7 +95,7 @@ A kept tunnel can die while the helper idles, for example when the cable is pull
 
 Local helpers belong to one daemon and stop when its stdin pipe closes. The daemon also terminates its local helpers during shutdown. Remote helpers remain detached across daemon restarts and close through `disconnect_device`, preserving the existing remote reconnection behavior. A new local request can recreate a crashed helper; the interrupted request remains failed. A local helper finishes a read before it serves the next request, so when the daemon cancels or times out a local read, it terminates that helper and waits for it to exit, as it used to end a one-shot read process. The next request starts a new helper. A cancelled local input keeps the helper, discards its media session, and reports an unknown outcome without replay. A launch or input whose helper cannot reach the device returns `outcome=not_sent`.
 
-`POKI_MCP_NATIVE_TRACE=1` includes helper startup and native media stages in the isolated daemon's stderr. `node bin/verify-native-session.mjs` checks the compiled helper's PID greeting, unsent launch and tap, owner-exit handling, and socket cleanup without connecting to a phone. `cargo test` in `native/bridge` runs a real tunnel adapter against a simulated phone: a pulled cable, a phone that stops answering, a reset service on a phone that still answers, and a tunnel that dies after a touch reached the phone.
+`NIVO_MCP_NATIVE_TRACE=1` includes helper startup and native media stages in the isolated daemon's stderr. `node bin/verify-native-session.mjs` checks the compiled helper's PID greeting, unsent launch and tap, owner-exit handling, and socket cleanup without connecting to a phone. `cargo test` in `native/bridge` runs a real tunnel adapter against a simulated phone: a pulled cable, a phone that stops answering, a reset service on a phone that still answers, and a tunnel that dies after a touch reached the phone.
 
 ## Screen text recognition
 
@@ -113,6 +113,6 @@ It recognizes a doubled copy of the frame when the screenshot is narrow, because
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `POKI_OCR_LANGS` | `chi_sim+eng` | tesseract language packs |
-| `POKI_OCR_PSM` | `11` | tesseract page mode; `11` is sparse text, which is what a screen is |
-| `POKI_OCR_UPSCALE` | `2` | recognize a doubled copy and halve the boxes; `1` is faster and blinder |
+| `NIVO_OCR_LANGS` | `chi_sim+eng` | tesseract language packs |
+| `NIVO_OCR_PSM` | `11` | tesseract page mode; `11` is sparse text, which is what a screen is |
+| `NIVO_OCR_UPSCALE` | `2` | recognize a doubled copy and halve the boxes; `1` is faster and blinder |

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { root } from '../src/config.mjs';
 
 test('remote setup persists a Bonjour host for future resolution and preserves IP setups', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'poki-remote-setup-'));
+  const dir = await mkdtemp(join(tmpdir(), 'nivo-remote-setup-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(join(dir, 'bin'));
   await mkdir(join(dir, 'src'));
@@ -26,7 +26,7 @@ else console.log(JSON.stringify([{id:'synthetic-phone',connection:'USB'}]));
   for (const name of ['python3', 'idevice']) await writeFile(join(dir, 'bin', name), fake, { mode: 0o755 });
   const run = (host, state) => spawnSync(process.execPath, [join(dir, 'bin/prepare-remote.mjs'), 'synthetic-phone', host], {
     encoding: 'utf8', env: { ...process.env, PATH: join(dir, 'bin') + ':' + process.env.PATH,
-      POKI_MCP_STATE_DIR: state, IDEVICE_TOOLS: join(dir, 'bin/idevice'), SETUP_CALLS: log },
+      NIVO_MCP_STATE_DIR: state, IDEVICE_TOOLS: join(dir, 'bin/idevice'), SETUP_CALLS: log },
   });
   for (const [index, host] of ['phone.local', 'Phone-2.local.', '192.0.2.1', 'fd00::1', 'fe80::1%en0', 'fe80::1%4'].entries()) {
     const state = join(dir, 'state-' + index);

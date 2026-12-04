@@ -11,7 +11,7 @@ const resumeInput = process.argv.includes('--resume-input');
 if (!device) throw new Error('Usage: verify-fixture.mjs QA_SIMULATOR_UDID');
 const directory = join(root, '.runtime', `acceptance-${Date.now()}`);
 await mkdir(directory, { recursive: true, mode: 0o700 });
-const client = new Client({ name: 'poki-mcp-real-acceptance', version: '0.2.0' });
+const client = new Client({ name: 'nivo-mcp-real-acceptance', version: '0.2.0' });
 const records = [];
 const started = Date.now();
 async function call(name, args = {}) {
@@ -38,15 +38,15 @@ const find = async name => {
 };
 const awaitText = text => call('wait_for', { text, timeout_seconds: 5 });
 try {
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(root, 'src/stdio.mjs')], env: { ...process.env, POKI_MCP_SESSION: `fixture-${Date.now()}` } }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(root, 'src/stdio.mjs')], env: { ...process.env, NIVO_MCP_SESSION: `fixture-${Date.now()}` } }));
   const listing = await call('list_devices');
-  assert.ok(listing.devices.some(d => d.id === device && d.kind === 'simulator' && d.name === 'Poki MCP QA'), 'Only operate the dedicated QA simulator');
+  assert.ok(listing.devices.some(d => d.id === device && d.kind === 'simulator' && d.name === 'Nivo MCP QA'), 'Only operate the dedicated QA simulator');
   await call('select_device');
-  await call('launch_app', { bundle_id: 'local.pokimcp.fixture', ...(resumeInput ? {} : { arguments: ['-MCPReset', 'YES'] }) });
+  await call('launch_app', { bundle_id: 'local.nivomcp.fixture', ...(resumeInput ? {} : { arguments: ['-MCPReset', 'YES'] }) });
   const info = await call('get_device_info');
   assert.ok(info.screen.scale > 1 && info.screen.width > 100);
   const foreground = await call('get_foreground_app');
-  assert.equal(foreground.bundle_id, 'local.pokimcp.fixture');
+  assert.equal(foreground.bundle_id, 'local.nivomcp.fixture');
   if (!resumeInput) {
   await awaitText('Count: 0');
   await call('take_screenshot');
@@ -71,7 +71,7 @@ try {
   await call('tap_text', { text: 'Show Alert' }); await awaitText('Test Alert');
   await call('handle_alert', { action: 'accept' }); await awaitText('Alert accepted');
   await call('tap_text', { text: 'Open Detail' }); await awaitText('Detail');
-  await call('go_back'); await awaitText('Poki MCP Test');
+  await call('go_back'); await awaitText('Nivo MCP Test');
   // Returning to the text field can bring its keyboard back over the lower controls.
   await call('hide_keyboard');
   const slider = (await find('test-slider')).frame;
@@ -92,7 +92,7 @@ try {
   await call('take_screenshot');
   await call('press_button', { button: 'home' });
   assert.equal((await call('get_foreground_app')).bundle_id, 'com.apple.springboard');
-  await call('launch_app', { bundle_id: 'local.pokimcp.fixture' });
+  await call('launch_app', { bundle_id: 'local.nivomcp.fixture' });
   await call('system_gesture', { gesture: 'go_home' });
   assert.equal((await call('get_foreground_app')).bundle_id, 'com.apple.springboard');
   await writeFile(join(directory, 'PASSED'), `${resumeInput ? 'Core acceptance continued from input' : 'Core interaction acceptance'} passed in ${Date.now()-started} ms\n`, {mode:0o600});

@@ -1,9 +1,9 @@
 #!/bin/bash
-# Brands a built WebDriverAgentRunner-Runner.app as Poki Runner, at build time on macOS (needs Xcode's
+# Brands a built WebDriverAgentRunner-Runner.app as Nivo Runner, at build time on macOS (needs Xcode's
 # actool and ibtool): the runner's own home-screen icon (a full-bleed 1024 px render, distinct from the
-# Poki app's), the display name Poki Runner, and a launch screen with the bear on brand blue. The app is
+# Nivo app's), the display name Nivo Runner, and a launch screen with the bear on brand blue. The app is
 # unsigned here; it is signed when it is installed.
-#   brand.sh <path/to/WebDriverAgentRunner-Runner.app> <path/to/poki-icon.png> [<path/to/AppIcon-1024.png>]
+#   brand.sh <path/to/WebDriverAgentRunner-Runner.app> <path/to/nivo-icon.png> [<path/to/AppIcon-1024.png>]
 # Without the third argument the icon is the bear composed on brand blue.
 set -euo pipefail
 APP="$1"; ICON="$2"; APPICON="${3:-}"
@@ -16,15 +16,15 @@ PLIST="$APP/Info.plist"
 # The asset catalog: a single-size 1024 px app icon on blue, and the bear for the launch screen.
 CAT="$WORK/Brand.xcassets"
 mkdir -p "$CAT/AppIcon.appiconset" "$CAT/LaunchBear.imageset"
-echo '{"info":{"version":1,"author":"poki"}}' > "$CAT/Contents.json"
+echo '{"info":{"version":1,"author":"nivo"}}' > "$CAT/Contents.json"
 if [ -n "$APPICON" ]; then cp "$APPICON" "$CAT/AppIcon.appiconset/icon-1024.png"
 else swift "$HERE/compose.swift" "$ICON" "$CAT/AppIcon.appiconset/icon-1024.png" 1024 0.78 "$BLUE"; fi
 cat > "$CAT/AppIcon.appiconset/Contents.json" <<'JSON'
-{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"poki"}}
+{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"nivo"}}
 JSON
 swift "$HERE/compose.swift" "$ICON" "$CAT/LaunchBear.imageset/bear@3x.png" 600 1.0
 cat > "$CAT/LaunchBear.imageset/Contents.json" <<'JSON'
-{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"poki"}}
+{"images":[{"filename":"bear@3x.png","idiom":"universal","scale":"3x"}],"info":{"version":1,"author":"nivo"}}
 JSON
 
 MIN="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST" 2>/dev/null || echo 15.0)"
@@ -38,12 +38,12 @@ for key in CFBundleIcons CFBundleIcons~ipad; do /usr/libexec/PlistBuddy -c "Dele
 xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" "$HERE/LaunchScreen.storyboard" \
   --minimum-deployment-target "$MIN" --target-device iphone --target-device ipad --errors --warnings
 # The test host has no screen of its own (opened by hand it is black), so it gets this one as its main
-# interface: the bear and a line saying Poki starts it. It changes nothing for the test session.
+# interface: the bear and a line saying Nivo starts it. It changes nothing for the test session.
 xcrun ibtool --compile "$APP/RunnerInfo.storyboardc" "$HERE/RunnerInfo.storyboard" \
   --minimum-deployment-target "$MIN" --target-device iphone --target-device ipad --errors --warnings
 
 set_key() { plutil -replace "$1" -string "$2" "$PLIST"; }
-set_key CFBundleDisplayName "Poki Runner"
+set_key CFBundleDisplayName "Nivo Runner"
 set_key UILaunchStoryboardName LaunchScreen
 set_key UIMainStoryboardFile RunnerInfo
 # The XCTest host declares a scene (delegate _XCTRunnerAppDelegate), so UIKit takes the storyboard from

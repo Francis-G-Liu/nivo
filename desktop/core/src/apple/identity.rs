@@ -45,7 +45,7 @@ pub fn key_for(team: &str) -> Result<(Vec<u8>, bool)> {
     Ok((key.to_pkcs8_der().map_err(|e| Error::msg(e.to_string()))?.as_bytes().to_vec(), true))
 }
 
-/// Takes a team key another app made (Poki Setup hands its key to Poki on the iPhone), so both
+/// Takes a team key another app made (Nivo Setup hands its key to Nivo on the iPhone), so both
 /// sign with the one development certificate a free team allows. Replaces any key kept for the team.
 pub fn import_key(team: &str, key_pkcs8_pem: &str) -> Result<()> {
     let key = RsaPrivateKey::from_pkcs8_pem(key_pkcs8_pem.trim()).map_err(|e| Error::msg(format!("the signing key is not a PKCS#8 RSA key: {e}")))?;
@@ -89,11 +89,11 @@ pub(crate) async fn update_certificate(portal: &mut Portal<'_>, team: &str, fing
 fn select_update_certificate(certificates: Vec<Certificate>, fingerprint: &str) -> Result<Certificate> {
     use sha2::{Digest, Sha256};
     certificates.into_iter().find(|c| hex::encode(Sha256::digest(&c.der)) == fingerprint && days_left(&c.der).unwrap_or(-1) > 1)
-        .ok_or_else(|| Error::UpdateCheck("The original signing certificate is unavailable or expiring; keep Poki installed and renew it with its original signing identity."))
+        .ok_or_else(|| Error::UpdateCheck("The original signing certificate is unavailable or expiring; keep Nivo installed and renew it with its original signing identity."))
 }
 
 /// A throwaway identity with a self-signed "Apple Development" certificate, for checking the
-/// signing pipeline without an Apple Account (`poki-setup selftest-sign`). iOS won't trust it.
+/// signing pipeline without an Apple Account (`nivo-setup selftest-sign`). iOS won't trust it.
 pub fn self_signed(team: &str) -> Result<Identity> {
     let mut rng = rand::thread_rng();
     let key = RsaPrivateKey::new(&mut rng, 2048).map_err(|e| Error::msg(format!("could not make a key: {e}")))?;
@@ -101,9 +101,9 @@ pub fn self_signed(team: &str) -> Result<Identity> {
     let kp = rcgen_key(&der)?;
     let mut params = rcgen::CertificateParams::new(Vec::<String>::new()).map_err(|e| Error::msg(e.to_string()))?;
     let mut dn = rcgen::DistinguishedName::new();
-    dn.push(rcgen::DnType::CommonName, format!("Apple Development: Poki Setup Self-Test ({team})"));
+    dn.push(rcgen::DnType::CommonName, format!("Apple Development: Nivo Setup Self-Test ({team})"));
     dn.push(rcgen::DnType::OrganizationalUnitName, team);
-    dn.push(rcgen::DnType::OrganizationName, "Poki Setup Self-Test");
+    dn.push(rcgen::DnType::OrganizationName, "Nivo Setup Self-Test");
     dn.push(rcgen::DnType::CountryName, "US");
     params.distinguished_name = dn;
     params.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::CodeSigning];
@@ -113,7 +113,7 @@ pub fn self_signed(team: &str) -> Result<Identity> {
     let cert = params.self_signed(&kp).map_err(|e| Error::msg(e.to_string()))?;
     Ok(Identity {
         team_id: team.to_string(),
-        certificate: crate::apple::portal::Certificate { certificate_id: "selftest".into(), serial_number: "01".into(), name: "Poki Setup Self-Test".into(), machine_name: "selftest".into(), der: cert.der().to_vec() },
+        certificate: crate::apple::portal::Certificate { certificate_id: "selftest".into(), serial_number: "01".into(), name: "Nivo Setup Self-Test".into(), machine_name: "selftest".into(), der: cert.der().to_vec() },
         key_pkcs8: der,
     })
 }
@@ -201,12 +201,12 @@ pub fn csr_pem(key_pkcs8: &[u8], common_name: &str) -> Result<String> {
     csr.pem().map_err(|e| Error::msg(e.to_string()))
 }
 
-/// The certificate Poki Setup would replace when the team is at Apple's limit: one made by Poki
-/// Setup or Poki, the soonest to expire first.
+/// The certificate Nivo Setup would replace when the team is at Apple's limit: one made by Nivo
+/// Setup or Nivo, the soonest to expire first.
 fn replacement_candidate(certs: &[Certificate]) -> Option<&Certificate> {
     certs
         .iter()
-        .filter(|c| c.machine_name.starts_with("Poki Setup") || c.machine_name.starts_with("Poki on") || c.name.contains("Poki"))
+        .filter(|c| c.machine_name.starts_with("Nivo Setup") || c.machine_name.starts_with("Nivo on") || c.name.contains("Nivo"))
         .min_by_key(|c| days_left(&c.der).unwrap_or(i64::MIN))
 }
 
@@ -233,7 +233,7 @@ fn set_replacement(team: &str, r: Option<&Replacement>) -> Result<()> {
     Ok(())
 }
 
-/// The person agreed to replace the certificate Poki Setup last asked about (on every team it
+/// The person agreed to replace the certificate Nivo Setup last asked about (on every team it
 /// asked for). The next install or renewal revokes exactly that certificate, and only that one.
 /// Returns how many it approved; 0 means nothing was waiting.
 pub fn approve_replacement() -> Result<usize> {
@@ -282,7 +282,7 @@ impl std::fmt::Display for CertificateToReplace {
         };
         write!(
             f,
-            "Your Apple Account already has its development certificate: “{}”{made_by}, serial {}; {ends}. Poki Setup on this computer cannot use it, because its key is on the computer or app that made it. Replacing it lets this computer sign Poki, but every app that certificate signed stops opening, on every iPhone and iPad, until it is installed again from here. If another computer still signs Poki for you, sign with that one instead. Choose Replace Certificate to go ahead.",
+            "Your Apple Account already has its development certificate: “{}”{made_by}, serial {}; {ends}. Nivo Setup on this computer cannot use it, because its key is on the computer or app that made it. Replacing it lets this computer sign Nivo, but every app that certificate signed stops opening, on every iPhone and iPad, until it is installed again from here. If another computer still signs Nivo for you, sign with that one instead. Choose Replace Certificate to go ahead.",
             self.name, self.serial
         )
     }
@@ -302,8 +302,8 @@ pub async fn ensure(portal: &mut Portal<'_>, team: &str, reporter: &crate::Repor
     }
     reporter.note("identity", "Asking Apple for a signing certificate for this computer");
     let machine_id = machine_id()?;
-    let machine_name = if crate::vault::installed().is_some() { format!("Poki on {}", hostname()) } else { format!("Poki Setup on {}", hostname()) };
-    let csr = csr_pem(&key, "Poki Setup")?;
+    let machine_name = if crate::vault::installed().is_some() { format!("Nivo on {}", hostname()) } else { format!("Nivo Setup on {}", hostname()) };
+    let csr = csr_pem(&key, "Nivo Setup")?;
     let submitted = match portal.submit_csr(team, &csr, &machine_id, &machine_name).await {
         Ok(c) => {
             set_replacement(team, None)?;
@@ -379,7 +379,7 @@ fn machine_id() -> Result<String> {
 }
 
 pub fn hostname() -> String {
-    if let Ok(name) = std::env::var("POKI_DEVICE_NAME") {
+    if let Ok(name) = std::env::var("NIVO_DEVICE_NAME") {
         if !name.trim().is_empty() {
             return name;
         }
@@ -405,7 +405,7 @@ mod tests {
         let (again, fresh2) = key_for("TESTTEAM").unwrap();
         assert!(!fresh2);
         assert_eq!(key, again);
-        let pem = csr_pem(&key, "Poki Setup").unwrap();
+        let pem = csr_pem(&key, "Nivo Setup").unwrap();
         assert!(pem.contains("BEGIN CERTIFICATE REQUEST"));
         // A self-signed cert from the same key matches; another key's does not.
         let kp = rcgen_key(&key).unwrap();
@@ -426,11 +426,11 @@ mod replacement_tests {
     }
 
     #[test]
-    fn only_poki_certificates_are_candidates() {
+    fn only_nivo_certificates_are_candidates() {
         assert!(replacement_candidate(&[cert("1", "Xcode on Mac", "Apple Development: Jane")]).is_none());
-        let list = [cert("1", "Xcode on Mac", "Apple Development: Jane"), cert("2", "Poki Setup on Mac", "Apple Development: Jane")];
+        let list = [cert("1", "Xcode on Mac", "Apple Development: Jane"), cert("2", "Nivo Setup on Mac", "Apple Development: Jane")];
         assert_eq!(replacement_candidate(&list).unwrap().serial_number, "2");
-        assert_eq!(replacement_candidate(&[cert("3", "Poki on iPhone", "x")]).unwrap().serial_number, "3");
+        assert_eq!(replacement_candidate(&[cert("3", "Nivo on iPhone", "x")]).unwrap().serial_number, "3");
     }
 
     #[test]
@@ -448,11 +448,11 @@ mod replacement_tests {
 
     #[test]
     fn the_question_names_the_certificate_and_what_stops() {
-        let certificate = CertificateToReplace::from(&cert("5F00", "Poki Setup on Old Mac", "Apple Development: Jane"));
+        let certificate = CertificateToReplace::from(&cert("5F00", "Nivo Setup on Old Mac", "Apple Development: Jane"));
         let m = certificate.to_string();
-        assert!(m.contains("Poki Setup on Old Mac") && m.contains("5F00") && m.contains("stops opening") && m.contains("Replace Certificate"));
+        assert!(m.contains("Nivo Setup on Old Mac") && m.contains("5F00") && m.contains("stops opening") && m.contains("Replace Certificate"));
         assert_eq!(serde_json::to_value(certificate).unwrap(), serde_json::json!({
-            "name": "Apple Development: Jane", "serial": "5F00", "machine": "Poki Setup on Old Mac", "days_left": null
+            "name": "Apple Development: Jane", "serial": "5F00", "machine": "Nivo Setup on Old Mac", "days_left": null
         }));
     }
 }

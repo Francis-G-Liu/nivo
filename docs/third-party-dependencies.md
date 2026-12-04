@@ -6,7 +6,7 @@ Versions are taken from `package-lock.json`, `native/bridge/Cargo.lock`, `native
 
 ## npm packages
 
-The table lists the dependencies in `package-lock.json`. The `packages[""]` entry describes Poki MCP itself. The root `package.json` pins the direct dependencies, and `npm ci` uses the lockfile to install the recorded versions for your platform.
+The table lists the dependencies in `package-lock.json`. The `packages[""]` entry describes Nivo MCP itself. The root `package.json` pins the direct dependencies, and `npm ci` uses the lockfile to install the recorded versions for your platform.
 
 The table shows each package's declared license. For the MCP SDK, see the retained [upstream licensing transition terms](../third_party/LICENSE.typescript-sdk).
 
@@ -65,7 +65,7 @@ The table shows each package's declared license. For the MCP SDK, see the retain
 
 ## Rust packages
 
-The usage column identifies the normal/build dependency graph for `poki-native` and the separately built upstream `idevice-tools` package on `aarch64-apple-darwin`. This includes `idevice_id`, another binary from that upstream package. `iOS launcher` marks the graph of PokiLauncher (`native/launcher`) on `aarch64-apple-ios`, which the iPhone app ships. Other targets, optional features and development-only dependencies can resolve additional packages; the lockfiles remain authoritative for them.
+The usage column identifies the normal/build dependency graph for `nivo-native` and the separately built upstream `idevice-tools` package on `aarch64-apple-darwin`. This includes `idevice_id`, another binary from that upstream package. `iOS launcher` marks the graph of NivoLauncher (`native/launcher`) on `aarch64-apple-ios`, which the iPhone app ships. Other targets, optional features and development-only dependencies can resolve additional packages; the lockfiles remain authoritative for them.
 
 The checked graphs are produced without building or operating a device:
 

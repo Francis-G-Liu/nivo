@@ -97,15 +97,17 @@ jobs:
           TITLE="Nivo $VERSION ($BUILD) Test"
           NOTES="Test build: unsigned Nivo IPA for $VERSION (build $BUILD), built from ${GITHUB_SHA:0:7}. Not a formal release; it stays a prerelease and is never marked Latest. Sign it with your own tool before installing; entitlements are in Nivo-signing.zip. See native/ios-app/README.md."
           kind=(--prerelease --latest=false)
+          # Only files: out/signing/ is a directory and cannot be a release asset.
+          FILES=(out/*.ipa out/*.zip out/SHA256SUMS)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/* --clobber
+            gh release upload "$TAG" "${FILES[@]}" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           elif [ "${{ github.event_name }}" = "push" ]; then
-            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES" "${kind[@]}"
+            gh release create "$TAG" "${FILES[@]}" --verify-tag --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           elif git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES" "${kind[@]}"
+            gh release create "$TAG" "${FILES[@]}" --verify-tag --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           else
-            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" "${kind[@]}"
+            gh release create "$TAG" "${FILES[@]}" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           fi
           echo "Published $TAG: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
 

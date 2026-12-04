@@ -861,7 +861,8 @@ fn unpack(zip_path: &Path, dir: &Path) -> Result<()> {
         if entry.is_dir() {
             continue;
         }
-        let Some(name) = Path::new(entry.name()).file_name().map(|n| n.to_string_lossy().to_string()) else { continue };
+        let Ok(entry_name) = entry.name() else { continue };
+        let Some(name) = Path::new(&*entry_name).file_name().map(|n| n.to_string_lossy().to_string()) else { continue };
         if !(name.ends_with(".ipa") || name == "Nivo-signing.zip" || name == "SHA256SUMS") {
             continue;
         }

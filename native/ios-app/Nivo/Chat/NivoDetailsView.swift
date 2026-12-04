@@ -27,6 +27,7 @@ struct NivoDetailsView: View {
     @ObservedObject private var lock = HistoryLock.shared
     /// Bumped when the chosen model changes, so the Models row's value redraws (ModelKeys is not observable).
     @State private var modelVersion = 0
+    @State private var localFileIndex = LocalFileIndex.shared
 
     private var isSample: Bool { UserDefaults.standard.bool(forKey: "nivoDetailsSample") }
     private static let lastRow = "details.lastRow"
@@ -86,6 +87,10 @@ struct NivoDetailsView: View {
                         SettingsRow(title: "Connectors", symbol: "puzzlepiece.extension", value: connectorsValue)
                     }
                     .accessibilityIdentifier("details.connectors")
+                    NavigationLink(value: DetailsRoute.localFiles) {
+                        SettingsRow(title: "Local Files", symbol: "folder.badge.magnifyingglass", value: localFilesValue)
+                    }
+                    .accessibilityIdentifier("details.localFiles")
                     // Named for what is on it: the dictation button and Nivo's voice. Live voice starts in the chat.
                     NavigationLink(value: DetailsRoute.voice) {
                         SettingsRow(title: "Dictation & Mute", symbol: "mic")
@@ -210,6 +215,8 @@ struct NivoDetailsView: View {
                     ModelSettingsView(opensVoiceKey: true)
                 case .connectors:
                     ConnectorsView()
+                case .localFiles:
+                    LocalFilesView()
                 case .history:
                     ActionLogView(openSession: { id in openSession(id, nil) })
                 case .conversations:
@@ -298,6 +305,10 @@ struct NivoDetailsView: View {
         return count == 0 ? nil : "\(count)"
     }
 
+    private var localFilesValue: String {
+        localFileIndex.hasIndex ? "\(localFileIndex.files.count)" : AppLocalization.text(LocalizedStringResource("Not Indexed"))
+    }
+
     private var screenHistoryValue: String {
         let on = !isSample && HistoryCapture.isEnabled
         return AppLocalization.text(LocalizedStringResource(on ? "On" : "Off"))
@@ -316,7 +327,7 @@ struct NivoDetailsView: View {
 }
 
 enum DetailsRoute: Hashable {
-    case model, connectors, history, conversations, screenHistory, voice, connection, advanced, agents, updates, approvals, appearance, language, interfaceSize, composer, about
+    case model, connectors, localFiles, history, conversations, screenHistory, voice, connection, advanced, agents, updates, approvals, appearance, language, interfaceSize, composer, about
     case sessionPreview(String)
     /// Screen History's settings (the page the Senses gear opens too) and Face ID & Passcode.
     case screenHistorySettings, lockSettings

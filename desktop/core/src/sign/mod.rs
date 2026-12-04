@@ -274,7 +274,8 @@ pub fn requested_from_signing_zip(zip_path: &Path, edition: &str) -> Result<std:
     let mut out = std::collections::HashMap::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(|e| Error::Sign(e.to_string()))?;
-        let name = entry.name().to_string();
+        let Ok(entry_name) = entry.name() else { continue };
+        let name = entry_name.to_string();
         let Some(file) = name.strip_suffix(".entitlements") else { continue };
         let parts: Vec<&str> = file.split('/').collect();
         if parts.len() < 2 || parts[parts.len() - 2] != edition {
@@ -388,8 +389,8 @@ mod tests {
         let out = dir.path().join("out.ipa");
         pack(&u, &out).unwrap();
         let z = zip::ZipArchive::new(std::fs::File::open(&out).unwrap()).unwrap();
-        let names: Vec<_> = z.file_names().collect();
-        assert!(names.contains(&"Payload/Nivo.app/Info.plist"));
+        let names: Vec<_> = z.file_names().map(|n| n.unwrap().to_string()).collect();
+        assert!(names.iter().any(|n| n == "Payload/Nivo.app/Info.plist"));
         assert!(!names.iter().any(|n| n.contains("NivoTunnel")));
     }
 }

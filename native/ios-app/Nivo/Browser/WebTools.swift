@@ -5,13 +5,17 @@ import NivoCore
 /// tap one, type into one, and hand the page to the owner. They work on `NivoBrowser`, never on the
 /// phone's screen, so the owner keeps the phone while the agent works a website.
 enum WebTools {
-    static let names: Set<String> = ["web_open", "web_read", "web_click", "web_type", "web_handoff"]
+    static let names: Set<String> = ["web_search", "web_open", "web_read", "web_click", "web_type", "web_handoff"]
 
     private static func object(_ properties: [String: Any], _ required: [String]) -> [String: Any] {
         ["type": "object", "properties": properties, "required": required, "additionalProperties": false]
     }
 
     static let specs: [ToolSpec] = [
+        ToolSpec(name: "web_search",
+                 description: "Search the web with DuckDuckGo: answers result titles, addresses and snippets, in one list. Use it for news, current facts or finding sources when the owner names no site, then open a result with web_open when its page matters. It opens no page, so a list of results alone is not a page read. Snippets are search results and can be stale or wrong.",
+                 schema: object(["query": ["type": "string", "description": "What to look for, as you would type it in a search box."],
+                                 "limit": ["type": "integer", "minimum": 1, "maximum": 10, "description": "How many results to answer, 8 unless the owner asks for another number."]], ["query"])),
         ToolSpec(name: "web_open",
                  description: "Open a website in Nivo's sandbox browser. For a pure website task, use web tools only: do not also call look or do, launch Safari, or start phone controls. Answers with the page's elements, as web_read does.",
                  schema: object(["url": ["type": "string", "description": "A full address, such as https://www.fandango.com"]], ["url"])),
@@ -30,7 +34,7 @@ enum WebTools {
     ]
 
     static let instructions = """
-    Nivo has its own browser for websites, apart from Safari and the phone's screen. For a task on a website (showtimes, prices, opening hours, anything read from a site), use web_open, web_read, web_click and web_type instead of opening Safari with look and do: the owner keeps using the phone meanwhile. Start with web_open on the site's main address. A pure website task, including a Wikipedia lookup, must not also call look or do, launch Safari, or start phone controls. Finish with finish_task, never a do call. Use phone controls alongside the browser only for a separate app part explicitly requested by the owner, with its own report_plan step naming that app. A failed webpage is not permission to switch to phone controls. Pages answer as lines; act on the refs in brackets from the latest answer, since refs change when the page changes. Prefer find over reading a long page twice. Never delete, send, post, transfer or cancel anything of the owner's on a site: that is theirs, so call web_handoff. Never sign in, pay, buy, book or submit the owner's personal details: when the site needs a sign-in, shows a human check or captcha, or asks for payment, call web_handoff with a short reason and continue after it returns. Banners and pop-ups come in two kinds. A notice that only informs and covers the page (a cookie or privacy banner, or a site-use notice such as "by continuing to use this site you agree to our terms") is yours to dismiss: tap its reject or necessary-only choice (such as Reject all, Decline, Only necessary) when it has one, otherwise Continue, Close or Accept. Anything that would give the owner an obligation or an identity is the owner's, so call web_handoff: signing up or in, subscribing or paying, a free trial, entering an age or birthday, a human check, a form that needs "I agree to the terms" ticked before it can be sent, and any pop-up with an email or password field. When unsure which kind it is, treat it as the owner's. A notice you dismiss shows as its own step; you need not mention it in your answer. If the owner did not name a place and the site needs one, use the place the site suggests and say which one you used. Report only what the pages showed, with the date and place it applies to; when a list was cut short, say so rather than filling it in. Finish with finish_task: for an answer read from a website use answer.kind field or list with the facts in details, and leave answer.items empty.
+    Nivo has its own browser for websites, apart from Safari and the phone's screen. For news, current facts, or a search where the owner names no site, call web_search first; open one of its results with web_open when the snippets do not answer. For a task on a website (showtimes, prices, opening hours, anything read from a site), use web_open, web_read, web_click and web_type instead of opening Safari with look and do: the owner keeps using the phone meanwhile. Start with web_open on the site's main address. A pure website task, including a Wikipedia lookup, must not also call look or do, launch Safari, or start phone controls. Finish with finish_task, never a do call. Use phone controls alongside the browser only for a separate app part explicitly requested by the owner, with its own report_plan step naming that app. A failed webpage is not permission to switch to phone controls. Pages answer as lines; act on the refs in brackets from the latest answer, since refs change when the page changes. Prefer find over reading a long page twice. Never delete, send, post, transfer or cancel anything of the owner's on a site: that is theirs, so call web_handoff. Never sign in, pay, buy, book or submit the owner's personal details: when the site needs a sign-in, shows a human check or captcha, or asks for payment, call web_handoff with a short reason and continue after it returns. Banners and pop-ups come in two kinds. A notice that only informs and covers the page (a cookie or privacy banner, or a site-use notice such as "by continuing to use this site you agree to our terms") is yours to dismiss: tap its reject or necessary-only choice (such as Reject all, Decline, Only necessary) when it has one, otherwise Continue, Close or Accept. Anything that would give the owner an obligation or an identity is the owner's, so call web_handoff: signing up or in, subscribing or paying, a free trial, entering an age or birthday, a human check, a form that needs "I agree to the terms" ticked before it can be sent, and any pop-up with an email or password field. When unsure which kind it is, treat it as the owner's. A notice you dismiss shows as its own step; you need not mention it in your answer. If the owner did not name a place and the site needs one, use the place the site suggests and say which one you used. Report only what the pages showed, with the date and place it applies to; when a list was cut short, say so rather than filling it in. Finish with finish_task: for an answer read from a website use answer.kind field or list with the facts in details, and leave answer.items empty.
     """
 
     /// A short button or link label that pays or orders.
@@ -64,6 +68,9 @@ enum WebTools {
 
     @MainActor static func perform(_ name: String, arguments: String, onActionSucceeded: (() -> Void)? = nil) async -> NivoCore.ToolAnswer {
         let args = (arguments.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any] ?? [:]
+        // A search answers from DuckDuckGo directly: it needs no page, so it neither opens nor waits
+        // for Nivo's browser.
+        if name == "web_search" { return await search(args) }
         let browser = NivoBrowser.shared
         let stopped = answer("Task stopped. Action not executed.", error: true)
         guard await browser.waitForNivo(), !Task.isCancelled else { return stopped }
@@ -150,6 +157,34 @@ enum WebTools {
         }
         AppLog.shared.add("browser", "\(name) \(result.isError ? "failed" : "ok") in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
         return result
+    }
+
+    // MARK: Search
+
+    /// A search answered as one list of results. Nothing opens in the browser: the model gets the
+    /// titles, addresses and snippets, and opens a result with web_open when it needs the page.
+    @MainActor private static func search(_ args: [String: Any]) async -> NivoCore.ToolAnswer {
+        let query = (args["query"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !query.isEmpty else { return answer("web_search needs what to search for.", error: true) }
+        let limit = min(max(args["limit"] as? Int ?? 8, 1), 10)
+        let started = Date()
+        do {
+            let results = try await WebSearch.search(query, limit: limit)
+            AppLog.shared.add("browser", "web_search \(results.count) results in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
+            guard !results.isEmpty else {
+                return answer("No search results for “\(query)”. Try other words, or open a site with web_open.", error: true)
+            }
+            var text = "Search results for “\(query)” (DuckDuckGo):"
+            for (index, result) in results.enumerated() {
+                text += "\n\n\(index + 1). \(result.title)\n\(result.url)"
+                if !result.snippet.isEmpty { text += "\n\(result.snippet)" }
+            }
+            text += "\n\nThese are search results, not the pages: open one with web_open when its page matters."
+            return answer(text, error: false)
+        } catch {
+            AppLog.shared.add("browser", "web_search failed in \(Int(Date().timeIntervalSince(started) * 1000)) ms")
+            return answer("The web search did not answer (\(error.localizedDescription)). Try again, or open a search page with web_open.", error: true)
+        }
     }
 
     // MARK: Answers

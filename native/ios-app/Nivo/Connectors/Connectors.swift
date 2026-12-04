@@ -71,6 +71,12 @@ struct MCPConnector: Identifiable, Hashable, Codable {
                      iconAsset: "Connector-stripe", about: "Look up customers, payments and invoices."),
         MCPConnector(id: "huggingface", name: "Hugging Face", url: "https://huggingface.co/mcp", sign: .oauth, symbol: "face.smiling",
                      iconAsset: "Provider-huggingface", about: "Search models, datasets and Spaces."),
+        MCPConnector(id: "figma", name: "Figma", url: "https://mcp.figma.com/mcp", sign: .oauth, symbol: "paintbrush.pointed",
+                     about: "Read design files, frames and their details."),
+        MCPConnector(id: "sentry", name: "Sentry", url: "https://mcp.sentry.dev/mcp", sign: .oauth, symbol: "exclamationmark.triangle",
+                     about: "Look up issues, events and traces."),
+        MCPConnector(id: "vercel", name: "Vercel", url: "https://mcp.vercel.com", sign: .oauth, symbol: "triangle",
+                     about: "Look up projects, deployments and their logs."),
     ]
 }
 

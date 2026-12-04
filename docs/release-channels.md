@@ -156,7 +156,7 @@ A public `desktop-vX.Y.Z` prerelease can reach Nivo Setup through the signed Bet
 
 ## Branches
 
-- `main`: protected trunk; PRs only. Every merge is a pre-alpha.
+- `main`: trunk; changes land through a PR. Every merge is a pre-alpha.
 - `dev/<topic>`: one change, one PR into `main`, deleted on merge.
 - `release/X.Y`: from a version's first beta; takes cherry-picked fixes from `main` for later betas
   and X.Y.Z hotfixes.
@@ -173,11 +173,14 @@ the 5 macOS runners: Nivo Setup's core tests, the Rust lockfiles, and the workfl
   read), installed on this repository, with its id and private key in the Actions secrets
   `NIVO_BOT_APP_ID` and `NIVO_BOT_PRIVATE_KEY`.
 - Labels `promotion`, `soak-override` and `blocker`.
-- The `alpha`, `beta`, and `stable` environments are configured with `Francis-G-Liu` as the only
-  required reviewer and administrator bypass disabled. Self-review prevention is off so the owner
-  can approve a run they started. Agents must not approve on the owner's behalf.
-  See [GitHub's environment setup](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
-- Branch protection on `main`: the `PR checks` jobs and `promotion gate / verdict` as required checks.
+- The `alpha`, `beta`, and `stable` environments exist. This repository is private on GitHub's free
+  plan, which cannot attach required reviewers to an environment: a job in one of them starts as
+  soon as its workflow is dispatched. Publishing therefore starts only when the owner runs the
+  workflow, and a Stable needs `approve_stable=true` in addition. Agents must not run or approve
+  these workflows on the owner's behalf.
+- Branch protection and required checks also need GitHub Pro or a public repository. Until then the
+  PR workflow is a convention the owner follows, not something GitHub enforces: the `PR checks`
+  jobs and `promotion gate / verdict` show on each PR but cannot block a merge.
 
 ## Fallback
 
@@ -192,10 +195,12 @@ to Nivo MCP's prebuilt package name its `vX.Y.Z` release instead of `releases/la
 
 ## Approval coverage
 
-Publishing Alpha, Beta, Stable, or uploading installers requires the repository owner's approval.
-The two Promote to Alpha workflows use `alpha`. The tag fallback selects `alpha` for Alpha and no
-environment for Pre-alpha. Main Pre-alpha builds and publishes automatically without approval.
-Beta and Stable use their respective environments in `publish-promotion.yml`.
+A free private repository cannot require reviewers, so an environment name does not by itself wait
+for anyone. Pre-alpha builds and publishes automatically from `main`. Alpha, Beta, and installer
+uploads start only when the owner dispatches their workflow. Stable publishing needs a second
+explicit dispatch with `approve_stable=true` after its verified draft exists. The two Promote to
+Alpha workflows use `alpha`. The tag fallback selects `alpha` for Alpha and no environment for
+Pre-alpha. Beta and Stable use their respective environments in `publish-promotion.yml`.
 The Windows installer job uses `stable`, including artifact-only runs, because its optional release
 upload shares the build job. The macOS installer workflow only uploads Actions artifacts.
 

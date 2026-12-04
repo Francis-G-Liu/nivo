@@ -32,9 +32,9 @@ Release approval, production source configuration, real-device migration and ins
 
 ## Publishing an approved release
 
-`publish-promotion.yml` copies the already-built IPA using its numeric build filename, publishes GitHub, then calls `publish-r2.yml`. The R2 job runs on Linux and uses the `beta` environment, which requires the repository owner's approval. Use **Mirror approved release to R2** to retry with the same published tag.
+`publish-promotion.yml` copies the already-built IPA using its numeric build filename, publishes GitHub, then calls `publish-r2.yml`. The R2 job runs on Linux in the `beta` environment; this free private repository cannot require reviewers, so starting the job is the owner's approval. Use **Mirror approved release to R2** to retry with the same published tag.
 
-For a Setup-only update, publish the Mac DMG, Windows x64 installer and `SHA256SUMS-desktop.txt` on a public GitHub prerelease tagged `desktop-vX.Y.Z`. Both installers must match the tag version, share one numeric build number, and match the checksums in the list. On `main`, run **Mirror approved release to R2** with `tag` set to that exact desktop tag. The same `beta` approval applies. The mirror adds the Setup entry to the existing signed catalog. Phone installs and updates still select a numbered phone Beta and its signing archive.
+For a Setup-only update, publish the Mac DMG, Windows x64 installer and `SHA256SUMS-desktop.txt` on a public GitHub prerelease tagged `desktop-vX.Y.Z`. Both installers must match the tag version, share one numeric build number, and match the checksums in the list. On `main`, run **Mirror approved release to R2** with `tag` set to that exact desktop tag. The same owner dispatch applies. The mirror adds the Setup entry to the existing signed catalog. Phone installs and updates still select a numbered phone Beta and its signing archive.
 
 The repository needs these Actions secrets:
 

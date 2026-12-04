@@ -182,6 +182,22 @@ the 5 macOS runners: Nivo Setup's core tests, the Rust lockfiles, and the workfl
   PR workflow is a convention the owner follows, not something GitHub enforces: the `PR checks`
   jobs and `promotion gate / verdict` show on each PR but cannot block a merge.
 
+### Actions secrets
+
+Set these in Settings > Secrets and variables > Actions. A workflow that needs a missing secret fails
+or skips the step it enables, so add all of them before the first release.
+
+| Secret | Used for |
+| --- | --- |
+| `NIVO_BOT_APP_ID`, `NIVO_BOT_PRIVATE_KEY` | The Nivo Repo Bot GitHub App: promotion PRs, comments, and the signatures branch. Without them, actions fall back to `github-actions`. |
+| `NIVO_R2_ACCESS_KEY_ID`, `NIVO_R2_SECRET_ACCESS_KEY`, `NIVO_R2_ENDPOINT` | The R2 credential and endpoint for the signed Beta catalog. |
+| `NIVO_RELEASE_SIGNING_KEY` | The Ed25519 catalog signing key. See [Publishing an approved release](update-sources.md#publishing-an-approved-release) for the formats. |
+| `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD` | Developer ID signing of the macOS installer. |
+| `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`, `NOTARY_KEY_P8` | Notarization with an App Store Connect team key. |
+| `NOTARY_APPLE_ID`, `NOTARY_APP_PASSWORD`, `APPLE_TEAM_ID` | Notarization with an Apple Account and an app-specific password; use this set instead of the team key. |
+
+The signing and notarization formats are in [Nivo Setup for Mac](../desktop/mac/README.md#developer-id-signing-and-notarization).
+
 ## Fallback
 
 `channel-release.yml` still builds from a pushed alpha or pre-alpha tag

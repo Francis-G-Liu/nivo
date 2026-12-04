@@ -149,6 +149,11 @@ function makeSandbox(t, { channels, changelog, ghState = {} } = {}) {
   const outputs = join(dir, 'outputs');
   writeFileSync(calls, '');
   writeFileSync(outputs, '');
+  // A promotion publishes from the release its record names; the default record's source exists.
+  const state = {
+    releases: { 'app-0.5.1-alpha.2505': { tagName: 'app-0.5.1-alpha.2505' } },
+    ...ghState,
+  };
   return {
     dir,
     outputs,
@@ -165,7 +170,7 @@ function makeSandbox(t, { channels, changelog, ghState = {} } = {}) {
           GITHUB_RUN_ID: '900',
           GITHUB_OUTPUT: outputs,
           CALLS: calls,
-          GH_STATE: JSON.stringify(ghState),
+          GH_STATE: JSON.stringify(state),
           ...env,
         },
       });
@@ -180,7 +185,7 @@ function makeSandbox(t, { channels, changelog, ghState = {} } = {}) {
           GH_TOKEN: 'stub-token',
           GH_REPO: 'example/nivo',
           CALLS: calls,
-          GH_STATE: JSON.stringify(ghState),
+          GH_STATE: JSON.stringify(state),
           ...env,
         },
       });
@@ -196,6 +201,50 @@ function parseOutputs(path) {
     return [line.slice(0, idx), line.slice(idx + 1)];
   }));
 }
+
+test('pending skips promotion records whose source release no longer exists', t => {
+  const stale = {
+    channel: 'beta',
+    proposed: '2026-11-13T16:35:46Z',
+    version: '0.4.0-beta.1',
+    tag: 'app-0.4.0-beta.1',
+    base_version: '0.4.0',
+    build: '1260',
+    source: 'app-0.4.0-alpha.1260',
+    sha: promotedSha,
+  };
+  const pending = {
+    channel: 'beta',
+    proposed: '2026-11-24T10:01:01Z',
+    version: '0.5.1-beta.1',
+    tag: 'app-0.5.1-beta.1',
+    base_version: '0.5.1',
+    build: '2505',
+    source: 'app-0.5.1-alpha.2505',
+    sha: promotedSha,
+  };
+
+  // The newest record is skipped, so the older record whose source still exists is the one pending.
+  const mixed = makeSandbox(t, {
+    channels: { soak_days: 3, promotions: [pending, stale] },
+    ghState: {
+      tags: [],
+      releases: { 'app-0.5.1-alpha.2505': { tagName: 'app-0.5.1-alpha.2505' } },
+    },
+  });
+  const mixedRes = mixed.runPython(['pending']);
+  assert.equal(mixedRes.status, 0, mixedRes.stdout + mixedRes.stderr);
+  assert.equal(JSON.parse(mixedRes.stdout.trim()).tag, 'app-0.5.1-beta.1');
+
+  // A ledger made only of records from deleted releases is history, not a pending promotion.
+  const history = makeSandbox(t, {
+    channels: { soak_days: 3, promotions: [stale] },
+    ghState: { tags: [], releases: {} },
+  });
+  const historyRes = history.runPython(['pending']);
+  assert.equal(historyRes.status, 0, historyRes.stdout + historyRes.stderr);
+  assert.equal(historyRes.stdout.trim(), '{}');
+});
 
 test('label events do not cancel an in-progress promotion gate while preserving soak-override rechecks', () => {
   const gate = workflow('promotion-gate');

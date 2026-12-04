@@ -61,6 +61,16 @@ def tag_exists(tag):
     return r.returncode == 0
 
 
+def release_exists(tag):
+    """A promotion publishes from its source release's assets, so a record whose source release is
+    gone is history. The private repository's migration dropped the older releases this ledger
+    still names; treating those records as pending would fail every run."""
+    if not tag:
+        return False
+    r = subprocess.run(["gh", "release", "view", tag, "--json", "tagName"], capture_output=True)
+    return r.returncode == 0
+
+
 def releases():
     return gh_json("api", "--paginate", f"repos/{os.environ['GH_REPO']}/releases?per_page=100", "--jq", "[.[] | {tag_name, draft, prerelease, published_at, assets: [.assets[].name]}]") or []
 
@@ -149,6 +159,8 @@ def check(rec):
 def pending():
     data = load()
     for rec in reversed(data["promotions"]):
+        if not release_exists(rec.get("source", "")):
+            continue
         if not tag_exists(rec["tag"]):
             print(json.dumps(check(rec)))
             return rec

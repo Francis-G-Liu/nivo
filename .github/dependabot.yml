@@ -1,0 +1,112 @@
+# Keep the private repository's dependencies patched. Dependabot opens pull requests against
+# main; nothing merges without a human, and PR checks run as usual. Security updates are enabled
+# in the repository settings, so advisories open PRs without waiting for the weekly schedule.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-root:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /agent
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-agent:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /desktop/app
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-desktop-app:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /deploy/cf-relay
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-relay:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /desktop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      cargo-desktop:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /native/launcher
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      cargo-launcher:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: /native/bridge
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      cargo-bridge:
+        patterns: ["*"]
+
+  - package-ecosystem: swift
+    directory: /native/ios/NivoCore
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      swift-core:
+        patterns: ["*"]
+
+  - package-ecosystem: swift
+    directory: /native/ios/NivoLoopback
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      swift-loopback:
+        patterns: ["*"]
+
+  - package-ecosystem: swift
+    directory: /native/ios/RelayCheck
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      swift-relay:
+        patterns: ["*"]
+
+  - package-ecosystem: swift
+    directory: /desktop/mac
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      swift-desktop-mac:
+        patterns: ["*"]

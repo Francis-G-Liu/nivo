@@ -1,5 +1,7 @@
 # Builds Nivo's unsigned iOS IPA and attaches it to a GitHub Release.
 # Run it by hand (Actions > Release Nivo) or by pushing a tag such as app-v0.5.3.
+# Every release here is a test build: a prerelease that is never marked Latest. A formal release
+# only comes from Propose promotion -> Publish promotion, after approve_stable.
 # Unsigned only: the installer signs the IPA (entitlements travel in Nivo-signing.zip,
 # see native/ios-app/README.md). The build itself is the shared .github/actions/build-ipa
 # action used by ios-ipa.yml and prealpha.yml.
@@ -92,17 +94,18 @@ jobs:
           TAG="${{ steps.v.outputs.tag }}"
           VERSION="${{ steps.v.outputs.version }}"
           BUILD="${{ steps.v.outputs.build }}"
-          TITLE="Nivo $VERSION ($BUILD)"
-          NOTES="Unsigned Nivo IPA for $VERSION (build $BUILD), built from ${GITHUB_SHA:0:7}. Sign it with your own tool before installing; entitlements are in Nivo-signing.zip. See native/ios-app/README.md."
+          TITLE="Nivo $VERSION ($BUILD) Test"
+          NOTES="Test build: unsigned Nivo IPA for $VERSION (build $BUILD), built from ${GITHUB_SHA:0:7}. Not a formal release; it stays a prerelease and is never marked Latest. Sign it with your own tool before installing; entitlements are in Nivo-signing.zip. See native/ios-app/README.md."
+          kind=(--prerelease --latest=false)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           elif [ "${{ github.event_name }}" = "push" ]; then
-            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES"
+            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           elif git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES"
+            gh release create "$TAG" out/* --verify-tag --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           else
-            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
+            gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" "${kind[@]}"
           fi
           echo "Published $TAG: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
 

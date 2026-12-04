@@ -13,6 +13,8 @@ The build and approval stages below remain in place. Their tags describe release
 | Alpha | `app-X.Y.Z-alpha.N` | approved testing before Beta |
 | Pre-alpha | `app-X.Y.Z-prealpha.N` | automatic development build |
 
+A manual unsigned build for testers is not a channel release: it uses a `nivo-v<version>-unsigned.<build>` tag and never becomes a promotion source. The app and Nivo Setup read the Beta (`app-*`) releases and the signed R2 catalog, so a manual build does not appear as an update. GitHub may still show it as the Latest release when it is the only full (non-pre-release) release; that badge is not a channel and the clients do not read it.
+
 Older clients retain their original selection rules. Stable takes Stable if one exists; Beta includes Stable; Alpha adds Alpha; Pre-alpha adds all previews. Removing their compatibility releases would strand users. Publish the migration build through their existing GitHub paths before relying on R2. Keep independently numbered compatibility releases so old clients cannot reuse a signing archive cached under a rolling tag.
 
 ## When GitHub refuses the release list

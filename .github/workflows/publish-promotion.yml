@@ -4,8 +4,9 @@
 #   stable  Nivo-external-0.3.0-712.ipa on app-0.3.0, a full release (never marked Latest: GitHub's
 #           Latest is Nivo MCP's v* release, which the Mac server's update check reads)
 # Nivo Setup files come along from the source release. Created as a draft, checked, then published.
-# A stable waits for approval in the "stable" environment (Settings > Environments > stable >
-# Required reviewers).
+# A free private repository cannot attach required reviewers to an environment, so a stable stops at
+# the drafted release: dispatch this workflow with approve_stable=true to publish it. Beta publishes
+# in the same run.
 name: Publish promotion
 
 on:
@@ -16,6 +17,10 @@ on:
     inputs:
       verify_r2:
         description: Verify a signed catalog in an isolated R2 path, then delete it; skip promotion
+        type: boolean
+        default: false
+      approve_stable:
+        description: Publish the Stable draft the merged promotion created
         type: boolean
         default: false
 
@@ -211,6 +216,8 @@ jobs:
           } > notes.md
           cat notes.md
       - name: Publish
+        env:
+          APPROVE_STABLE: ${{ inputs.approve_stable }}
         run: |
           set -euo pipefail
           if [ "$CHANNEL" = beta ]; then
@@ -218,9 +225,26 @@ jobs:
           else
             title="Nivo v$BASE"; kind=(--latest=false)
           fi
-          gh release create "$TAG" dist/* --target "$SHA" --draft --title "$title" --notes-file notes.md "${kind[@]}"
+          # The approval dispatch re-runs this job, so reuse the draft the merge created instead of
+          # failing on an existing release.
+          state="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [ "$state" = false ]; then
+            echo "Already published: https://github.com/$GH_REPO/releases/tag/$TAG"
+            exit 0
+          fi
+          if [ "$state" = true ]; then
+            gh release edit "$TAG" --title "$title" --notes-file notes.md
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --target "$SHA" --draft --title "$title" --notes-file notes.md "${kind[@]}"
+          fi
           have="$(gh release view "$TAG" --json assets --jq '.assets | length')"
           [ "$have" -eq "$(ls dist | wc -l)" ] || { echo "::error::the draft has $have files, expected $(ls dist | wc -l); left as a draft"; exit 1; }
+          if [ "$CHANNEL" = stable ] && [ "$APPROVE_STABLE" != true ]; then
+            echo "::notice::Stable draft $TAG is ready for approval. Re-run this workflow with approve_stable=true to publish it."
+            echo "Stable draft \`$TAG\` was built and verified. Re-run **Publish promotion** with \`approve_stable=true\` to publish it." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release edit "$TAG" --draft=false "${kind[@]}"
           echo "Published $title: https://github.com/$GH_REPO/releases/tag/$TAG" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Release branch on a version's first beta

@@ -666,6 +666,21 @@ test('beta.1 does not match a plain base version heading shared with stable rele
   assert.equal(stableCli.status, 0, `stable 0.5.0 should still match [0.5.0]: ${stableCli.stdout}${stableCli.stderr}`);
 });
 
+test('a stable promotion stops at its draft until an explicit approve_stable dispatch', () => {
+  const publish = workflow('publish-promotion');
+  assert.match(publish, /approve_stable:\n\s+description: Publish the Stable draft/);
+
+  const step = stepBlock(publish, 'publish', 'name: Publish');
+  assert.match(step, /APPROVE_STABLE: \$\{\{ inputs\.approve_stable \}\}/);
+  const cmd = stepCommands(step);
+  const guard = cmd.indexOf('if [ "$CHANNEL" = stable ] && [ "$APPROVE_STABLE" != true ]');
+  const publishCmd = cmd.indexOf('gh release edit "$TAG" --draft=false');
+  assert.ok(guard > 0, 'a stable draft waits for approve_stable');
+  assert.ok(publishCmd > guard, 'the stable publish command runs only after the approval guard');
+  // The approval re-run reuses the draft the merge created instead of failing on it.
+  assert.match(cmd, /gh release upload "\$TAG" dist\/\* --clobber/);
+});
+
 test('publish-promotion checks out CHANGELOG.md into pipeline and includes the version section in release notes', t => {
   const publish = workflow('publish-promotion');
   const publishBlock = jobBlock(publish, 'publish');

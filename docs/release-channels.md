@@ -79,10 +79,13 @@ testers on Alpha run the file that was tried on Pre-alpha, and Beta runs the fil
    gate verifies `CHANGELOG.md` has a dated entry for `X.Y.Z` and passes once that beta has been out
    for `soak_days` (3, in `.github/channels.json`) and no issue labelled `blocker` is open. To ship
    sooner, add the `soak-override` label to the PR, or give a reason in the proposal's skip field
-   (it is kept in `channels.json`). Merging publishes `app-X.Y.Z` with that changelog section after
-   approval in the `stable` environment.
+   (it is kept in `channels.json`). Merging creates the `app-X.Y.Z` draft with that changelog
+   section and stops there. A free private repository cannot attach required reviewers to an
+   environment, so publish it by running **Publish promotion** with `approve_stable=true`; that run
+   reuses the draft, checks its files again and takes it out of draft.
 
-Every publish creates a draft first, checks its file count, then publishes. Releases carry
+Every publish creates a draft first, checks its file count, then publishes: Beta in the same run,
+Stable after the `approve_stable` dispatch. Releases carry
 `Nivo-external-<name>.ipa`, `Nivo-signing.zip`, `nivo-relay-worker.js` (the relay Worker Nivo Setup
 deploys) and `SHA256SUMS`, plus Nivo Setup's `NivoSetup-*` installers and `SHA256SUMS-desktop.txt`.
 

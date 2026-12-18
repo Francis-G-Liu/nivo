@@ -25,7 +25,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
@@ -101,7 +101,7 @@ jobs:
           spctl -a -vv -t exec "dist/Nivo Setup.app"
           spctl -a -vv -t open --context context:primary-signature "$DMG"
       # The DMG is uploaded as soon as it exists, so it can be fetched while the checks below run.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.architectures.outcome == 'success'
         with:
           name: nivo-setup-macos
@@ -110,7 +110,7 @@ jobs:
       - name: Keep the app for the older-macOS check
         if: always() && steps.architectures.outcome == 'success'
         run: ditto -c -k --keepParent "dist/Nivo Setup.app" dist/NivoSetup-app.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.architectures.outcome == 'success'
         with:
           name: nivo-setup-macos-app
@@ -148,7 +148,7 @@ jobs:
       - name: Remove the signing keychain
         if: always()
         run: if [ -n "${MAC_SIGN_KEYCHAIN:-}" ]; then security delete-keychain "$MAC_SIGN_KEYCHAIN" || true; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: nivo-setup-macos-screenshots
@@ -162,7 +162,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: nivo-setup-macos-app }
       - name: Screenshots on macOS 15
         run: |
@@ -174,7 +174,7 @@ jobs:
           for f in shots/*.png; do mv "$f" "shots/macos15-$(basename "$f")"; done
           ls -la shots
           test -n "$(ls shots)" || { echo 'no screenshots were saved'; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nivo-setup-macos15-screenshots
           path: shots/

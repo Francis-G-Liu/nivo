@@ -40,7 +40,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history is cheap here and gives a stable build number if one is needed later.
           fetch-depth: 0
@@ -79,7 +79,7 @@ jobs:
           build: ${{ steps.v.outputs.build }}
           editions: ${{ inputs.editions || 'external' }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-unsigned
           path: out/

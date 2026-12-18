@@ -18,7 +18,7 @@ jobs:
       PRODUCTS: build/wda/Build/Products/Debug-iphonesimulator
       RUNNER: WebDriverAgentRunner-Runner.app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true
       - name: Apply Nivo's runner patch
@@ -94,7 +94,7 @@ jobs:
           xcrun simctl spawn "$UDID" launchctl list | grep -i webdriver || true
           xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "NivoRunnerHost"' | tail -40 || true
           echo "NIVO_HOST_BYHAND=$byhand" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: runner-host-check

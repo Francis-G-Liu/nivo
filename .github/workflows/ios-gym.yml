@@ -28,7 +28,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - name: Use the newest Xcode
         run: |
@@ -64,9 +64,9 @@ jobs:
             kill -0 "$PID" 2>/dev/null || { echo "::error::Nivo Gym died on $s"; ls ~/Library/Logs/DiagnosticReports/ | tail -3; exit 1; }
           done
           ls shots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: NivoGym-simulator, path: NivoGym.app.zip }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: gym-shots, path: shots }
 
@@ -78,9 +78,9 @@ jobs:
       WDA_COMMIT: 02cb92f0e93c8b021443bcbb8eeb80932c113220
       CORE_BRANCH: ${{ inputs.ref || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: NivoGym-simulator, path: build }
       - name: NivoCore (the MCP, from its own branch) with the gym driver as one more executable
         run: |
@@ -153,7 +153,7 @@ jobs:
         run: |
           { echo "## Nivo Gym scorecard (NivoCore $(git -C build/core rev-parse --short HEAD))"; echo; sed -n '/^| scenario/,$p' build/gym-scorecard.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
           tail -30 build/wda.log 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gym-scorecard
@@ -167,9 +167,9 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: NivoGym-simulator, path: build }
       - name: Use the newest Xcode
         run: |
@@ -263,7 +263,7 @@ jobs:
         if: always()
         run: |
           { echo "## Nivo Gym scorecard, in-process path ($(git rev-parse --short HEAD))"; echo; sed -n '/^| scenario/,$p' build/gym-scorecard-inprocess.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gym-scorecard-inprocess

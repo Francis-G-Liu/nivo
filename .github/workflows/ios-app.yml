@@ -24,7 +24,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - name: Use the newest Xcode
         run: |
@@ -42,7 +42,7 @@ jobs:
       - name: Idle cycle check with Nivo's own session (not XCTest's shared one)
         if: always()
         run: NIVO_INPROCESS_OWNED_SESSION=1 NIVO_CHECK_OUT=out/cycle-owned native/ios-app/scripts/inprocess-sim/check.sh --cycle
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: inprocess-check
@@ -58,7 +58,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
       - name: Use the newest Xcode
         run: |
@@ -163,7 +163,7 @@ jobs:
               if e.get('step') in ('prepare','chat','chat_saved','ask_nivo','handoff_saved'):
                   print(e.get('step'), {k: v for k, v in e.items() if k in ('ok','seconds','saved','error','count','running')})
           " 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: agent-chat
@@ -178,7 +178,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ inputs.ref }}" }
 
       - name: Use the newest Xcode
@@ -361,13 +361,13 @@ jobs:
             -only-testing:NivoTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/tests.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|\*\* "
           grep -q "TEST SUCCEEDED" build/tests.log
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-unsigned
           path: out/
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: simulator-smoke
@@ -376,7 +376,7 @@ jobs:
             shots/
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: app-build-log

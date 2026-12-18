@@ -20,12 +20,12 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch idevice and apply Nivo's patches
         run: native/launcher/fetch-idevice.sh
       - name: Rust targets
         run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -58,7 +58,7 @@ jobs:
           (cd build && zip -qry NivoLauncher.xcframework.zip NivoLauncher.xcframework)
           ls -l build/NivoLauncher.xcframework.zip
           shasum -a 256 build/NivoLauncher.xcframework.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: NivoLauncher.xcframework
           path: build/NivoLauncher.xcframework.zip
@@ -67,7 +67,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tests (macOS)
         working-directory: native/ios/NivoCore
         timeout-minutes: 10
@@ -83,7 +83,7 @@ jobs:
     env:
       WDA_COMMIT: 02cb92f0e93c8b021443bcbb8eeb80932c113220
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: WebDriverAgent (the runner's pinned version)
         run: |
           git init -q build/wda
@@ -140,7 +140,7 @@ jobs:
           tail -40 build/wda.log 2>/dev/null || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i nivo | while read f; do head -60 ~/Library/Logs/DiagnosticReports/"$f"; done || true
           { echo '## look/do on the simulator (XML tree, the default)'; echo; sed -n '/^| call/,$p' build/sim-check.txt 2>/dev/null; echo; echo '## look/do on the simulator (JSON tree, for comparison)'; echo; sed -n '/^| call/,$p' build/sim-check-json.txt 2>/dev/null; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sim-check

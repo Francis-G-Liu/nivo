@@ -39,7 +39,7 @@ jobs:
       rec: ${{ steps.r.outputs.rec }}
       channel: ${{ steps.r.outputs.channel }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: r
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,8 +69,8 @@ jobs:
       NIVO_R2_BUCKET: nivo-releases
       AWS_EC2_METADATA_DISABLED: 'true'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Upload and verify only an isolated signed catalog
@@ -83,7 +83,7 @@ jobs:
       - name: Ensure the test object is removed
         if: always()
         run: node scripts/release/publish-r2.mjs --cleanup-verification --output evidence
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: r2-upload-verification
@@ -109,9 +109,9 @@ jobs:
       BASE: ${{ fromJSON(needs.read.outputs.rec).base_version }}
       BUILD: ${{ fromJSON(needs.read.outputs.rec).build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ fromJSON(needs.read.outputs.rec).sha }}", fetch-depth: 0, filter: 'tree:0' }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: pipeline

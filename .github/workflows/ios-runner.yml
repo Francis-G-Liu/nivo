@@ -23,7 +23,7 @@ jobs:
       PRODUCTS: build/wda/Build/Products/Debug-iphoneos
       RUNNER: WebDriverAgentRunner-Runner.app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true
 
@@ -80,13 +80,13 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "Payload/$RUNNER/Info.plist"
           ls -la out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nivo-runner-unsigned
           path: out/
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: xcodebuild-log

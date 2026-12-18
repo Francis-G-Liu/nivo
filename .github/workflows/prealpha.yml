@@ -41,7 +41,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         # Every commit (for the count) but no file contents beyond this one.
         with: { fetch-depth: 0, filter: 'tree:0' }
 
@@ -64,7 +64,7 @@ jobs:
           editions: external
 
       # Kept 90 days: an alpha or beta promoted later copies this exact file (promote-alpha.yml).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-unsigned
           path: out/
@@ -79,21 +79,21 @@ jobs:
       # After publishing, so saving never delays the release, but also when publishing fails, so a
       # re-run starts warm. Same paths as the build-ipa action.
       - if: always() && steps.build.outcome == 'success' && steps.build.outputs.rust-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.cargo/registry
             native/launcher/target
           key: ${{ steps.build.outputs.rust-key }}
       - if: always() && steps.build.outcome == 'success' && steps.build.outputs.codex-voice-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a
             build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a.sha256
           key: ${{ steps.build.outputs.codex-voice-key }}
       - if: always() && steps.build.outcome == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             build/app-external
@@ -144,7 +144,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.resolve-hotfix.outputs.sha }}
           fetch-depth: 0
@@ -166,7 +166,7 @@ jobs:
           version: ${{ needs.resolve-hotfix.outputs.version }}
           build: ${{ steps.number.outputs.build }}
           editions: external
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-unsigned
           path: out/
@@ -180,19 +180,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: source
           ref: ${{ needs.resolve-hotfix.outputs.sha }}
           fetch-depth: 0
           filter: 'tree:0'
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: pipeline
           ref: ${{ github.sha }}
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: Nivo-unsigned
           path: app
@@ -210,7 +210,7 @@ jobs:
           ipa_sha="$(sha256sum Nivo-external-unsigned.ipa | cut -d ' ' -f 1)"
           jq -n --arg sha "$SOURCE_SHA" --arg version "$VERSION" --arg build "$BUILD" --arg ipa "$ipa_sha" \
             '{sha: $sha, version: $version, build: $build, ipa_sha256: $ipa}' > "$RUNNER_TEMP/nivo-hotfix-source.json"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-hotfix-source
           path: ${{ runner.temp }}/nivo-hotfix-source.json

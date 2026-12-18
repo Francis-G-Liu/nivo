@@ -108,7 +108,7 @@ jobs:
     needs: resolve
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ needs.resolve.outputs.sha }}" }
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -125,10 +125,10 @@ jobs:
       contents: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ needs.resolve.outputs.sha }}", fetch-depth: 0, filter: 'tree:0' }
       # The publishing script from this workflow's commit, so older pre-alphas can be promoted too.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { path: pipeline, sparse-checkout: .github/scripts }
       - name: The pre-alpha's IPA
         env:

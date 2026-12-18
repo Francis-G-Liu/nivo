@@ -21,34 +21,34 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: build
         uses: ./.github/actions/build-ipa
         with:
           version: ${{ inputs.version }}
           build: ${{ inputs.build }}
           editions: ${{ inputs.editions || 'external' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nivo-unsigned
           path: out/
           if-no-files-found: error
       # Only main's caches reach other branches and tags; a branch's own help its next run.
       - if: steps.build.outputs.rust-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.cargo/registry
             native/launcher/target
           key: ${{ steps.build.outputs.rust-key }}
       - if: steps.build.outputs.codex-voice-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a
             build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libnivo_codex_voice.a.sha256
           key: ${{ steps.build.outputs.codex-voice-key }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         with:
           path: |
             build/app-external

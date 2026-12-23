@@ -21,11 +21,21 @@
       "tintColor": "#303456",
       "category": "utilities",
       "version": "0.5.4",
-      "versionDate": "2026-12-23T14:52:06Z",
-      "versionDescription": "测试版构建（未签名），版本 0.5.4，构建号 2962。\n本次变更:\n- **0.5.3 / 0.5.4 品牌色统一收尾**：深靛蓝 `#303456` / 暖白 `#FFF9F2` / 深靛黑 `#14162A` 全面覆盖主题色、`HomeBackdrop`、`TaskCard`、`MessageBubble`、`QuestionCard`、`StartStyle`、`SpaceStore`（`.app`/`.sparkles`）、`WhatsNew`、`AppPickerCatalog`、`ActivityTheme` / `ActivityCardGround` 与启动页背景图（`LaunchBackdrop.png` / `LaunchBackdropDark.png`）。\n- **停止按钮对比度修复**：浅色模式下停止按钮进度弧改为 `Color(light: 0xC8CAE6, dark: 0x303456)`，避免深靛色在黑色按钮上难以辨认。\n- **Hugging Face 连接器图标修复**：补齐 `ConnectorIcons/huggingface.svg` 与 `huggingface-dark.svg`，`Connector-huggingface` 在浅色与深色模式下均可正常显示。\n- **Feed 可测试性与回归测试**：补齐 Status / Problem 卡片的状态与按钮路由回归测试（`FeedPageTests` 17/17 通过）。\n产物:\n- `Nivo-unsigned.ipa`：local 版，含隧道扩展（`NivoTunnel.appex` + `NivoWidgets.appex` + `Nivo Loopback.shortcut`）\n- `SHA256SUMS`\n注：本次构建因本地磁盘剩余空间不足（约 380Mi），暂未同时产出 `external` `2962` 版；`external` 最新仍为 `local-v0.5.4-2961`。\n验证面:\n- iOS Simulator（iPhone 18 Pro，iOS 27.0）：`xcodebuild build` 成功，14 个核心测试套全绿（`FeedPageTests` 17/17、`NativeToolsTests` 12/12、`ConnectorTests` 全部通过）。\n- SwiftPM：`NivoCoreTests` 494/494、`NivoLoopbackTests` 4/4；Python `test_loopback_shortcut.py` 8/8。\n- 真机链路（Health 快捷指令 `health.txt`、权限页、`loopback.shortcut.autoRun`）尚未在真机实测。",
-      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2962/Nivo-unsigned.ipa",
-      "size": 137438853,
+      "versionDate": "2026-12-23T16:29:38Z",
+      "versionDescription": "测试版构建（未签名），版本 0.5.4，构建号 2963（P1 重新设计首版）。\n本次变更（P1 档）:\n- **Locally 氛围渐变背景**（`HomeBackdrop.swift`）：深色柔紫靛 `#8D7BB8 → #5D4B8A → #3B2E5E → #181326 → #000000` 纯黑 OLED，浅色淡薰衣草 `#DDD8EE → #ECEAF4 → #FFF9F2` 暖白，保留呼吸动画、胶片噪点与降级机制。\n- **Today AI 顶部圆头像与自定义页**（`AvatarProfileStore.swift`、`CustomizeAvatarView.swift`、`HomeView.swift`）：白底圆形头像 + 名称胶囊，支持自定义显示名称与上传照片（存 App Documents），保留 `NivoFlight` 飞行过渡与 `home.nivo` / `chat.header.avatar`。\n- **Muse 5-Tab 助手中心**（`AssistantHubView.swift`、`NivoDetailsView.swift`）：任务与近期动态 / 批准记录（过滤 `ActionLog`）/ 本机自动化与浏览器状态 / 人设与记忆双卡 / 收件箱引导；完整设置列表仍保留在右上角齿轮按钮下。\n- **Today AI 悬浮玻璃底栏**（`HomeDock.swift`）：暖白磨砂选中胶囊；`Localizable.xcstrings` 补齐 24 条英/简中/繁中文案。\n产物:\n- `Nivo-unsigned.ipa`：local 版（含 `NivoTunnel.appex`、`NivoWidgets.appex` 与 `Nivo Loopback.shortcut`）\n- `SHA256SUMS`\n注：源码已同步推送至分支 `dev/0.5.3-web-search`（提交 `744fa739`）。本包为未签名包，需自签安装；请保留手机上的旧版共存应用不要删除。",
+      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2963/Nivo-unsigned.ipa",
+      "size": 137572139,
       "versions": [
+        {
+          "version": "0.5.4",
+          "buildVersion": "2963",
+          "date": "2026-12-23T16:29:38Z",
+          "localizedDescription": "测试版构建（未签名），版本 0.5.4，构建号 2963（P1 重新设计首版）。\n本次变更（P1 档）:\n- **Locally 氛围渐变背景**（`HomeBackdrop.swift`）：深色柔紫靛 `#8D7BB8 → #5D4B8A → #3B2E5E → #181326 → #000000` 纯黑 OLED，浅色淡薰衣草 `#DDD8EE → #ECEAF4 → #FFF9F2` 暖白，保留呼吸动画、胶片噪点与降级机制。\n- **Today AI 顶部圆头像与自定义页**（`AvatarProfileStore.swift`、`CustomizeAvatarView.swift`、`HomeView.swift`）：白底圆形头像 + 名称胶囊，支持自定义显示名称与上传照片（存 App Documents），保留 `NivoFlight` 飞行过渡与 `home.nivo` / `chat.header.avatar`。\n- **Muse 5-Tab 助手中心**（`AssistantHubView.swift`、`NivoDetailsView.swift`）：任务与近期动态 / 批准记录（过滤 `ActionLog`）/ 本机自动化与浏览器状态 / 人设与记忆双卡 / 收件箱引导；完整设置列表仍保留在右上角齿轮按钮下。\n- **Today AI 悬浮玻璃底栏**（`HomeDock.swift`）：暖白磨砂选中胶囊；`Localizable.xcstrings` 补齐 24 条英/简中/繁中文案。\n产物:\n- `Nivo-unsigned.ipa`：local 版（含 `NivoTunnel.appex`、`NivoWidgets.appex` 与 `Nivo Loopback.shortcut`）\n- `SHA256SUMS`\n注：源码已同步推送至分支 `dev/0.5.3-web-search`（提交 `744fa739`）。本包为未签名包，需自签安装；请保留手机上的旧版共存应用不要删除。",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2963/Nivo-unsigned.ipa",
+          "size": 137572139,
+          "minOSVersion": "18.0",
+          "sha256": "c76a18ece46f426e7bc068d0e06f846cab239cd3a5b6c5a78f36fba8d90820dd"
+        },
         {
           "version": "0.5.4",
           "buildVersion": "2962",
@@ -155,13 +165,13 @@
   ],
   "news": [
     {
-      "title": "Nivo 0.5.4 (2962)",
-      "identifier": "nivo-local-2962",
+      "title": "Nivo 0.5.4 (2963)",
+      "identifier": "nivo-local-2963",
       "caption": "Unsigned Nivo test builds with local tunnel extension",
-      "date": "2026-12-23T14:52:06Z",
+      "date": "2026-12-23T16:29:38Z",
       "tintColor": "#303456",
       "notify": true,
-      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2962",
+      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2963",
       "appID": "com.francisliu.nivo"
     }
   ]

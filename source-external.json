@@ -1,0 +1,158 @@
+{
+  "name": "Nivo Source (External)",
+  "identifier": "com.francisliu.nivo.source.external",
+  "subtitle": "Unsigned Nivo test builds without packet-tunnel extension",
+  "description": "Automated GitHub Release feed for Francis-G-Liu/nivo (external unsigned builds).",
+  "iconURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/zeus-source/icon.png",
+  "website": "https://github.com/Francis-G-Liu/nivo",
+  "tintColor": "#303456",
+  "sourceURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/zeus-source/source-external.json",
+  "featuredApps": [
+    "com.francisliu.nivo"
+  ],
+  "apps": [
+    {
+      "name": "Nivo",
+      "bundleIdentifier": "com.francisliu.nivo",
+      "developerName": "Francis-G-Liu",
+      "subtitle": "Unsigned Nivo test builds without packet-tunnel extension",
+      "localizedDescription": "Nivo iPhone app (external edition, no packet-tunnel extension — suited for free Apple ID / sideloading). Unsigned IPA; re-sign with Zeus, AltStore, SideStore, Feather, ESign, or Nivo Setup.",
+      "iconURL": "https://raw.githubusercontent.com/Francis-G-Liu/nivo/zeus-source/icon.png",
+      "tintColor": "#303456",
+      "category": "utilities",
+      "version": "0.5.4",
+      "versionDate": "2026-12-12T14:29:15Z",
+      "versionDescription": "测试版构建（未签名），版本 0.5.4，构建号 2961。\n本次变更:\n- **健康数据走快捷指令**：`com.apple.developer.healthkit` 只有付费开发者计划的签名能携带，免费 Apple ID 签出的 Nivo 永远弹不出健康授权框。现在多了一条不用证书、不用代理的路：在快捷指令里读健康样本，把数字写进 Nivo 自己的文件夹（`On My iPhone › Nivo › health.txt`），`health` 工具就直接用这份文件回答。\n- **文件格式很简单**：一行一个指标，「名字 数值 日期」，例如 `steps 8123 2026-12-13`、`water 1500 2026-12-13`、`sleep 25200 2026-12-13`、`heartRate 72 2026-12-13T08:00:00+08:00`、`weight 68.4 2026-12-13T07:30:00+08:00`。单位固定：毫升、秒、公斤；小数写成 `68.4` 或 `68,4` 都行。认不出的行只丢自己那一行。\n- **回答会说明数据从哪来、有多旧**：`health summary` 先给步数、饮水、最新心率、最新体重、近 24 小时睡眠，再说明这份文件是几分钟前还是几天前保存的；超过 48 小时会直接说「数据旧了，再跑一次或加一条每天早上运行的自动化」。旧文件不会被当成今天的数字。\n- **设置里有引导页**：设置 › 连接器 › 系统权限 › 健康，在签名缺能力或首次请求发现缺能力时打开「Health from Shortcuts」：为什么受限、五个步骤（Find Health Samples → Text → Save File 存成 `health.txt` 到 On My iPhone › Nivo → 加一条每日自动化）、可直接复制的模板，以及跳转快捷指令和健康 App 的按钮。\n- **第一次请求失败就直接用文件**：签名缺能力时第一次调用 `health summary` 若已经存在 `health.txt`，那次回答就来自文件，不必再问第二遍。\n- 新增 14 条字符串（英文 / 简体中文 / 繁体中文），并带 6 个解析与回答的回归测试。\n产物:\n- `Nivo-unsigned.ipa`：本地版，含隧道扩展\n- `Nivo-external-unsigned.ipa`：external 版，不含隧道扩展\n- `Nivo-signing.zip`：签名用 entitlements\n- `SHA256SUMS`\n注意:\n- 全部未签名，需要自行签名后安装；本次仍只提供未签名包。\n- 快捷指令要自己建一次：Nivo 不能替你在快捷指令里创建或签名一条健康捷径，只提供格式和引导页。建好后每次问健康数据都读同一份文件。\n- 已测试：模拟器上 `HealthFileTests` 6/6、`NativeToolsTests` 12/12、`ConnectorTests` 10/10、`LoopbackRecoveryTests` 18/18。没有在真机上跑完整链路（Developer Mode 关闭，无法自动点按），真机上的快捷指令写入与 `health` 读取还需要你验证一次。",
+      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2961/Nivo-external-unsigned.ipa",
+      "size": 137381810,
+      "versions": [
+        {
+          "version": "0.5.4",
+          "buildVersion": "2961",
+          "date": "2026-12-12T14:29:15Z",
+          "localizedDescription": "测试版构建（未签名），版本 0.5.4，构建号 2961。\n本次变更:\n- **健康数据走快捷指令**：`com.apple.developer.healthkit` 只有付费开发者计划的签名能携带，免费 Apple ID 签出的 Nivo 永远弹不出健康授权框。现在多了一条不用证书、不用代理的路：在快捷指令里读健康样本，把数字写进 Nivo 自己的文件夹（`On My iPhone › Nivo › health.txt`），`health` 工具就直接用这份文件回答。\n- **文件格式很简单**：一行一个指标，「名字 数值 日期」，例如 `steps 8123 2026-12-13`、`water 1500 2026-12-13`、`sleep 25200 2026-12-13`、`heartRate 72 2026-12-13T08:00:00+08:00`、`weight 68.4 2026-12-13T07:30:00+08:00`。单位固定：毫升、秒、公斤；小数写成 `68.4` 或 `68,4` 都行。认不出的行只丢自己那一行。\n- **回答会说明数据从哪来、有多旧**：`health summary` 先给步数、饮水、最新心率、最新体重、近 24 小时睡眠，再说明这份文件是几分钟前还是几天前保存的；超过 48 小时会直接说「数据旧了，再跑一次或加一条每天早上运行的自动化」。旧文件不会被当成今天的数字。\n- **设置里有引导页**：设置 › 连接器 › 系统权限 › 健康，在签名缺能力或首次请求发现缺能力时打开「Health from Shortcuts」：为什么受限、五个步骤（Find Health Samples → Text → Save File 存成 `health.txt` 到 On My iPhone › Nivo → 加一条每日自动化）、可直接复制的模板，以及跳转快捷指令和健康 App 的按钮。\n- **第一次请求失败就直接用文件**：签名缺能力时第一次调用 `health summary` 若已经存在 `health.txt`，那次回答就来自文件，不必再问第二遍。\n- 新增 14 条字符串（英文 / 简体中文 / 繁体中文），并带 6 个解析与回答的回归测试。\n产物:\n- `Nivo-unsigned.ipa`：本地版，含隧道扩展\n- `Nivo-external-unsigned.ipa`：external 版，不含隧道扩展\n- `Nivo-signing.zip`：签名用 entitlements\n- `SHA256SUMS`\n注意:\n- 全部未签名，需要自行签名后安装；本次仍只提供未签名包。\n- 快捷指令要自己建一次：Nivo 不能替你在快捷指令里创建或签名一条健康捷径，只提供格式和引导页。建好后每次问健康数据都读同一份文件。\n- 已测试：模拟器上 `HealthFileTests` 6/6、`NativeToolsTests` 12/12、`ConnectorTests` 10/10、`LoopbackRecoveryTests` 18/18。没有在真机上跑完整链路（Developer Mode 关闭，无法自动点按），真机上的快捷指令写入与 `health` 读取还需要你验证一次。",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2961/Nivo-external-unsigned.ipa",
+          "size": 137381810,
+          "minOSVersion": "18.0",
+          "sha256": "046afd75c6ea08a9996ac5ac3ff90b22bae5554c800a8d64bdbd0da5a402e868"
+        },
+        {
+          "version": "0.5.4",
+          "buildVersion": "2960",
+          "date": "2026-12-12T12:39:06Z",
+          "localizedDescription": "测试版构建（未签名），版本 0.5.4，构建号 2960。\n本次变更:\n- **健康授权不再\"看起来问过\"**：签名缺少 `com.apple.developer.healthkit` 时 iOS 根本不会弹出授权框，`requestAuthorization` 直接返回成功，旧代码因此把状态标成\"已请求\"。现在先向 iOS 查询是否还欠一次询问（`statusForAuthorizationRequest`），只有该问时才问；被拒时显示\"已拒绝\"；签名缺能力时页面直接说明\"这个构建的签名不带健康能力，iOS 无从询问\"，并写进应用日志（`[health] authorization: …`）。健康永远不会显示\"已允许\"——iOS 本来就不告诉 App 读取授权的结果。\n- **连接器图标补齐**：Canva、Hugging Face、Figma、Sentry、Vercel 现在都有图标。Canva 用自带素材，Hugging Face 的图形搬进了 App 自己的资源目录，Figma / Sentry / Vercel 用品牌色调的字母块（`ConnectorMark`），不再是空白方块。\n- **启动不再跳到快捷指令**：以前开启屏幕记录、VPN 未连时，每次打开 Nivo 都会自行运行 \"Nivo Loopback\" 快捷指令并切到快捷指令 App。现在只有需要回环的任务（自动化、配对、签名）才会自行打开它；屏幕记录发现回环断开时只在 Nivo 内提示。设置里新增开关「自动运行快捷指令」，打开后恢复旧行为。想让它在后台真正静默修复，用快捷指令的自动化（打开 Nivo 时运行 Nivo Loopback），两种设置下都不会离开 Nivo。\n产物:\n- `Nivo-unsigned.ipa`：本地版，含隧道扩展\n- `Nivo-external-unsigned.ipa`：external 版\n- `Nivo-signing.zip`：签名用 entitlements\n- `SHA256SUMS`\n注意:\n- 全部未签名，需要自行签名后安装。\n- 健康授权要求签名 profile 携带 `com.apple.developer.healthkit`；免费 Apple ID 的 profile 通常不含，缺它时任何构建都不可能弹出健康授权框，新版本会直接把这条说出来。\n- 模拟器上蓝牙显示「不可用」，健康无数据、家庭无家庭可列，这是设备限制，不是权限页的缺陷。",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2960/Nivo-external-unsigned.ipa",
+          "size": 137341730,
+          "minOSVersion": "18.0",
+          "sha256": "fff165ab56263e36af6c3320b872375cd46315744c6a56c2b135acf3cf8e61f0"
+        },
+        {
+          "version": "0.5.4",
+          "buildVersion": "2959",
+          "date": "2026-12-12T11:55:42Z",
+          "localizedDescription": "测试版构建（未签名），版本 0.5.4，构建号 2959。\n本次变更:\n- 新增二级页面「设置 › 连接器 › 系统权限」：一次列出日历、提醒事项、通讯录、健康、家庭、蓝牙、Apple Music 七项权限，显示 iOS 当前的授权状态，每行一个动作——未请求则当场申请，已拒绝则打开「设置」里 Nivo 的页面，已允许则不再动作。连接器页面顶部同时显示已允许数量（例如 3/7）。\n- 健康与家庭两项由 iOS 规定不向 App 透露读取授权：这两行显示「已请求」，真实答案在系统设置里查看，页面底部说明了这一点。\n- 包含 0.5.3 构建 2958 的七个系统框架工具（日历、提醒、通讯录、健康、家庭、蓝牙、Apple Music）：添加日程与备忘改为直接调用系统框架，首次真正调用时才申请权限，拒绝后返回设置路径而不退回模拟点按。\n- 版本号由 0.5.3 提升到 0.5.4。\n产物:\n- `Nivo-unsigned.ipa`：本地版，含隧道扩展\n- `Nivo-external-unsigned.ipa`：external 版\n- `Nivo-signing.zip`：签名用 entitlements\n- `SHA256SUMS`\n注意:\n- 全部未签名，需要自行签名后安装。\n- 健康与家庭功能要求签名 profile 携带 `com.apple.developer.healthkit` / `com.apple.developer.homekit`；Nivo Setup 只保留 profile 中已有的能力，缺失时这两个工具会明确提示。\n- 模拟器上蓝牙显示「不可用」，健康无数据、家庭无家庭可列，这是设备限制，不是权限页的缺陷。",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2959/Nivo-external-unsigned.ipa",
+          "size": 137322375,
+          "minOSVersion": "18.0",
+          "sha256": "44f1aa464061aa067ff97dfdc7e3df26fac416e5b73223d2e482a03b1b974b8e"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2958",
+          "date": "2026-12-12T10:58:32Z",
+          "localizedDescription": "测试版构建（未签名），版本 0.5.3，构建号 2958。\n本次变更:\n- 新增七个系统权限工具：日历、提醒、通讯录、健康、家庭（HomeKit）、蓝牙、Apple Music。\n- 添加日程、提醒、备忘改为直接调用系统框架，不再依赖模拟点击屏幕。\n- 首次调用对应工具时才申请权限；拒绝后返回「设置 › App › Nivo」的开启路径，不会退回点按绕行。\n- 包含 2957 的动态页补搜读页能力（来源不足 3 页时由模型自行再搜索与读页）。\n产物:\n- `Nivo-unsigned.ipa`：本地版，含隧道扩展\n- `Nivo-external-unsigned.ipa`：external 版\n- `Nivo-signing.zip`：签名用 entitlements\n- `SHA256SUMS`\n注意:\n- 全部未签名，需要自行签名后安装。\n- 健康与家庭功能要求签名 profile 携带 `com.apple.developer.healthkit` / `com.apple.developer.homekit`；Nivo Setup 只保留 profile 中已有的能力，缺失时这两个工具会明确提示。",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2958/Nivo-external-unsigned.ipa",
+          "size": 137291453,
+          "minOSVersion": "18.0",
+          "sha256": "6a6bc85e23027344e15cf9cf3a06ded94a5397f3989ea39a9ef0bcf6b5f9e545"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2957",
+          "date": "2026-12-11T08:40:51Z",
+          "localizedDescription": "Local unsigned test build of Nivo 0.5.3 (build 2957), both editions.\nWhat changed since build 2956:\n- **The Feed now searches for itself when its reading falls short.** A build still searches the interests, reads a few pages and writes stories in one model call. But when fewer than three pages could be read, it no longer stops on \"Not enough sources could be read\": the same author model is called with two tools — `feed_search` and `feed_open` — and it searches again in its own words, opens the results it wants, and writes from the pages it actually read. Every page it opens becomes a normal evidence page (`E7`, `E8` …), so a story still cites a real fetched page and its numbers, quotes and source are checked against it. Hidden pages are never opened, searches are capped at six and opened pages at eight, and the gathered pages are saved like any other build.\n- **A new stage line says what is happening**: \"Finding more sources\" while the model gathers, then \"Writing your feed\". Simplified and Traditional Chinese copy is in the catalog.\n- **If the gathering call reads enough pages but never writes** (it runs out of turns or time), Nivo falls back to the ordinary authoring call with the pages it collected, so the work is not lost.\n- **When gathering still cannot reach three pages**, the page says how many were read, as before — it does not claim the network was down.\nTests:\n- `FeedEngineTests` 29/29, including two new regression tests: a build whose third page cannot be read now has the model read a different page itself and lands three stories; a gathering call that finds nothing still reports the read count. A healthy build is asserted never to offer the gathering tools.\n- Other Feed suites green: `FeedStoreTests` 11, `FeedValidationTests` 27, `FeedLocalizationTests` 6, `FeedPageTests` 12, `FeedWebTests` 15, `InterestProfileTests` 15.\n- Not tested here: installing this IPA on a physical iPhone; a real web search plus model gathering end to end (needs a configured m...",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2957/Nivo-external-unsigned.ipa",
+          "size": 137167166,
+          "minOSVersion": "18.0",
+          "sha256": "46acf4581bf92ef58de7d6c29f1ee795905631e8d52a46e99568c6251dbbbc6f"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2956",
+          "date": "2026-12-11T07:34:31Z",
+          "localizedDescription": "Local unsigned test build of Nivo 0.5.3 (build 2956), both editions.\nWhat changed since build 2955:\n- **Editing a memory page no longer overwrites a change made meanwhile.** Saves apply only the fields the owner changed; if the page changed (or was deleted) in the background, Nivo keeps the edit on screen and warns \"Memory Page Changed\" instead of replacing it. New NivoCore tests cover the conflict paths.\n- **Attachment thumbnails decode off the main thread** through an in-memory cache, so a chat with many pictures no longer stutters while scrolling.\n- **ChatGPT sign-in retries transient failures** with backoff and names what happened (`HTTP 429`, `URLError −1009`) instead of a bare failure.\n- **Gemini answers that ask to wait (429)** are retried: the retry delay is read from the header or the body, up to two retries and 60 seconds.\n- **A build whose signing cannot read a VPN configuration** (sideloaded or free-account install) is treated as having no built-in connection once, not as a failure every time Nivo comes to the front; an iPhone that saved the built-in choice moves to the external one.\n- **Background audio recovery is serialized**: a pause or a new interruption cancels the waiting check, so stale recovery cannot put audio back after the owner silenced it.\n- **Installed-apps freshness is re-checked** after an App Store lookup returns, so an expired list cannot stand in for a fresh one.\n- **The standalone voice page is removed**: `nivo://voice` brings the chat to the front. Leftovers of the removed Home dashboard (section header, status line) are gone with it.\n- Tests only: a system notification-permission prompt no longer appears while the test bundle drives the screens; the chat's workspace-planning log now includes the words that failed.\nTests:\n- NivoCore `MemoryPagesTests`: 20/20 green.\n- Feed suites: 98/98 green (`FeedStoreTests` 11, `FeedValidationTests` 27, `FeedLocalizationTests` 6, `FeedEngineTests` 27, `FeedPageTests` 12, `FeedWebTests` 15).\n- S...",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2956/Nivo-external-unsigned.ipa",
+          "size": 137158399,
+          "minOSVersion": "18.0",
+          "sha256": "afb0c92465e71bd0c212e837fa151d8d9395615d151ba8303f40f09e60142186"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2955",
+          "date": "2026-12-08T15:28:24Z",
+          "localizedDescription": "Local unsigned test build of Nivo 0.5.3 (build 2955), both editions.\nWhat changed:\n- **Home is the six dock pages.** The old Home dashboard is removed: `HomeDashboardView` is gone, `HomeRoute.home` no longer exists, `nivo://home` opens no page, and `-nivoScreen homePage` no longer shows one. The Poki app is untouched.\n- **Feed stories are Liquid Glass blocks.** Each story is its own glass pane (26 pt continuous corners, 12 pt apart) instead of one sheet separated by hairlines; the source card inside is a plain tinted panel, never flat black in dark mode.\n- **The empty feed is centred** in the room the page has, above the dock, instead of sitting under the header over a half screen of blank ground.\n- **The feed's failure is honest.** Search answered but pages failed to load now reports \"N / M sources could be read\" instead of \"The web could not be reached\". Only searches that all fail say the connection is the problem.\n- **Simplified Chinese searches Bing's mainland host first**, then the world host, then DuckDuckGo.\n- **Feed builds log their stages and failures** (site hosts, never page paths) to the app log for diagnosis.\n- The 0.5.3 brand card's companion stands inside the card instead of being cut flat by its edge.\nBuilds:\n- `Nivo-unsigned.ipa` — local edition (packet tunnel), Nivo 0.5.3 (2955)\n- `Nivo-external-unsigned.ipa` — external edition\n- `Nivo-signing.zip`, `SHA256SUMS`\nUnsigned. Built with Xcode 27.2 against the iOS 27.2 SDK, arm64.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2955/Nivo-external-unsigned.ipa",
+          "size": 137183362,
+          "minOSVersion": "18.0",
+          "sha256": "f1fd0d23b915e88db4d110586f0ebba37f7f77714097a1f9af1587e6c034e7ee"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2954",
+          "date": "2026-12-08T14:02:27Z",
+          "localizedDescription": "Local unsigned build of Nivo 0.5.3 (2954).\n- Fixes \"shortcut URL is invalid\": the Shortcuts import URL takes iCloud links only. Setup now hands the signed Nivo Loopback file (in Nivo's Documents) to Shortcuts, Files or AirDrop instead.\n- The shortcut still asks 127.0.0.1:47690, the address this build listens on.\n- Unsigned IPAs only; sign them yourself.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2954/Nivo-external-unsigned.ipa",
+          "size": 137307360,
+          "minOSVersion": "18.0",
+          "sha256": "6cc53cca6689a5dee45a87be4e77ce8da54493240cc5dbfda77fb5245e702e20"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2953",
+          "date": "2026-12-08T13:14:20Z",
+          "localizedDescription": "Local unsigned build of Nivo 0.5.3 (2953).\n- The Nivo Loopback shortcut now ships in the app and is imported by Setup, so it always checks 127.0.0.1:47690, the address this build listens on.\n- Unsigned IPAs only; sign them yourself.\n- Full changes and checksums: NIVO-RELEASE-LOG.md in the ADIT project documents.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2953/Nivo-external-unsigned.ipa",
+          "size": 137292747,
+          "minOSVersion": "18.0",
+          "sha256": "22bc5905c4e198da61218783ed7e4158be66589f2f40e5f3fd3d08d1eb7a2cb1"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2952",
+          "date": "2026-12-08T04:29:29Z",
+          "localizedDescription": "Test build: unsigned Nivo IPA for 0.5.3 (build 2952), built locally with Xcode 27.2 / iOS 27.2 SDK from commit d7eeab54. It is not a formal release; it stays a prerelease and is never marked Latest. Sign it with your own tool before installing; entitlements are in Nivo-signing.zip.\nEditions: Nivo-unsigned.ipa (local, with the packet tunnel) and Nivo-external-unsigned.ipa (external).\nChanges in this build:\n- The loopback shortcut listener moved from 127.0.0.1:47684 to 127.0.0.1:47690. The Nivo Loopback shortcut fixture is re-signed; the shortcut's two URLs must use 47690. The port change avoids a stale install that kept 47684 bound (EADDRINUSE 48).\n- 0.5.3 brand pass: new icon palette, Home welcome card with the companion, branded Feed, voice and talk surfaces.\n- Local voice: the opening connection no longer reads as listening.\n- Localization additions; docs and the app icon updated.\nThis build has no Siri AI tools: the local iOS SDK is 27.2, before 27.3.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2952/Nivo-external-unsigned.ipa",
+          "size": 137274524,
+          "minOSVersion": "18.0",
+          "sha256": "1c37211687b679bddc3e70e1694e164185a845c05aa6d4f18fbbf4b7211d36c0"
+        },
+        {
+          "version": "0.5.3",
+          "buildVersion": "2951",
+          "date": "2026-12-07T06:35:12Z",
+          "localizedDescription": "Unsigned Nivo IPA for testing, built locally on this Mac (not on GitHub Actions).\n- Version 0.5.3, build 2951\n- Source: the `dev/0.5.3-web-search` worktree at `d7eeab5`, plus the 0.5.3 changes still in the working tree (brand pass, new Home, Feed, local voice, app icon, web search)\n- Built with Xcode 27.2 (iOS SDK 27.2): this IPA has no Siri AI tools\n- Unsigned: sign it with your own tool before installing. Entitlements are in `Nivo-signing.zip`; see `native/ios-app/README.md`\n- `Nivo-external-unsigned.ipa` has no packet-tunnel entitlements; `Nivo-unsigned.ipa` is the local-tunnel edition\n- `SHA256SUMS` lists both IPAs",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.3-2951/Nivo-external-unsigned.ipa",
+          "size": 137274516,
+          "minOSVersion": "18.0",
+          "sha256": "b17ec19d7512120d15aaf80f2527fd4a30204e16a03d70d6e2fe1cb36485096f"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": [
+    {
+      "title": "Nivo 0.5.4 (2961)",
+      "identifier": "nivo-external-2961",
+      "caption": "Unsigned Nivo test builds without packet-tunnel extension",
+      "date": "2026-12-12T14:29:15Z",
+      "tintColor": "#303456",
+      "notify": true,
+      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2961",
+      "appID": "com.francisliu.nivo"
+    }
+  ]
+}

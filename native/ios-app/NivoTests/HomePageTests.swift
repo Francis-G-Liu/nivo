@@ -3,8 +3,8 @@ import UIKit
 import XCTest
 @testable import Nivo
 
-/// The Home area's pages, as the screen reader and the automation tree find them: the dashboard with
-/// its prompt and its sections, and each page with the sample data (`sample: true`, never saved).
+/// The Home area's pages, as the screen reader and the automation tree find them: the dock and each
+/// page with the sample data (`sample: true`, never saved).
 @MainActor
 final class HomePageTests: XCTestCase {
     private var model: AppModel!
@@ -20,25 +20,15 @@ final class HomePageTests: XCTestCase {
         model = nil
     }
 
-    func testHomeDashboardShowsThePromptAndItsSections() async throws {
-        let view = HomeDashboardView(
-            goals: GoalStore(sample: true),
-            ideas: IdeaStore(sample: true),
-            spaces: SpaceStore(sample: true),
-            run: { _ in },
-            openSession: { _ in },
-            openSessions: {},
-            openSettings: { _ in }
-        )
-        let window = try show(NavigationStack { view })
-        defer { window.isHidden = true }
-
-        await waitFor("home.prompt", in: window)
-        XCTAssertNotNil(Self.element("home.prompt", in: window), "the prompt field is missing; the page has \(Self.described(window))")
-        for identifier in ["home.status", "home.tasks", "home.ideas", "home.spaces", "home.memory"] {
-            XCTAssertNotNil(Self.element(identifier, in: window), "\(identifier) is missing; the page has \(Self.described(window))")
+    /// The old Home dashboard is gone for good: no link opens it and no launch name shows it. The six
+    /// dock pages are the whole of Home, so a `nivo://home` link must not reach a page that does not
+    /// exist any more.
+    func testTheOldHomePageIsNotALinkTarget() {
+        XCTAssertNil(HomeRoute(link: "home"), "nivo://home still names the removed Home dashboard")
+        XCTAssertEqual(HomeRoute.dockPages, [.chat, .feed, .library, .ideas, .tasks, .spaces])
+        for host in ["tasks", "ideas", "library", "spaces", "feed"] {
+            XCTAssertNotNil(HomeRoute(link: host), "nivo://\(host) no longer reaches its page")
         }
-        XCTAssertNotNil(Self.element("home.prompt.send", in: window), "the send button is missing; the page has \(Self.described(window))")
     }
 
     /// The dock holds Muse's pages with the feed added, the chat first, and a mark takes the page it

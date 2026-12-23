@@ -30,8 +30,14 @@ enum ApprovalNotice {
         center.delegate = ApprovalNoticeDelegate.shared
     }
 
+    /// A test bundle runs inside this process and drives the real screens: a system permission alert
+    /// would stand over them and take the taps the tests need. Tests never grant or check it, so the
+    /// prompt is left for the owner on the phone.
+    static var underTest: Bool { NSClassFromString("XCTestCase") != nil }
+
     static func requestPermission() {
         Task { @MainActor in registerActions() }
+        guard !underTest else { return }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             Task { @MainActor in AppLog.shared.add("notice", granted ? "notifications allowed" : "notifications not allowed") }
         }

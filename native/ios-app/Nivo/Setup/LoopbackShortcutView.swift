@@ -63,6 +63,7 @@ struct LoopbackShortcutSteps: View {
     @Environment(AppModel.self) private var model
     @ObservedObject private var reconnect = LoopbackShortcut.shared
     @Environment(\.openURL) private var openURL
+    @State private var handoff: ShortcutFile?
 
     /// The app picked on the loopback page, which the shortcut has to turn on.
     private var appName: String? { LoopbackChoice.chosen(model.setup.proxyApp)?.name }
@@ -70,21 +71,29 @@ struct LoopbackShortcutSteps: View {
     var body: some View {
         Section {
             GuideLine(number: 1, text: "Tap Get the Shortcut below.")
-            GuideLine(number: 2, text: "Tap Add Shortcut.")
+            GuideLine(number: 2, text: "Tap Shortcuts, then Add Shortcut.")
             if let appName {
                 GuideLine(number: 3, text: "When it asks for a VPN, pick \(appName).")
             } else {
                 GuideLine(number: 3, text: "When it asks for a VPN, pick the app from the loopback step.")
             }
             GuideLine(number: 4, text: "When it asks about the automation, turn it on. Leave Ask Before Running off.")
-            Button("Get the Shortcut", systemImage: "square.2.layers.3d") { openURL(reconnect.take(model: model)) }
-                .accessibilityIdentifier("cellularShortcut.get")
+            Button("Get the Shortcut", systemImage: "square.2.layers.3d") {
+                if let file = reconnect.take(model: model) { handoff = ShortcutFile(url: file) }
+            }
+            .accessibilityIdentifier("cellularShortcut.get")
+            if handoff == nil {
+                Text("If Shortcuts does not open, open Files › On My iPhone › Nivo and tap Nivo Loopback.shortcut.")
+                    .font(.allo(.footnote))
+                    .foregroundStyle(.secondary)
+            }
         } header: {
             Group {
                 Text("1. Add the Shortcut")
             }
             .settingsHeader()
         }
+        .sheet(item: $handoff) { ShortcutHandoff(file: $0) }
 
         Section {
             if reconnect.canRun {
@@ -145,8 +154,8 @@ struct GuideLine: View {
     }
 }
 
-/// The Wi-Fi automation added by hand, for an iPhone where the shared shortcut arrives without it.
-/// The shortcut itself comes from the link, so the automation only has to run it.
+/// The Wi-Fi automation added by hand, for an iPhone where the shortcut arrives without it.
+/// The shortcut itself comes from Nivo (Setup imports it), so the automation only has to run it.
 struct HistoryShortcutGuide: View {
     @Environment(\.openURL) private var openURL
 

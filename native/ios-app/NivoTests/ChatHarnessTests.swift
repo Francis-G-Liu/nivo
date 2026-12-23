@@ -790,16 +790,25 @@ final class ChatHarnessTests: XCTestCase {
         // The in-process probe supplies the test transport, so no external runner needs to wake.
         app.inProcessReadyForProbe()
         app.host.setPaused(false)
-        let activity = try XCTUnwrap(Activity<NivoActivityAttributes>.activities.first {
-            !existingActivities.contains($0.id) && $0.activityState == .active
-        }, "Starting a Nivo session must create an active Live Activity")
-        XCTAssertEqual(activity.content.state.phase, .idle)
+        // Ready is off (the owner, Nov 21 2026): the session itself shows no Live Activity, and the
+        // work brings one up.
+        XCTAssertFalse(Activity<NivoActivityAttributes>.activities.contains { !existingActivities.contains($0.id) },
+                       "An idle session must not create a Live Activity")
         chat.send("Focus the test field in Notes after reading Safari", inSplitView: true)
 
         let pausedBy = ContinuousClock.now + .seconds(8)
         while !chat.waitingForSplitView, ContinuousClock.now < pausedBy { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertTrue(chat.waitingForSplitView)
         XCTAssertEqual(server.requests.count, 2)
+        var found: Activity<NivoActivityAttributes>?
+        let appearedBy = ContinuousClock.now + .seconds(8)
+        while found == nil, ContinuousClock.now < appearedBy {
+            found = Activity<NivoActivityAttributes>.activities.first {
+                !existingActivities.contains($0.id) && $0.activityState == .active
+            }
+            if found == nil { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        let activity = try XCTUnwrap(found, "The work must create an active Live Activity")
 
         let workingBy = ContinuousClock.now + .seconds(5)
         while activity.content.state.phase != .working, ContinuousClock.now < workingBy {
@@ -835,6 +844,14 @@ final class ChatHarnessTests: XCTestCase {
     }
 
     private func assertSplitViewPreparationStops(cancelDuringConfirmation: Bool) async throws {
+        // The fake phone's Notes is not installed on this simulator. Apps by Name would ask the
+        // simulator's install record, refuse the launch, and the transport would never see it.
+        let savedAppNames = UserDefaults.standard.object(forKey: SpeedOptions.appNamesKey)
+        UserDefaults.standard.set(false, forKey: SpeedOptions.appNamesKey)
+        defer {
+            if let savedAppNames { UserDefaults.standard.set(savedAppNames, forKey: SpeedOptions.appNamesKey) }
+            else { UserDefaults.standard.removeObject(forKey: SpeedOptions.appNamesKey) }
+        }
         let transport = RotatingWorkspace(startingLayout: .otherPair)
         let server = try FakeCompletions(replies: [FakeCompletions.text("SPLIT 1 2"), FakeCompletions.text("The task continued.")])
         let chat = chat(on: server, transport: transport, kind: .nivo)
@@ -871,6 +888,14 @@ final class ChatHarnessTests: XCTestCase {
     }
 
     func testSplitViewStartupReplacesADifferentExistingPair() async throws {
+        // Notes is not installed on this simulator; the fake phone is the only app list this test
+        // may consult. See assertSplitViewPreparationStops.
+        let savedAppNames = UserDefaults.standard.object(forKey: SpeedOptions.appNamesKey)
+        UserDefaults.standard.set(false, forKey: SpeedOptions.appNamesKey)
+        defer {
+            if let savedAppNames { UserDefaults.standard.set(savedAppNames, forKey: SpeedOptions.appNamesKey) }
+            else { UserDefaults.standard.removeObject(forKey: SpeedOptions.appNamesKey) }
+        }
         let transport = RotatingWorkspace(rotateAt: .drop, startingLayout: .otherPair)
         let server = try FakeCompletions(replies: [FakeCompletions.text("SPLIT 1 2"), FakeCompletions.text("Both apps are open.")])
         let chat = chat(on: server, transport: transport, kind: .nivo)
@@ -2400,8 +2425,11 @@ final class ChatHarnessTests: XCTestCase {
         XCTAssertTrue(prompt.contains("two visible iPhone Split View apps"))
         XCTAssertFalse(prompt.contains("web_open"))
         let offered = (request["tools"] as? [[String: Any]] ?? []).compactMap { ($0["function"] as? [String: Any])?["name"] as? String }
-        // personal_context is the chat's way into Screen History since the Senses work (6600edd8).
-        XCTAssertEqual(Set(offered), ["look", "do", "status", "personal_context", "report_plan", "finish_task"])
+        // personal_context is the chat's way into Screen History since the Senses work (6600edd8), and it
+        // is declared only while the owner lets Nivo ask (SensesContext.offeredNow).
+        var expected: Set<String> = ["look", "do", "status", "report_plan", "finish_task"]
+        if SensesContext.offeredNow { expected.insert(SensesContext.name) }
+        XCTAssertEqual(Set(offered), expected)
     }
 
     func testInterruptedConversationReachesModelAfterReload() async throws {

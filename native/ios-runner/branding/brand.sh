@@ -8,7 +8,7 @@
 set -euo pipefail
 APP="$1"; ICON="$2"; APPICON="${3:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-BLUE="#2084FD"
+BLUE="#303456"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 PLIST="$APP/Info.plist"
 [ -f "$PLIST" ] || { echo "no Info.plist in $APP" >&2; exit 1; }

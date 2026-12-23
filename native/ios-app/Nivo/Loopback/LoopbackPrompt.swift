@@ -18,6 +18,9 @@ struct LoopbackPrompt: ViewModifier {
 
     @State private var shown = false
     @State private var openedAt = Date.distantPast
+    @State private var handoff: ShortcutFile?
+    /// The shortcut asked for from the sheet, shown once that sheet has gone.
+    @State private var pending: ShortcutFile?
 
     static let snoozeKey = "loopbackPrompt.snoozedUntil"
     static let snooze: TimeInterval = 3600
@@ -44,6 +47,7 @@ struct LoopbackPrompt: ViewModifier {
                 .presentationDetents([.height(340)])
                 .presentationDragIndicator(.visible)
             }
+            .sheet(item: $handoff) { ShortcutHandoff(file: $0) }
     }
 
     /// What turns the loopback on for this owner.
@@ -73,7 +77,7 @@ struct LoopbackPrompt: ViewModifier {
     /// is down. Never during a task, a first run, or while the owner snoozed it.
     private func decide() {
         guard enabled, scenePhase == .active, !shown, capture.enabled,
-              !model.canAutoRecoverLoopback,
+              !model.canAutoRecoverLoopback(for: .screenHistory),
               let checked = model.loopback.checkedAt, checked > openedAt,
               !model.loopback.isWorking, model.loopback.state != .checking,
               !model.hasOpenInProcessSession, !FirstRun.isDue() else { return }
@@ -97,7 +101,8 @@ struct LoopbackPrompt: ViewModifier {
             shown = false
             UIApplication.shared.open(HistoryReconnect.run)
         case .shortcut:
-            UIApplication.shared.open(HistoryReconnect.shared.take())
+            shown = false
+            if let file = HistoryReconnect.shared.take() { pending = ShortcutFile(url: file) }
         }
     }
 
@@ -106,10 +111,15 @@ struct LoopbackPrompt: ViewModifier {
         shown = false
     }
 
-    /// A swipe down counts as Not Now, unless the loopback came on.
+    /// A swipe down counts as Not Now, unless the loopback came on. A shortcut asked for from the
+    /// sheet waits here: the handoff opens once this sheet has gone.
     private func dismissed() {
         if !model.loopback.isWorking && scenePhase == .active {
             UserDefaults.standard.set(Date().addingTimeInterval(Self.snooze), forKey: Self.snoozeKey)
+        }
+        if let file = pending {
+            pending = nil
+            handoff = file
         }
     }
 }

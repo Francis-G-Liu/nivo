@@ -371,13 +371,13 @@ final class ResultCardLookTests: XCTestCase {
                 for x in 0..<min(40, w) {
                     let i = (y * w + x) * 4
                     let r = Int(pixels[i]), b = Int(pixels[i + 2])
-                    if b > 170, r < 150, b - r > 50 {
+                    if b >= 70, r < 150, b - r > 20 {
                         accentMinX = min(accentMinX, x)
                     }
                 }
             }
         }
-        XCTAssertLessThan(accentMinX, 40, "Expected blue selection bar on the leading edge of the selected row")
+        XCTAssertLessThan(accentMinX, 40, "Expected brand indigo selection bar on the leading edge of the selected row")
         let fareBox = CGRect(x: fareMinX, y: fareMinY, width: fareMaxX - fareMinX, height: fareMaxY - fareMinY)
         return (fareBox, arriveMaxX, accentMinX)
     }

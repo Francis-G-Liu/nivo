@@ -1,4 +1,5 @@
 import XCTest
+import NivoCore
 @testable import Nivo
 
 /// The build, from interests to stored stories, with the web, the model, the pictures and the clock in
@@ -52,6 +53,7 @@ final class FeedEngineTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(world.web.searches.count, 1)
         XCTAssertEqual(world.web.fetches.count, 3)
         XCTAssertEqual(world.model.prompts.count, 1, "a healthy build should need only the authoring call")
+        XCTAssertEqual(world.model.toolRounds, 0, "a build that read enough pages should not offer the gathering tools")
     }
 
     func testWithoutAModelNothingIsSearched() {
@@ -102,8 +104,97 @@ final class FeedEngineTests: XCTestCase {
         engine.refresh(language: "en")
         await engine.waitForFinish()
 
-        XCTAssertEqual(engine.problem, .sources)
+        XCTAssertEqual(engine.problem, .sources(read: 1, of: 3))
         XCTAssertTrue(store.stories.isEmpty)
+    }
+
+    /// The searches answered — so the web was reachable — and the pages did not. The page used to say
+    /// the connection was down, which sent the owner to their Wi-Fi settings for no reason; it says
+    /// how many sources could be read instead.
+    func testUnreadablePagesAreNotReportedAsNoNetwork() async {
+        let world = World()
+        world.configureSuccess()
+        for url in World.hitURLs.prefix(3) { world.web.fetchErrors[url] = .timeout }
+        let engine = world.engine(store: store, clock: clock)
+
+        engine.refresh(language: "en")
+        await engine.waitForFinish()
+
+        XCTAssertEqual(engine.problem, .sources(read: 0, of: 3))
+        XCTAssertTrue(store.stories.isEmpty)
+    }
+
+    // MARK: Gathering when the pages ran short
+
+    /// The reported dead end: the search answers, too many of its pages cannot be read, and the feed
+    /// used to stop with "Not enough sources could be read". The author model now gets the feed's own
+    /// search and page tools, opens a page of its own and writes from it — through the same evidence
+    /// tokens the validator checks every story against.
+    func testWhenTooFewPagesCouldBeReadTheModelReadsAnotherPageItself() async {
+        let world = World()
+        world.configureSuccess()
+        world.web.fetchErrors["https://gamma.example.com/c"] = .timeout
+        var offered: [String] = []
+        world.model.gather = { tools, perform in
+            offered = tools.map(\.name)
+            world.web.searchResults = [
+                FeedSearchHit(title: "Another field guide", url: "https://delta.example.com/d",
+                              snippet: "A guide to small agents", topicID: nil)
+            ]
+            world.web.pages["https://delta.example.com/d"] = World.page("https://delta.example.com/d")
+            let found = await perform(ToolCall(id: "g1", name: "feed_search",
+                                               arguments: #"{"query":"small agents"}"#))
+            XCTAssertFalse(found.isError, found.text)
+            XCTAssertTrue(found.text.contains("https://delta.example.com/d"), found.text)
+            let opened = await perform(ToolCall(id: "g2", name: "feed_open",
+                                                arguments: #"{"url":"https://delta.example.com/d"}"#))
+            XCTAssertFalse(opened.isError, opened.text)
+            XCTAssertTrue(opened.text.hasPrefix("[E3]"),
+                          "the page it read should join the evidence as E3: \(opened.text)")
+            let again = await perform(ToolCall(id: "g3", name: "feed_open",
+                                               arguments: #"{"url":"https://delta.example.com/d"}"#))
+            XCTAssertFalse(again.isError, again.text)
+            XCTAssertTrue(again.text.contains("already open"),
+                          "opening the same page twice must not add a second source: \(again.text)")
+            return world.authorReply(count: 3)
+        }
+        let engine = world.engine(store: store, clock: clock)
+
+        engine.refresh(language: "en")
+        await engine.waitForFinish()
+
+        XCTAssertNil(engine.problem)
+        XCTAssertEqual(offered, ["feed_search", "feed_open"])
+        XCTAssertEqual(store.stories.map(\.source.url).sorted(),
+                       ["https://alpha.example.com/a", "https://beta.example.com/b", "https://delta.example.com/d"])
+    }
+
+    /// A gathering call that finds nothing still ends with the sources answer, counting what was
+    /// actually read: it never claims the network was down when the pages were the problem.
+    func testGatheringThatFindsNothingKeepsTheSourcesAnswer() async {
+        let world = World()
+        world.configureSuccess()
+        world.web.fetchErrors["https://gamma.example.com/c"] = .timeout
+        world.model.gather = { _, _ in world.authorReply(count: 3) }
+        let engine = world.engine(store: store, clock: clock)
+
+        engine.refresh(language: "en")
+        await engine.waitForFinish()
+
+        XCTAssertEqual(engine.problem, .sources(read: 2, of: 3))
+        XCTAssertTrue(store.stories.isEmpty)
+    }
+
+    /// Every search failing is the case the connection message is for.
+    func testSearchesThatAllFailAreReportedAsNoNetwork() async {
+        let world = World()
+        world.web.searchError = .navigation
+        let engine = world.engine(store: store, clock: clock)
+
+        engine.refresh(language: "en")
+        await engine.waitForFinish()
+
+        XCTAssertEqual(engine.problem, .network)
     }
 
     /// WebKit can drop one navigation on its own — a redirect replaced, a page torn down. That is one
@@ -577,10 +668,29 @@ final class FakeFeedModel: FeedModelCompleting {
     var replies: [String] = []
     var slow = false
     private(set) var prompts: [String] = []
+    /// How many tool-enabled calls were made, and the tools each one offered: a build that read enough
+    /// pages must never take the gathering path.
+    private(set) var toolRounds = 0
+    private(set) var offeredTools: [[String]] = []
+    /// What a tool-enabled call does before it answers. The test drives the feed's real tools through
+    /// `perform`, so the pages it opens are the pages the validator will check the stories against.
+    var gather: (@MainActor ([ToolSpec], @MainActor (ToolCall) async -> NivoCore.ToolAnswer) async -> String)?
 
     func complete(_ prompt: String, instructions: String, timeout: TimeInterval) async throws -> String {
         prompts.append(prompt)
         if slow { try await Task.sleep(nanoseconds: 60_000_000_000) }
+        guard !replies.isEmpty else { throw FeedModelClient.Failure.failed("No reply was queued.") }
+        return replies.removeFirst()
+    }
+
+    func complete(_ prompt: String, instructions: String, timeout: TimeInterval, maxTurns: Int,
+                  tools: [ToolSpec],
+                  perform: @escaping @MainActor (ToolCall) async -> NivoCore.ToolAnswer) async throws -> String {
+        toolRounds += 1
+        offeredTools.append(tools.map(\.name))
+        prompts.append(prompt)
+        if slow { try await Task.sleep(nanoseconds: 60_000_000_000) }
+        if let gather { return await gather(tools, perform) }
         guard !replies.isEmpty else { throw FeedModelClient.Failure.failed("No reply was queued.") }
         return replies.removeFirst()
     }

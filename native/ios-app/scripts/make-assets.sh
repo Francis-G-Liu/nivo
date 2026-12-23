@@ -24,7 +24,7 @@ mkdir -p "$APP/AppIcon.appiconset"
 cp "$ICON" "$APP/AppIcon.appiconset/icon-1024.png"
 echo '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"},{"appearances":[{"appearance":"luminosity","value":"dark"}],"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"version":1,"author":"nivo"}}' > "$APP/AppIcon.appiconset/Contents.json"
 mkdir -p "$APP/AccentColor.colorset"
-echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0x20","green":"0x84","blue":"0xFD","alpha":"1.000"}}}],"info":{"version":1,"author":"nivo"}}' > "$APP/AccentColor.colorset/Contents.json"
+echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0x30","green":"0x34","blue":"0x56","alpha":"1.000"}}}],"info":{"version":1,"author":"nivo"}}' > "$APP/AccentColor.colorset/Contents.json"
 bear "$APP"
 # The app icon as a picture for the app's own pages (the conversations' header), small: 64 points at 3x.
 mkdir -p "$APP/NivoIcon.imageset"
@@ -108,8 +108,8 @@ mkdir -p "$LAUNCH_IMAGES"
 cp "$LAUNCH/LaunchBackdrop.png" "$LAUNCH_IMAGES/LaunchBackdrop.png"
 swift "$HERE/scripts/make-launch-art.swift" "$HERE/Shared/Fonts/AlloRounded-Bold.ttf" "$LAUNCH/LaunchBear.png" \
   "$LAUNCH_IMAGES/LaunchWordmark@3x.png" "$LAUNCH_IMAGES/LaunchBear@2x.png" "$LAUNCH_IMAGES/LaunchWordmarkDark@3x.png"
-LAUNCH_GROUND='"red":"0xF5","green":"0xF7","blue":"0xFA"'
-LAUNCH_GROUND_DARK='"red":"0x05","green":"0x07","blue":"0x0D"'
+LAUNCH_GROUND='"red":"0xFF","green":"0xF9","blue":"0xF2"'
+LAUNCH_GROUND_DARK='"red":"0x14","green":"0x16","blue":"0x2A"'
 LAUNCH_VERSION="$(cat "$LAUNCH/LaunchBackdrop.png" "$LAUNCH/LaunchBackdropDark.png" "$LAUNCH_IMAGES/LaunchWordmark@3x.png" \
   "$LAUNCH_IMAGES/LaunchWordmarkDark@3x.png" <(echo "$LAUNCH_GROUND $LAUNCH_GROUND_DARK") | shasum | cut -c1-10)"
 dark='"appearances":[{"appearance":"luminosity","value":"dark"}],'

@@ -27,8 +27,7 @@ final class HomePagerTests: XCTestCase {
         for route in HomeRoute.dockPages {
             XCTAssertTrue(route.isDockPage, "\(route) is on the dock and must be a tab page")
         }
-        XCTAssertFalse(HomeRoute.home.isDockPage, "the legacy Home dashboard is not a dock page")
-        XCTAssertFalse(HomeRoute.session("s").isDockPage)
+        XCTAssertFalse(HomeRoute.session("s").isDockPage, "a conversation is not a dock page")
         XCTAssertFalse(HomeRoute.feedStory("story").isDockPage)
     }
 
@@ -37,7 +36,7 @@ final class HomePagerTests: XCTestCase {
         XCTAssertEqual(HomeRoute.tab(owning: .chat), .chat)
         XCTAssertEqual(HomeRoute.tab(owning: .feed), .feed)
         XCTAssertEqual(HomeRoute.tab(owning: .feedStory("story")), .feed)
-        for route: HomeRoute in [.session("s"), .voice, .setup, .home] {
+        for route: HomeRoute in [.session("s"), .setup] {
             XCTAssertEqual(HomeRoute.tab(owning: route), .chat, "\(route) opens over the chat")
         }
     }

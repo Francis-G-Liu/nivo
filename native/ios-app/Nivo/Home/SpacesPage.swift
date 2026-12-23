@@ -116,7 +116,7 @@ struct SpacesPage: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "square.grid.2x2")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Tint.blueText)
+                        .foregroundStyle(Tint.brandLinkText)
                         .padding(.top, 3)
                     TextField("What should this space do?", text: $prompt, axis: .vertical)
                         .font(.body)
@@ -211,10 +211,10 @@ struct SpacesPage: View {
             } label: {
                 Text("Save")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Tint.blueText)
+                    .foregroundStyle(Tint.brandLinkText)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
-                    .overlay { Capsule().strokeBorder(Tint.blueLine, lineWidth: 1) }
+                    .overlay { Capsule().strokeBorder(Tint.brandLinkText.opacity(0.45), lineWidth: 1) }
                     .contentShape(.capsule)
             }
             .buttonStyle(.plain)

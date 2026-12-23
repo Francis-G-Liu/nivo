@@ -920,7 +920,7 @@ final class ChatModel {
                 case .normal:
                     AppLog.shared.add("chat", "workspace planning selected normal chat")
                 case .failed(let words):
-                    AppLog.shared.add("chat", "workspace planning failed before any phone action")
+                    AppLog.shared.add("chat", "workspace planning failed before any phone action: \(words)")
                     add(.note(.problem(words)))
                     running = false
                     awaitingModel = false
@@ -1687,6 +1687,8 @@ final class ChatModel {
             return NivoCore.ToolAnswer(text: Harness.recorded(result, cardShown: card != nil), jpeg: nil, isError: false)
         case SensesContext.name:
             return await personalContext(args)
+        case let name where NativeTools.names.contains(name):
+            return await NativeTools.perform(name, arguments: call.arguments)
         case let name where LocalFileTools.names.contains(name):
             return await LocalFileTools.perform(name, arguments: call.arguments)
         case let name where WebTools.names.contains(name):

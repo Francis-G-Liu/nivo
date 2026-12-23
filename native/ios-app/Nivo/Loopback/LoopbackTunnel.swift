@@ -42,7 +42,14 @@ final class LoopbackTunnel {
         return Bundle(url: plugins.appendingPathComponent("NivoTunnel.appex"))?.bundleIdentifier
     }()
 
-    var available: Bool { providerID != nil }
+    /// The extension is embedded, but this signing cannot read a VPN configuration: profile without
+    /// Network Extensions (a sideloaded or free-account build), or its configuration is gone. Such a
+    /// build has no usable local connection, so it is reported as none rather than as a failure each
+    /// time Nivo comes to the front.
+    private var configurationUnreadable = false
+
+    /// The build can bring its own connection up, not just embed the extension.
+    var available: Bool { providerID != nil && !configurationUnreadable }
     var connected: Bool { state == .connected }
 
     init() {
@@ -70,8 +77,24 @@ final class LoopbackTunnel {
         busy = true
         defer { busy = false }
         do { manager = try await savedManager(); updateStatus() }
-        catch { state = .failed("Cannot read Nivo's VPN configuration. Try again, or choose an external connection.") }
+        catch {
+            // Nothing on this iPhone can read the configuration, so the built-in connection cannot be
+            // offered at all: this build counts as having none, once, instead of a failure every time
+            // Nivo comes to the front. An iPhone that saved the built-in choice moves to the external one.
+            configurationUnreadable = true
+            AppLog.shared.add("loopback", "local VPN: this signing has no VPN configuration to read; the build has no built-in connection")
+            state = Self.unreadableConfigurationState(opening: false)
+        }
         #endif
+    }
+
+    /// What a VPN configuration that cannot be read leaves behind. Nivo is not opening it: this build
+    /// has none (a signing without Network Extensions, such as a sideloaded build), said once. The
+    /// owner just asked for it: the reason in full, on the page that asked.
+    static func unreadableConfigurationState(opening: Bool) -> State {
+        opening
+            ? .failed("Cannot read Nivo's VPN configuration. Try again, or choose an external connection.")
+            : .unavailable
     }
 
     /// Called only after the owner chooses Nivo's local VPN, never while using an external proxy.
@@ -91,7 +114,17 @@ final class LoopbackTunnel {
         busy = true
         defer { busy = false; stopAfterBringUp = false }
         do {
-            let manager = try await savedManager() ?? NETunnelProviderManager()
+            let manager: NETunnelProviderManager
+            do { manager = try await savedManager() ?? NETunnelProviderManager() }
+            catch {
+                // Choosing it is the one place the reason is said in full; after this the page stops
+                // offering a connection this build cannot open.
+                configurationUnreadable = true
+                let next = Self.unreadableConfigurationState(opening: true)
+                state = next
+                if case .failed(let message) = next { throw failure(message) }
+                throw failure("Cannot read Nivo's VPN configuration.")
+            }
             try Task.checkCancellation()
             self.manager = manager
             if manager.connection.status == .connected || manager.connection.status == .connecting || manager.connection.status == .reasserting {

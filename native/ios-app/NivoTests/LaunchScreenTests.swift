@@ -94,7 +94,7 @@ final class LaunchScreenTests: XCTestCase {
         // in the right appearance even with no catalogue.
         let (_, view) = try launchView()
         let paper = try XCTUnwrap(view.viewWithTag(LaunchCurtain.Part.ground.rawValue))
-        for (style, expected) in [(UIUserInterfaceStyle.light, [0xF5, 0xF7, 0xFA]), (.dark, [0x05, 0x07, 0x0D])] as [(UIUserInterfaceStyle, [CGFloat])] {
+        for (style, expected) in [(UIUserInterfaceStyle.light, [0xFF, 0xF9, 0xF2]), (.dark, [0x14, 0x16, 0x2A])] as [(UIUserInterfaceStyle, [CGFloat])] {
             let traits = UITraitCollection(userInterfaceStyle: style)
             let ground = try XCTUnwrap(paper.backgroundColor).resolvedColor(with: traits)
             var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0

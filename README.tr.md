@@ -1,6 +1,4 @@
-<p align="center">
-  <a href="https://nivo.bot"><img src="docs/images/nivo-hero.gif" width="100%" alt="Nivo iPhone'unuzu sizin gibi kullanır. Gerçek iPhone'unuzda dokunan, yazan ve kaydıran bir ajan."></a>
-</p>
+<h1 align="center">Nivo, iPhone'unuzu sizin gibi kullanır</h1>
 
 <h3 align="center">Bu istemi kopyalayıp kodlama ajanınıza gönderin</h3>
 
@@ -32,17 +30,7 @@ Install Nivo on my iPhone from https://github.com/Francis-G-Liu/nivo
 
 Nivo, tüm iPhone'unuzu sizin yerinize kullanan açık kaynaklı bir iPhone ajanıdır. Nivo uygulaması doğrudan iPhone'unuzda çalışır, ekranı okur ve kendi model hesabınızı kullanarak gerçek uygulamaların içinde dokunur, yazar ve kaydırır. İzin isteme şeklini siz seçersiniz; ödemeler, silme işlemleri ve Cüzdan (Wallet) eylemleri her zaman onayınız için durur.
 
-<p align="center">
-  <img src="docs/images/nivo-order-demo.gif" width="280" alt="Nivo Uber Eats üzerinden kendi başına sipariş verir">
-</p>
-
 ## Neden Nivo?
-
-<p align="center">
-  <img src="docs/images/why-1-errands.png" width="32%" alt="Nivo'nin sohbette gösterilen adım adım dana etli erişte çorbası siparişi planı">
-  <img src="docs/images/why-2-routines.png" width="32%" alt="Nivo başka bir uygulamada çalışırken Dynamic Island'da görünümü">
-  <img src="docs/images/why-3-standalone.png" width="32%" alt="Nivo ödeme öncesinde onay istiyor: Ödemeye izin verilsin mi?">
-</p>
 
 - **Günlük işler için uygulamalar arasında dokunup durmaktan kurtulun.** Yerleşik tarayıcıda arama yapmak, yarının hava durumunu kontrol etmek veya not oluşturmak için sohbet üzerinden Nivo'ye sorun, Eylem Düğmesini basılı tutun ya da Siri'yi tetikleyin. iPhone Duo'da Nivo, Split View içinde yan yana iki uygulamada birden çalışır.
 - **Kayıtlı becerileri dokunarak veya sesle çalıştırın.** Her gün aynı adımları tekrarlamak yerine ana ekrandan kayıtlı bir beceriyi başlatın veya Dynamic Island her adımı takip ederken Talk to Nivo ile eller serbest sesli sohbet başlatın.
@@ -98,9 +86,5 @@ iPhone uygulamasını Xcode ile derlemek ve imzalamak için [kodlama ajanları i
 - **Davranış kuralları:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) kurallarına uyun.
 
 Tüm katkıda bulunanları [CONTRIBUTING.md](CONTRIBUTING.md#contributors) dosyasında görebilirsiniz.
-
-<br>
-
-<p align="center"><img src="docs/images/nivo-icon.png" width="40" height="40" alt="Nivo"></p>
 
 <p align="center"><sub>Copyright (c) 2026 Joseph Zhou (周瑟夫) ve katkıda bulunanlar. <a href="LICENSE">AGPL-3.0-only</a> lisansı altında açık kaynaklıdır. Marka varlıkları <a href="BRAND.md">BRAND.md</a> ile yönetilir. Bkz. <a href="docs/iphone-guide.md">Nivo iPhone Uygulama Kılavuzu</a>, <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> ve <a href="docs/iphone-guide.md#disclaimer">Sorumluluk Reddi</a>.</sub></p>

@@ -233,6 +233,9 @@ final class ChatScrollTests: XCTestCase {
 
     func testDuoHomeRestoresItsLeadingSafeAreaWhenFoldedDuringACompanionTask() throws {
         try XCTSkipUnless(PKInProcess.canUseDuoSplitView(), "Run on the iPhone Duo simulator.")
+        // The app restores a recent conversation, and a home showing a transcript lays the composer
+        // out inside the leading safe area. This measures the greeting page.
+        AskNivo.chat?.newConversation()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let appWindow = try XCTUnwrap(scene.keyWindow)
         let root = try XCTUnwrap(appWindow.rootViewController)
@@ -281,6 +284,9 @@ final class ChatScrollTests: XCTestCase {
         try XCTSkipUnless(PKInProcess.canUseDuoSplitView(), "Run on the iPhone Duo simulator.")
         let app = AppModel(launcher: FakeLauncher(), pairer: FakePairing())
         let chat = ChatModel(app: app)
+        // The home page is the greeting, so the conversation has to have no content: a chat restored
+        // from an earlier run would lay the composer out for the transcript instead.
+        chat.newConversation()
         let root = UIHostingController(rootView: RootView().environment(app).environment(chat)
             .environment(\.inDuoSplitView, inDuoSplitView))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -292,7 +298,9 @@ final class ChatScrollTests: XCTestCase {
         window = pane
 
         func composerFrame() throws -> CGRect {
-            settle {
+            // A cold launch (a fresh install, or the test runner's own restart) can take several
+            // seconds to let go of the launch curtain; the composer is behind it until then.
+            settle(for: 10) {
                 Self.find(LaunchCurtain.Stage.self, in: root.view) == nil
                     && (Self.find(CapsuleTextView.self, in: root.view)?.bounds.width ?? 0) > 100
             }

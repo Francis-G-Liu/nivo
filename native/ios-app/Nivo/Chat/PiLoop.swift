@@ -273,6 +273,13 @@ final class PiLoop {
                         model: model, sessionId: sessionID, headers: options.headers)
                     options.sessionId = Self.sessionCacheKey(for: provider, model: model, sessionID: sessionID)
                 }
+                if model.api == .googleGenerativeAI {
+                    // Gemini answers 429 with a retry delay, sometimes only in the body.
+                    options.httpClient = GeminiRetryTransport(
+                        underlying: options.httpClient ?? DefaultProviderHTTPClient(env: options.env))
+                    options.maxRetries = 2
+                    options.maxRetryDelayMs = 60_000
+                }
                 if provider.signsIn, model.provider == "openai-codex" {
                     options.httpClient = ChatGPTAccount.ResponsesClient(transport: DefaultProviderHTTPClient(env: options.env))
                 }

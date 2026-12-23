@@ -296,7 +296,9 @@ struct SettingsNotificationsRow: View {
         case .requestAuthorization:
             Task {
                 ApprovalNotice.registerActions()
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                if !ApprovalNotice.underTest {
+                    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                }
                 await readNotices()
             }
         case .openSystemSettings:
@@ -391,7 +393,9 @@ struct WelcomeFeaturesSection: View {
         case .requestAuthorization:
             Task {
                 ApprovalNotice.registerActions()
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                if !ApprovalNotice.underTest {
+                    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                }
                 await readNotices()
             }
         case .openSystemSettings:

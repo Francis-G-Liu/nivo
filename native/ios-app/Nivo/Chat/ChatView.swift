@@ -1326,44 +1326,6 @@ struct ApprovalNoteCard: View {
     }
 }
 
-// MARK: Chat and Voice
-
-enum RootPage: Hashable { case chat, voice }
-
-/// CHAT and VOICE under the page, like Photo and Video in Camera: the page's own word sits in the middle.
-struct ModeLabels: View {
-    var page: RootPage
-    var dark: Bool
-    var select: ((RootPage) -> Void)? = nil
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 22) {
-                label("CHAT", .chat)
-                label("VOICE", .voice)
-            }
-            // The board's 66 and 62 pt: the page's word in the middle.
-            .padding(.leading, page == .chat ? 66 : 0).padding(.trailing, page == .voice ? 62 : 0)
-            .padding(.top, 6).padding(.bottom, 4)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func label(_ title: LocalizedStringKey, _ target: RootPage) -> some View {
-        Button { select?(target) } label: {
-            Text(title).font(.allo(size: 13, relativeTo: .footnote, .semibold)).tracking(13 * 0.06)
-                .foregroundStyle(color(target))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(page == target ? .isSelected : [])
-    }
-
-    private func color(_ target: RootPage) -> Color {
-        if dark { return page == target ? .white : .white.opacity(0.55) }
-        return page == target ? Site.blue : ChatColor.secondary
-    }
-}
-
 // MARK: Composer
 
 // ComposerInputView started from GetStream/swiftui-iMessage-clone (commit df114b4,
@@ -2146,7 +2108,7 @@ struct ComposerInputView: View {
                     if running {
                         // How far the task is; a short arc from the start, so it reads as a ring.
                         Circle().trim(from: 0, to: max(0.06, min(progress ?? 0.06, 1)))
-                            .stroke(Tint.blue, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .stroke(Color(light: 0xC8CAE6, dark: 0x303456), style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90)).padding(1.5)
                             .animation(.easeInOut(duration: 0.4), value: progress)
                     }

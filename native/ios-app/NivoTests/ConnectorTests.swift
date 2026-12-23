@@ -1,4 +1,5 @@
 import PiSwiftMCP
+import UIKit
 import XCTest
 @testable import Nivo
 
@@ -102,5 +103,25 @@ final class ConnectorTests: XCTestCase {
         XCTAssertEqual(custom.first?.name, "Mine")
         XCTAssertNil(custom.first?.clientID)
         XCTAssertNil(custom.first?.headerNames)
+    }
+
+    // MARK: Icons
+
+    /// Every connector Nivo offers draws a mark of its own: a picture from the catalogue, or the
+    /// letters the app draws. A preset whose picture is missing from the catalogue was showing a lone
+    /// system symbol, which is what made the list look half finished.
+    func testEveryPresetHasAMarkThatDraws() {
+        for preset in MCPConnector.presets {
+            let picture = preset.iconAsset.map { UIImage(named: $0) != nil } ?? false
+            let letters = preset.monogram != nil && preset.tint != nil
+            XCTAssertTrue(picture || letters, preset.name)
+            XCTAssertFalse(preset.monogram?.isEmpty ?? false, preset.name)
+        }
+    }
+
+    func testThePicturesAreInThisTargetsCatalogue() {
+        for name in MCPConnector.presets.compactMap(\.iconAsset) {
+            XCTAssertNotNil(UIImage(named: name), name)
+        }
     }
 }

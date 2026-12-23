@@ -18,6 +18,11 @@ struct FeedPage: View {
     @State private var showingInterests = false
     @State private var infoStory: FeedStory?
     @State private var discussStory: FeedStory?
+    @Environment(\.colorScheme) private var scheme
+
+    /// Deep indigo carries the page's titles and controls in light; on the dark page the warm white
+    /// takes its place, since the indigo itself would disappear into the ground.
+    private var brandTitle: Color { scheme == .dark ? Tint.brandOnIndigo : Tint.brandIndigo }
 
     var body: some View {
         ScrollView {
@@ -41,8 +46,14 @@ struct FeedPage: View {
                         .accessibilityIdentifier("feed.brief")
                 }
                 if store.stories.isEmpty {
+                    // The empty feed sits in the middle of the room the page has, not under the header
+                    // with half a screen of blank ground beneath it.
                     emptyState
-                        .padding(.top, 18)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .containerRelativeFrame(.vertical, alignment: .center) { length, _ in
+                            max(300, length - 320)
+                        }
+                        .padding(.top, 10)
                 } else {
                     feedList
                         .padding(.top, 6)
@@ -103,7 +114,7 @@ struct FeedPage: View {
         HStack(alignment: .center, spacing: 12) {
             Text("Feed")
                 .font(Prominent.font(size: 34, relativeTo: .largeTitle, .bold))
-                .foregroundStyle(Color(.label))
+                .foregroundStyle(brandTitle)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("feed.title")
             Spacer(minLength: 8)
@@ -128,7 +139,7 @@ struct FeedPage: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.allo(.body, .semibold))
-                .foregroundStyle(Color(.label))
+                .foregroundStyle(brandTitle)
                 .frame(width: 40, height: 40)
                 .contentShape(.circle)
         }
@@ -143,7 +154,7 @@ struct FeedPage: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Tint.blueText)
+                    .foregroundStyle(brandTitle)
                 Text(verbatim: interestLine)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(.label))
@@ -156,7 +167,7 @@ struct FeedPage: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 46)
             .background(.regularMaterial, in: .capsule)
-            .overlay { Capsule().strokeBorder(Tint.line, lineWidth: 0.5) }
+            .overlay { Capsule().strokeBorder(Tint.brandLine, lineWidth: 0.5) }
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -179,28 +190,42 @@ struct FeedPage: View {
     // MARK: States
 
     private func statusCard(_ stage: FeedStage) -> some View {
-        HomeCard(padding: 14) {
-            HStack(spacing: 12) {
-                ProgressView().controlSize(.small)
-                VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
                     Text(verbatim: FeedCopy.stage(stage))
                         .font(.subheadline.weight(.semibold))
-                    if let detail = statusDetail(stage) {
-                        Text(verbatim: detail)
-                            .font(.caption)
-                            .foregroundStyle(Color(.secondaryLabel))
-                    }
+                        .foregroundStyle(Tint.brandOnIndigo)
+                    Spacer(minLength: 8)
+                    Button("Stop") { engine.cancel() }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Tint.brandOnIndigo)
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("feed.stop")
                 }
-                Spacer(minLength: 8)
-                Button("Stop") { engine.cancel() }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Tint.blueText)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("feed.stop")
+                if let detail = statusDetail(stage) {
+                    Text(verbatim: detail)
+                        .font(.caption)
+                        .foregroundStyle(Tint.brandOnIndigo.opacity(0.78))
+                }
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("feed.status")
+            .padding(.bottom, 10)
+            // Nivo waits with the reader, peeking from the card's bottom edge without covering the
+            // stage's words or Stop.
+            NivoCompanion()
+                .frame(width: 54, height: 54)
+                .padding(.bottom, -10)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .background(Tint.brandCard, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(Tint.brandLine, lineWidth: 0.5)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("feed.status")
     }
 
     private func statusDetail(_ stage: FeedStage) -> String? {
@@ -228,13 +253,16 @@ struct FeedPage: View {
                 HStack(spacing: 12) {
                     switch problem {
                     case .noModel:
-                        HomePrimaryButton(title: "Open Settings", symbol: "key") { openModel() }
+                        brandButton("Open Settings", symbol: "key") { openModel() }
+                            .accessibilityIdentifier("feed.problem.action")
                     case .noSignals:
-                        HomePrimaryButton(title: "Add Interests", symbol: "plus") { showingInterests = true }
+                        brandButton("Add Interests", symbol: "plus") { showingInterests = true }
+                            .accessibilityIdentifier("feed.problem.action")
                     default:
-                        HomePrimaryButton(title: "Try Again", symbol: "arrow.clockwise") {
+                        brandButton("Try Again", symbol: "arrow.clockwise") {
                             engine.refresh()
                         }
+                        .accessibilityIdentifier("feed.problem.action")
                     }
                     if !store.stories.isEmpty {
                         Text("Your saved feed is below.")
@@ -243,6 +271,7 @@ struct FeedPage: View {
                     }
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("feed.problem")
         }
     }
@@ -251,36 +280,77 @@ struct FeedPage: View {
         if engine.problem == nil, !engine.isRunning {
             if !engine.canRun {
                 VStack(alignment: .leading, spacing: 12) {
-                    HomeEmptyCard(symbol: "key",
-                                  title: "Set up a model",
+                    FeedEmptyHero(title: "Set up a model",
                                   message: "The feed is written from real web pages with the model you choose. Set one up first.")
                         .accessibilityIdentifier("feed.empty.model")
-                    HomePrimaryButton(title: "Open Settings", symbol: "key") { openModel() }
+                    brandButton("Open Settings", symbol: "key") { openModel() }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    HomeEmptyCard(symbol: "newspaper",
-                                  title: "Your feed starts here",
+                    FeedEmptyHero(title: "Your feed starts here",
                                   message: "Nivo builds your first feed from your chats and interests, plus the pages it reads on the web. This may cost money.")
                         .accessibilityIdentifier("feed.empty.build")
                     // An empty feed always offers the tap: automatic refresh may be off or waiting
                     // out the hour after a failed attempt, and the page must not sit inert.
-                    HomePrimaryButton(title: "Build My Feed", symbol: "sparkles") { engine.refresh() }
+                    brandButton("Build My Feed", symbol: "sparkles") { engine.refresh() }
                         .accessibilityIdentifier("feed.build")
                 }
             }
         }
     }
 
-    private var feedList: some View {
-        ForEach(Array(store.stories.enumerated()), id: \.element.id) { index, story in
-            if index > 0 {
-                Rectangle().fill(Tint.line).frame(height: 0.5)
+    /// The one emphasis button on the page, in the brand's indigo and warm white.
+    private func brandButton(_ title: LocalizedStringKey, symbol: String,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.subheadline.weight(.semibold))
+                Text(title).font(.subheadline.weight(.semibold))
             }
-            FeedStoryRow(story: story, store: store, profiles: profiles,
-                         onInfo: { infoStory = story },
-                         onDiscuss: { discussStory = story })
-                .id(story.id)
+            .foregroundStyle(Tint.brandOnIndigo)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 38)
+            .background(Tint.brandCard, in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// One glass block per story: the owner's design for the feed, each message a pane of Liquid Glass
+    /// so the stream reads as separate cards over the page's ground rather than one sheet of text.
+    private var feedList: some View {
+        VStack(spacing: 12) {
+            ForEach(store.stories) { story in
+                FeedStoryRow(story: story, store: store, profiles: profiles,
+                             onInfo: { infoStory = story },
+                             onDiscuss: { discussStory = story })
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .glassSurface(in: RoundedRectangle(cornerRadius: 26, style: .continuous), fallback: .card)
+                    .id(story.id)
+            }
+        }
+    }
+}
+
+/// The empty feed's card: the title and its one explanation on the icon's indigo ground, with the
+/// companion peeking from the card's bottom edge. The extra bottom room is the companion's, so it
+/// never covers the words.
+private struct FeedEmptyHero: View {
+    var title: LocalizedStringKey
+    var message: LocalizedStringKey
+
+    var body: some View {
+        NivoBrandHero {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.title3.weight(.semibold))
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(Tint.brandOnIndigo.opacity(0.82))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // The hero leaves the companion's full 108 pt under the words itself.
+            .padding(.trailing, 8)
         }
     }
 }
@@ -321,7 +391,6 @@ private struct FeedStoryRow: View {
             .accessibilityIdentifier("feed.story.open.\(story.id)")
             actions
         }
-        .padding(.vertical, 18)
     }
 
     private var headline: some View {
@@ -338,7 +407,7 @@ private struct FeedStoryRow: View {
 
     private var lead: some View {
         var site = AttributedString(story.leadSourceName + " ")
-        site.foregroundColor = Tint.blueText
+        site.foregroundColor = Tint.brandLinkText
         var text = AttributedString(story.leadText)
         text.foregroundColor = Color(.label)
         return Text(site + text)
@@ -458,12 +527,13 @@ struct FeedSourceCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        // A plain fill inside the story's glass block: no glass on glass, and a panel that is a warm
+        // grey in light and a lifted grey in dark, never the flat black `systemBackground` was.
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Tint.line.opacity(0.8), lineWidth: 0.5)
         }
-        .shadow(color: Tint.bubbleShadow, radius: 8, y: 2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("feed.source")
     }

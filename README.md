@@ -1,6 +1,4 @@
-<p align="center">
-  <a href="https://nivo.bot"><img src="docs/images/nivo-hero.gif" width="100%" alt="Nivo uses your iPhone like you do. An agent that taps, types and swipes on your real iPhone."></a>
-</p>
+<h1 align="center">Nivo uses your iPhone like you do</h1>
 
 <h3 align="center">Copy this prompt and send it to your coding agent</h3>
 
@@ -32,17 +30,7 @@ Install Nivo on my iPhone from https://github.com/Francis-G-Liu/nivo
 
 Nivo is an open-source iPhone agent that operates your entire iPhone for you. The Nivo app runs directly on your iPhone, reads the screen, and taps, types, and scrolls inside real apps using your own model account. You choose how it asks for permission; payments, deletions, and Wallet actions always stop for your confirmation.
 
-<p align="center">
-  <img src="docs/images/nivo-order-demo.gif" width="280" alt="Nivo orders on Uber Eats by itself">
-</p>
-
 ## Why Nivo
-
-<p align="center">
-  <img src="docs/images/why-1-errands.png" width="32%" alt="Nivo's step-by-step plan for ordering beef noodle soup, shown in chat">
-  <img src="docs/images/why-2-routines.png" width="32%" alt="Nivo in the Dynamic Island while it works in another app">
-  <img src="docs/images/why-3-standalone.png" width="32%" alt="Nivo asking for approval before a payment: Allow payment?">
-</p>
 
 - **Skip multi-app tapping for everyday errands.** Ask Nivo in chat, hold the Action Button, or trigger Siri to look things up in the built-in browser, check tomorrow's weather, or create a note. On iPhone Duo, Nivo works across two apps side by side in Split View.
 - **Run saved skills by tap or by voice.** Launch a saved skill from the home screen instead of repeating the same steps every day, or start a hands-free spoken chat with Talk to Nivo while Dynamic Island tracks each step.
@@ -98,9 +86,5 @@ To build and sign the iPhone app with Xcode, use the [source install prompt for 
 - **Code of conduct:** Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 See all contributors in [CONTRIBUTING.md](CONTRIBUTING.md#contributors).
-
-<br>
-
-<p align="center"><img src="docs/images/nivo-icon.png" width="40" height="40" alt="Nivo"></p>
 
 <p align="center"><sub>Copyright (c) 2026 Joseph Zhou (周瑟夫) and contributors. Open source under <a href="LICENSE">AGPL-3.0-only</a>. Brand assets are governed by <a href="BRAND.md">BRAND.md</a>. See <a href="docs/iphone-guide.md">Nivo iPhone App Guide</a>, <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>, and <a href="docs/iphone-guide.md#disclaimer">Disclaimer</a>.</sub></p>

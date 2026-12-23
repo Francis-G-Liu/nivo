@@ -109,16 +109,19 @@ enum ModelProvider: String, CaseIterable, Identifiable, Sendable {
             ChatModelChoice(id: "deepseek-flash", name: "DeepSeek V4.1 Flash"),
             ChatModelChoice(id: "deepseek-v4-pro", name: AppLocalization.text(LocalizedStringResource("DeepSeek V4 Pro (no screenshots)"))),
         ]
-        // pi's google provider (Gemini API), both reading screenshots.
+        // pi's google provider (Gemini API), all reading screenshots.
         case .gemini: [
             ChatModelChoice(id: "gemini-3.8-flash", name: "Gemini 3.8 Flash"),
             ChatModelChoice(id: "gemini-4-argon", name: "Gemini 4 Argon"),
+            ChatModelChoice(id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen"),
+            ChatModelChoice(id: "gemini-4-carbon", name: "Gemini 4 Carbon"),
         ]
         // One OpenRouter key, the main labs' models (PiSwift's openrouter catalog).
         case .openrouter: [
             ChatModelChoice(id: "anthropic/claude-sonnet-5.5", name: "Claude Sonnet 5.5 (OpenRouter)"),
             ChatModelChoice(id: "anthropic/claude-opus-5.5", name: "Claude Opus 5.5 (OpenRouter)"),
             ChatModelChoice(id: "openai/gpt-6.2-sol", name: "GPT-6.2 Sol (OpenRouter)"),
+            ChatModelChoice(id: "openai/gpt-6.2-astra", name: "GPT-6.2 Astra (OpenRouter)"),
             ChatModelChoice(id: "openai/gpt-6.1-sol", name: "GPT-6.1 Sol (OpenRouter)"),
             ChatModelChoice(id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash (OpenRouter)"),
         ]

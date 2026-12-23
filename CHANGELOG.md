@@ -10,6 +10,42 @@ Build numbers correspond to the GitHub Actions run number or commit count of the
 
 ## [Unreleased]
 
+### Added
+- Health from Shortcuts, for the installs HealthKit cannot serve: a signature made with a free Apple ID can never carry `com.apple.developer.healthkit`, so a shortcut reads the numbers instead and saves `health.txt` into Nivo's own folder. `health` answers from that file, says how old it is, and Setup's permission page walks through making the shortcut with a template to copy.
+- Nivo answers calendar events and schedules, reminders and memos, contacts, health, home accessories, Bluetooth devices and Apple Music through the iPhone's own frameworks instead of tapping the app. Each permission is asked once, on first use, and a refusal is answered with the setting to change.
+- Settings › Connectors › System Permissions lists those seven permissions with their state and asks for them in advance. A refused one opens Nivo's page in Settings; Health and Home show when they were asked, because iOS never tells an app whether reads there were allowed.
+
+### Changed
+- Starting Nivo no longer switches to Shortcuts to repair the loopback for Screen History, and the shortcut now runs only when you open it or from your own Shortcuts automation. The new Setup toggle, Run the Shortcut Automatically, restores the old behaviour. A task that needs the loopback now — automation, pairing, signing — still opens the shortcut on its own.
+- Home is the six dock pages. The old Home dashboard is gone for good: no link opens it and no launch name shows it.
+- Feed stories are each a Liquid Glass block, so the stream reads as separate cards over the page's ground rather than one sheet of text. The empty feed sits in the middle of the page.
+
+### Fixed
+- Health says why it asked nothing instead of showing 已请求. A build signed without the Health capability can never show a prompt — iOS ignores the request — so the page now reads whether a sheet is still owed, reports a refusal, and names the missing capability in words. Health is never claimed as allowed, which iOS does not tell an app anyway.
+- Every connector has a mark: Canva, Hugging Face, Figma, Sentry and Vercel now draw their own artwork or a brand-tinted letter, so no row is a blank square.
+- Setup gives you the Nivo Loopback shortcut from the app itself, so the shortcut always checks the address this build listens on. A shortcut that pointed at an older address left the loopback off and Screen History blocked.
+- The feed no longer blames the connection when the search answered and only the pages failed to load: it says how many sources it could read. Each build now writes its stages and failures to the app log.
+- Simplified Chinese feeds search Bing's mainland host first, then the world host, so a mobile network that drops one still gets a search.
+
+### Removed
+- The standalone voice page is gone. It had no button in the app and opened only from the screenshot launch flag; Talk with Nivo stays in the chat.
+- The old three-tab screens and the old Settings sheet are gone: the Agents, Approvals, Advanced and Setup pages of the replaced tab bar, the Settings home page, and the handful of page components nothing drew any more. Everything they held is on Nivo's profile, the Setup checklist and Settings' own pages.
+
+## [0.5.3] - 2026-12-07
+
+Build 2950.
+
+### Added
+- A new Home: a welcome card with the 0.5.3 companion and direct entries into Voice, Feed and Connectors, over the conversations, goals, ideas and spaces Home already knew.
+- Feed: a personalized stream built from your interests and real web pages, with an interest profile, a story reader and in-feed actions.
+- Local voice: on-device and Qwen voice engines, the voice picker, and the conversation's waiting states in one place.
+- In-chat web search, backed by DuckDuckGo Lite, that answers titles, addresses and snippets without opening the browser.
+- Local file search: add folders in Settings › Local Files, build the index on the iPhone, and call `file_search` in chat. Only files in the built index can be returned; a folder that was never indexed is never offered.
+- More connector presets, including Figma, Sentry and Vercel.
+
+### Changed
+- The app's brand: a new app icon and a shared deep-indigo, warm-white and ink palette across the new Home, Feed and voice surfaces.
+
 ## [0.5.2] - 2026-11-29
 
 Build 2927. Nivo Setup 0.2.10.

@@ -661,7 +661,7 @@ final class HistoryCapture: ObservableObject {
 
     private func tracksDisconnect(_ model: AppModel) -> Bool {
         Self.tracksDisconnect(cellularRefused: model.loopback.cellularRefused,
-                              recoveryConfigured: loopbackBlocked && model.canAutoRecoverLoopback,
+                              recoveryConfigured: loopbackBlocked && model.canAutoRecoverLoopback(for: .screenHistory),
                               inForeground: UIApplication.shared.applicationState == .active)
     }
 

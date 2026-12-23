@@ -22,7 +22,7 @@ older app and found none. So:
 
 1. The storyboard's own ground is `systemGroupedBackgroundColor`, which iOS draws in the right
    appearance with no catalogue at all.
-2. Over it, the paper (`LaunchGround`, 0xF5F7FA and 0x05070D), the light and the word come from the
+2. Over it, the paper (`LaunchGround`, 0xFFF9F2 and 0x14162A), the light and the word come from the
    asset catalogue with a Dark Mode picture each. Their names end in the pictures' version, a hash
    `make-assets.sh` takes of the pictures and the paper's colours. A launch screen drawn from an older
    catalogue finds no picture of that name and shows the ground, never an older or a light picture.

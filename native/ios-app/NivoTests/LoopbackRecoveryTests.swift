@@ -7,6 +7,8 @@ final class LoopbackRecoveryTests: XCTestCase {
     private final class Fixture {
         var active = true
         var configured = true
+        /// Which demands may open the shortcut; every demand unless a test narrows it.
+        var autoRun: Set<LoopbackRecovery.Demand> = [.screenHistory, .automation, .pairing, .automaticSigning, .signing]
         var working = false
         var probeResponds = true
         var checkedAt: Date?
@@ -23,7 +25,8 @@ final class LoopbackRecoveryTests: XCTestCase {
         lazy var recovery = LoopbackRecovery(
             confirmation: .milliseconds(15), timeout: timeout,
             cooldown: cooldown, interval: .milliseconds(2),
-            active: { [unowned self] in active }, canRun: { [unowned self] in configured },
+            active: { [unowned self] in active },
+            canRun: { [unowned self] demand in configured && autoRun.contains(demand) },
             canInterrupt: { [unowned self] in
                 interrupted.append($0)
                 return allowed.contains($0)
@@ -308,6 +311,31 @@ final class LoopbackRecoveryTests: XCTestCase {
         await fulfillment(of: [opened], timeout: 2)
         XCTAssertEqual(f.interrupted, [.automation, .automation])
         XCTAssertEqual(launcher.restarts, 1)
+    }
+
+    /// Starting Nivo once left it for Shortcuts to repair Screen History, which the owner never asked
+    /// for (Dec 12 2026). Screen History now waits for an explicit run; a task that needs the loopback
+    /// now — automation, pairing, signing — is their own request and still opens the shortcut.
+    func testStartingNivoLeavesTheScreenAloneButATaskMayStillOpenTheShortcut() async {
+        let f = Fixture()
+        f.autoRun = [.automation, .pairing, .automaticSigning, .signing]
+        f.onLaunch = { [unowned f] in f.returnConnected() }
+        let history = await f.recovery.restore(for: .screenHistory)
+        XCTAssertFalse(history)
+        XCTAssertEqual(f.launches, 0)
+        XCTAssertEqual(f.failures, 0)
+
+        let automation = await f.recovery.restore(for: .automation)
+        XCTAssertTrue(automation)
+        XCTAssertEqual(f.launches, 1)
+    }
+
+    func testOnlyScreenHistoryNeedsTheOwnersPermissionToRunByItself() {
+        for demand in [LoopbackRecovery.Demand.automation, .pairing, .automaticSigning, .signing] {
+            XCTAssertTrue(AppModel.mayAutoRunShortcut(for: demand, byItself: false), demand.rawValue)
+        }
+        XCTAssertFalse(AppModel.mayAutoRunShortcut(for: .screenHistory, byItself: false))
+        XCTAssertTrue(AppModel.mayAutoRunShortcut(for: .screenHistory, byItself: true))
     }
 
     func testShortcutURLReturnsToNivoRegardlessOfOutcome() throws {

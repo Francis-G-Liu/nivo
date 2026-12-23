@@ -80,7 +80,7 @@ struct TalkBar: View {
     @ViewBuilder private var controls: some View {
         if state.isFailed {
             round("xmark", label: "Close", identifier: "composer.talk.close", action: dismiss)
-            capsule(signInAgain ? "Sign In Again" : "Try Again", fill: Tint.blue, ink: .white,
+            capsule(signInAgain ? "Sign In Again" : "Try Again", fill: Tint.brandCard, ink: Tint.brandOnIndigo,
                     identifier: signInAgain ? "composer.talk.sign-in" : "composer.talk.retry", action: retry)
         } else {
             if state == .speaking {
@@ -89,8 +89,8 @@ struct TalkBar: View {
             }
             round(muted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: muted ? "Unmute Nivo’s Voice" : "Mute Nivo’s Voice",
                   identifier: "composer.talk.mute", action: toggleMute)
-            // The send button's blue, in light and dark (the owner, 2026-11-13: not white on black).
-            capsule("End", fill: Tint.blue, ink: .white, identifier: "composer.talk.end", action: end)
+            // The app's indigo, in light and dark (the owner, 2026-11-13: not white on black).
+            capsule("End", fill: Tint.brandCard, ink: Tint.brandOnIndigo, identifier: "composer.talk.end", action: end)
                 .accessibilityLabel(Text("End Talk"))
         }
     }
@@ -126,15 +126,22 @@ struct TalkBar: View {
     }
 }
 
-/// The talk's mark at the head of its bar: the brand band in a circle, and in it the bars for what the
-/// talk is doing (`TalkBars`), a phone while a step runs on it, or an exclamation mark for a problem.
-/// It dips when the talk is interrupted.
+/// The talk's mark at the head of its bar: Nivo's indigo in a circle, and in it the companion while
+/// the connection opens, the bars for what the talk is doing (`TalkBars`), a phone while a step runs
+/// on it, or an exclamation mark for a problem. It dips when the talk is interrupted.
 struct TalkOrb: View {
     var state: TalkState
 
     var body: some View {
         ZStack {
             switch state {
+            case .connecting:
+                // The waiting face: the companion, with the state in words beside it. A sweep of bars
+                // would only be a picture of connecting, not the state itself.
+                NivoCompanion()
+                    .frame(width: 36, height: 36)
+                    .offset(y: 5)
+                    .transition(.opacity)
             case .acting:
                 Image(systemName: "iphone").font(.alloRounded(.title3, .semibold))
                     .symbolEffect(.pulse, options: .repeating)
@@ -143,16 +150,17 @@ struct TalkOrb: View {
                 Image(systemName: "exclamationmark").font(.alloRounded(.title3, .bold))
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
             default:
-                TalkBars(mode: bars, barColor: .white, barSpacingFactor: 0.09, barMinOpacity: 0.4, loudness: state == .hearing ? 0.7 : 1)
+                TalkBars(mode: bars, barColor: Tint.brandOnIndigo, barSpacingFactor: 0.09, barMinOpacity: 0.4, loudness: state == .hearing ? 0.7 : 1)
                     .frame(width: 26, height: 22)
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Tint.brandOnIndigo)
         .frame(width: 48, height: 48)
         .background {
-            if state.isFailed { Circle().fill(Tint.red) } else { Circle().fill(BrandBand.diagonal) }
+            if state.isFailed { Circle().fill(Tint.red) } else { Circle().fill(Tint.brandCard) }
         }
+        .clipShape(Circle())
         .scaleEffect(state == .interrupted ? 0.86 : 1)
         .animation(TalkMotion.dip, value: state == .interrupted)
         .accessibilityHidden(true)
@@ -195,12 +203,5 @@ extension TalkState {
         case .interrupted: 0.25
         case .failed: 0
         }
-    }
-}
-
-/// The brand band in the app: the Live Activity card's blues (BrandBand.colours), corner to corner.
-extension BrandBand {
-    static var diagonal: LinearGradient {
-        LinearGradient(colors: colours, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }

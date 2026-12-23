@@ -31,7 +31,7 @@ struct StartIcon<Icon: View>: View {
     @ScaledMetric(relativeTo: .body) private var glyph = 16
 
     var body: some View {
-        let tint = warns ? Color(.systemOrange) : Color(.systemBlue)
+        let tint = warns ? Color(.systemOrange) : Tint.brandLinkText
         switch design {
         case .plain:
             icon
@@ -55,8 +55,8 @@ struct StartIcon<Icon: View>: View {
 struct StartGround: View {
     var design: StartDesign
     var hello = false
-    /// Nivo blue, #2084FD, and the docs site's night blue in Dark Mode.
-    static let blue = Color(light: 0x2084FD, dark: 0x0A2F6B)
+    /// Nivo 0.5.3 brand indigo #303456, and deep indigo black in Dark Mode.
+    static let blue = Color(light: 0x303456, dark: 0x14162A)
     /// Words straight on the blue: white, and white at reduced opacity for the quieter lines.
     static let ink = Color.white
     static let quietInk = Color.white.opacity(0.82)

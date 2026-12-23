@@ -27,6 +27,12 @@ struct MCPConnector: Identifiable, Hashable, Codable {
     var tokenHelp: String? = nil
     /// The brand's picture in the asset catalogue, when Nivo has it.
     var iconAsset: String? = nil
+    /// The mark Nivo draws when the catalogue has no picture for the brand: a letter or two on a tile
+    /// in the brand's own colour. Every connector then shows a mark of its own, instead of a lone
+    /// system symbol that reads as unfinished beside the ones that have pictures.
+    var monogram: String? = nil
+    /// That mark's colour, as six hex digits (`0x00C4CC`).
+    var tint: UInt32? = nil
     /// What Nivo can do with it, in one line (the detail page's footer).
     var about: String? = nil
     // A custom connector's details, found by its live check (`ConnectorProbe`) or set under Advanced.
@@ -65,17 +71,17 @@ struct MCPConnector: Identifiable, Hashable, Codable {
                      iconAsset: "Connector-atlassian", about: "Work with Jira issues and Confluence pages."),
         MCPConnector(id: "asana", name: "Asana", url: "https://mcp.asana.com/v2/mcp", sign: .oauth, symbol: "circle.grid.cross",
                      iconAsset: "Connector-asana", about: "Find and update tasks and projects."),
-        MCPConnector(id: "canva", name: "Canva", url: "https://mcp.canva.com/mcp", sign: .oauth, symbol: "paintpalette",
-                     iconAsset: "Connector-canva", about: "Find, create and export designs."),
+        MCPConnector(id: "canva", name: "Canva", url: "https://mcp.canva.com/mcp", sign: .oauth, symbol: "paintpalette", monogram: "C", tint: 0x00C4CC,
+                     about: "Find, create and export designs."),
         MCPConnector(id: "stripe", name: "Stripe", url: "https://mcp.stripe.com", sign: .oauth, symbol: "creditcard",
                      iconAsset: "Connector-stripe", about: "Look up customers, payments and invoices."),
         MCPConnector(id: "huggingface", name: "Hugging Face", url: "https://huggingface.co/mcp", sign: .oauth, symbol: "face.smiling",
-                     iconAsset: "Provider-huggingface", about: "Search models, datasets and Spaces."),
-        MCPConnector(id: "figma", name: "Figma", url: "https://mcp.figma.com/mcp", sign: .oauth, symbol: "paintbrush.pointed",
+                     iconAsset: "Connector-huggingface", about: "Search models, datasets and Spaces."),
+        MCPConnector(id: "figma", name: "Figma", url: "https://mcp.figma.com/mcp", sign: .oauth, symbol: "paintbrush.pointed", monogram: "F", tint: 0xA259FF,
                      about: "Read design files, frames and their details."),
-        MCPConnector(id: "sentry", name: "Sentry", url: "https://mcp.sentry.dev/mcp", sign: .oauth, symbol: "exclamationmark.triangle",
+        MCPConnector(id: "sentry", name: "Sentry", url: "https://mcp.sentry.dev/mcp", sign: .oauth, symbol: "exclamationmark.triangle", monogram: "S", tint: 0x6C5FC7,
                      about: "Look up issues, events and traces."),
-        MCPConnector(id: "vercel", name: "Vercel", url: "https://mcp.vercel.com", sign: .oauth, symbol: "triangle",
+        MCPConnector(id: "vercel", name: "Vercel", url: "https://mcp.vercel.com", sign: .oauth, symbol: "triangle", monogram: "V", tint: 0x1F1F1F,
                      about: "Look up projects, deployments and their logs."),
     ]
 }

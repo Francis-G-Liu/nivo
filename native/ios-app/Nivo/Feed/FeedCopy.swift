@@ -5,6 +5,8 @@ enum FeedStage: Equatable, Sendable {
     case interests
     case searching(done: Int, total: Int)
     case reading(done: Int, total: Int)
+    /// The model is searching and reading for itself because the build's own reading fell short.
+    case gathering
     case writing
     case pictures
 }
@@ -19,7 +21,8 @@ enum FeedProblem: Error, Equatable, Sendable {
     case interests
     case humanCheck
     case noResults
-    case sources
+    /// Pages the search found but Nivo could not read: how many it did read, and how many it tried.
+    case sources(read: Int, of: Int)
     case network
     case unverified
 
@@ -50,6 +53,7 @@ enum FeedCopy {
         case .interests: AppLocalization.text("Reading your conversations")
         case .searching: AppLocalization.text("Searching the web")
         case .reading: AppLocalization.text("Reading sources")
+        case .gathering: AppLocalization.text("Finding more sources")
         case .writing: AppLocalization.text("Writing your feed")
         case .pictures: AppLocalization.text("Adding pictures")
         }
@@ -81,7 +85,10 @@ enum FeedCopy {
         case .interests: AppLocalization.text("Try again, or add interests yourself.")
         case .humanCheck: AppLocalization.text("Open Safari, finish the check there, then try again.")
         case .noResults: AppLocalization.text("Try again later, or add another interest.")
-        case .sources: AppLocalization.text("Try again in a little while.")
+        case .sources(let read, let of):
+            // The count says what actually happened: the search found pages, Nivo could not read
+            // enough of them. Never claim the web was unreachable when it was the pages that failed.
+            String(format: AppLocalization.text("%1$lld of %2$lld sources could be read."), read, of)
         case .network: AppLocalization.text("Check your connection and try again.")
         case .unverified: AppLocalization.text("Nothing new was saved. Try again.")
         }

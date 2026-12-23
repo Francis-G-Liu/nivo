@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Nivo Loopback shortcut's listener lives in `HistoryReconnect`, which Screen History, Setup and
-/// the loopback prompt share. One listener only: both answered on 127.0.0.1:47684, so two would fight
+/// the loopback prompt share. One listener only: both answered on 127.0.0.1:47690, so two would fight
 /// over the port. This name stays for the views that came with the guided Setup port.
 typealias LoopbackShortcut = HistoryReconnect
 
@@ -19,11 +19,11 @@ extension HistoryReconnect {
         return components.url!
     }
 
-    /// The link to open for the shortcut, noted as shown and as the owner's.
-    func take(model: AppModel) -> URL {
-        let link = take()
+    /// The signed shortcut file for the owner to add, noted as shown and as theirs.
+    func take(model: AppModel) -> URL? {
+        let file = take()
         listen(true, model: model)
-        return link
+        return file
     }
 
     /// Listens at launch once the owner has the shortcut that can be run at any time.

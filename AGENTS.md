@@ -2,7 +2,7 @@
 
 To install or update the Nivo iPhone app for a user, follow [skills/install-nivo/SKILL.md](skills/install-nivo/SKILL.md). To install or update Nivo MCP or Nivo Agent for a user, follow [docs/install-with-an-agent.md](docs/install-with-an-agent.md).
 
-This file guides agents developing inside this repository. Current iOS app development targets version `0.5.0` (`native/ios-app/VERSION`) for iOS 18 and later, with Xcode 27.1 and the iOS 27.1 SDK required for full-panel iPhone Duo builds. Nivo Setup is at `0.2.8` (`desktop/Cargo.toml`). Nivo MCP and Nivo Agent (`src/`, `native/bridge/`, `agent/`) are frozen for new features and receive targeted security maintenance only.
+This file guides agents developing inside this repository. Current iOS app development targets version `0.5.4` (`native/ios-app/VERSION`) for iOS 18 and later, with Xcode 27.1 and the iOS 27.1 SDK required for full-panel iPhone Duo builds. Nivo Setup is at `0.2.8` (`desktop/Cargo.toml`). Nivo MCP and Nivo Agent (`src/`, `native/bridge/`, `agent/`) are frozen for new features and receive targeted security maintenance only.
 
 ## Repository layout
 
@@ -15,7 +15,7 @@ This file guides agents developing inside this repository. Current iOS app devel
 | Nivo MCP daemon and Rust bridge | `src/`, `bin/`, `test/`, `native/bridge/`, `agent/` | Node.js 24+ MCP daemon (`src/daemon.mjs`), stdio bridge (`src/stdio.mjs`), iPhone installer CLI (`bin/install-iphone.mjs`), Rust physical-device bridge (`native/bridge/`, see [native/NATIVE.md](native/NATIVE.md)), host helpers (`native/ocr.swift`, `native/simulator.m`), and terminal agent (`agent/`). |
 | Nivo Setup | `desktop/` | Rust workspace (`desktop/Cargo.toml`: `core`, `cli`, `bridge`, `app/src-tauri`), Windows Tauri/React UI (`desktop/app/`), and native macOS SwiftUI app (`desktop/mac/`). See [desktop/README.md](desktop/README.md) and [desktop/mac/README.md](desktop/mac/README.md). |
 | Relay and deployment | `deploy/` | Self-hosted Cloudflare Worker relay (`deploy/cf-relay/`), proxy loopback modules (`deploy/proxy-modules/`), and router configs (`deploy/istoreos/`). |
-| Docs and skills | `docs/`, `skills/` | Architecture specs, user guides, release flow, and agent skills. |
+| Docs and skills | `docs/`, `skills/` | Architecture specs, user guides, release flow, Zeus/AltStore source refresh guide ([docs/zeus-source.md](docs/zeus-source.md), `scripts/release/update-zeus-source.py`), and agent skills. |
 | Website | External repository | `nivo.bot` is hosted outside this repository. Only site links and the R2 release catalog config (`config/release-source.json`) live here. |
 
 ## Build and test

@@ -103,6 +103,19 @@ enum FeedPrompts {
         return (instructions, prompt(profile: profile, evidence: evidence, language: language))
     }
 
+    /// The authoring call for a build whose own reading fell short: the same rules, plus the two tools
+    /// that let the model search and read for itself instead of the build stopping with "not enough
+    /// sources could be read".
+    static func agentAuthor(profile: InterestProfile, evidence: FeedEvidence, language: String,
+                            now: Date) -> (instructions: String, prompt: String) {
+        let author = author(profile: profile, evidence: evidence, language: language, now: now)
+        let gathering = FeedAgentTools.instructions(evidencePageCount: evidence.pages.count,
+                                                    searchLimit: 6, openLimit: 8)
+        var prompt = author.prompt
+        prompt += "\n\nPAGES READ SO FAR: \(evidence.pages.count) usable page\(evidence.pages.count == 1 ? "" : "s"); at least 3 are needed.\n"
+        return (author.instructions + gathering, prompt)
+    }
+
     static func repair(previous: String, problems: [String], evidence: FeedEvidence,
                        profile: InterestProfile, language: String, now: Date) -> (instructions: String, prompt: String) {
         let author = author(profile: profile, evidence: evidence, language: language, now: now)

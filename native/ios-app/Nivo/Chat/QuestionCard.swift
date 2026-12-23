@@ -97,14 +97,13 @@ private struct OptionButton: View {
                 .padding(.vertical, large ? 10 : 0)
                 if suggested, !large { tag }
             }
-            .foregroundStyle(suggested ? .white : Tint.blueText)
+            .foregroundStyle(suggested ? Tint.brandOnIndigo : Tint.brandLinkText)
             .padding(.leading, lead ? 10 : 18).padding(.trailing, suggested && !large ? 8 : 18)
             .frame(minHeight: 46)
             // A capsule at its 46 points; taller, with wrapped words, the same corners on a rounded block.
-            .background(suggested ? Tint.blue : Tint.blueSoft, in: Self.shape)
-            // A blue block as the task card draws one: a hairline in dark, a soft blue shadow in light.
-            .overlay { Self.shape.strokeBorder(suggested ? Tint.ring : Tint.blueLine, lineWidth: 1) }
-            .shadow(color: suggested ? Tint.blueShadow : .clear, radius: 9, y: 6)
+            .background(suggested ? Tint.brandCard : Tint.brandSoft, in: Self.shape)
+            .overlay { Self.shape.strokeBorder(suggested ? Tint.ring : Tint.brandLine, lineWidth: 1) }
+            .shadow(color: suggested ? Tint.bubbleShadow : .clear, radius: 9, y: 6)
             .contentShape(Self.shape)
         }
         .buttonStyle(.plain)

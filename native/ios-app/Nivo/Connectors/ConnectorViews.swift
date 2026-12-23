@@ -7,9 +7,21 @@ import SwiftUI
 struct ConnectorsView: View {
     @State private var store = MCPConnectors.shared
     @State private var addingCustom = false
+    @Environment(\.scenePhase) private var scenePhase
+    /// Bumped when the page comes back, so the permission count is read from iOS again.
+    @State private var permissionTick = 0
 
     var body: some View {
         List {
+            Section {
+                NavigationLink(value: ConnectorRoute.permissions) {
+                    SettingsRow(title: "System Permissions",
+                                caption: "Calendar, reminders, contacts, health, home, Bluetooth and music.",
+                                symbol: "checkmark.shield",
+                                value: permissionSummary())
+                }
+                .accessibilityIdentifier("connectors.permissions")
+            }
             if !store.connected.isEmpty {
                 Section {
                     ForEach(store.connected) { connector in
@@ -44,16 +56,27 @@ struct ConnectorsView: View {
         }
         .navigationTitle(AppLocalization.text("Connectors"))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { permissionTick += 1 }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { permissionTick += 1 }
+        }
         .navigationDestination(for: ConnectorRoute.self) { route in
             Group {
                 switch route {
                 case .connector(let id): ConnectorDetailView(id: id)
                 case .account(let id): ConnectorAccountView(id: id)
+                case .permissions: NativePermissionsView()
                 }
             }
             .settingsPage()
         }
         .sheet(isPresented: $addingCustom) { AddCustomConnectorView() }
+    }
+
+    /// The permission count, read again whenever the page returns to the front.
+    private func permissionSummary() -> String {
+        _ = permissionTick
+        return NativePermissionsView.allowedSummary
     }
 
     private func row(_ connector: MCPConnector) -> some View {
@@ -66,6 +89,8 @@ struct ConnectorsView: View {
 enum ConnectorRoute: Hashable {
     case connector(String)
     case account(UUID)
+    /// Settings › Connectors › System Permissions.
+    case permissions
 }
 
 /// A connector's picture: its brand icon from the asset catalogue, else the icon its server publishes
@@ -94,6 +119,8 @@ struct ConnectorIcon: View {
                 }
             } else if let image = fetched ?? ConnectorIconCache.cached(connector.id) {
                 Image(uiImage: image).resizable().scaledToFit()
+            } else if let monogram = connector.monogram {
+                ConnectorMark(monogram: monogram, tint: connector.tint ?? 0x8E8E93, size: size)
             } else {
                 SettingsIcon(symbol: connector.symbol, size: size)
             }
@@ -105,6 +132,38 @@ struct ConnectorIcon: View {
             guard connector.iconAsset == nil, fetched == nil, let address = connector.iconURL else { return }
             fetched = await ConnectorIconCache.load(connector.id, from: address)
         }
+    }
+}
+
+/// A connector's mark when the catalogue holds no picture for it: a letter or two on a tile in the
+/// brand's colour, drawn with the same corner radius as the pictures beside it, so a list of
+/// connectors reads as one set instead of some with pictures and some without.
+struct ConnectorMark: View {
+    let monogram: String
+    let tint: UInt32
+    let size: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    private var colour: Color {
+        // Vercel's black and the like need to lift off a dark page; the rest keep their own colour.
+        Color(uiColor: UIColor(hex: scheme == .dark && luminance < 0.2 ? 0xEDEDED : tint))
+    }
+
+    private var luminance: Double {
+        let red = Double((tint >> 16) & 0xFF) / 255, green = Double((tint >> 8) & 0xFF) / 255, blue = Double(tint & 0xFF) / 255
+        return 0.299 * red + 0.587 * green + 0.114 * blue
+    }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+            .fill(colour.opacity(0.16))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                .strokeBorder(colour.opacity(0.28), lineWidth: 0.5))
+            .overlay(
+                Text(verbatim: monogram)
+                    .font(.system(size: size * (monogram.count > 1 ? 0.38 : 0.46), weight: .semibold, design: .rounded))
+                    .foregroundStyle(colour)
+            )
     }
 }
 

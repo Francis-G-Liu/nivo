@@ -1,7 +1,3 @@
-<p align="center">
-  <a href="https://nivo.bot"><img src="docs/images/nivo-hero.gif" width="100%" alt="Nivo 像你一樣使用你的 iPhone：在實機上替你點按、打字、滑動的代理程式"></a>
-</p>
-
 <h1 align="center">Nivo 用你的 iPhone，就像你自己在用</h1>
 
 <h3 align="center">複製這段話，傳給你的編碼代理程式</h3>
@@ -34,17 +30,7 @@
 
 Nivo 是開源的 iPhone agent，能替你操作整台 iPhone。Nivo 應用程式直接執行在你的 iPhone 上，會讀取畫面，並在真實應用程式中點選、輸入和捲動，使用你自己的模型帳號。你可以選擇它如何徵求許可；付款、刪除和錢包中的操作始終需要你的確認。
 
-<p align="center">
-  <img src="docs/images/nivo-order-demo.gif" width="280" alt="Nivo 自己在 Uber Eats 上點餐">
-</p>
-
 ## 為什麼用 Nivo
-
-<p align="center">
-  <img src="docs/images/why-1-errands.png" width="32%" alt="聊天中顯示的 Nivo 點牛肉麵分步計畫">
-  <img src="docs/images/why-2-routines.png" width="32%" alt="Nivo 在其他應用程式中運作時顯示於動態島">
-  <img src="docs/images/why-3-standalone.png" width="32%" alt="Nivo 在付款前請求核准：允許付款嗎？">
-</p>
 
 - **日常瑣事不必在多個應用程式之間來回點選。** 直接在對話裡告訴 Nivo，或長按動作按鈕、呼叫 Siri，就能透過內建瀏覽器查資料、查看明天天氣或建立備忘錄。在 iPhone Duo 上，Nivo 還能在分割畫面中同時操作兩個應用程式。
 - **重複任務點一下或說一句話就完成。** 不必每天重複相同的步驟，直接在首頁點選儲存的技能，或使用「與 Nivo 對話」進行語音互動，每一步進度都會顯示在動態島上。
@@ -97,9 +83,5 @@ Nivo 是開源的 iPhone agent，能替你操作整台 iPhone。Nivo 應用程�
 - **參與貢獻：** 請先閱讀 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 查看所有貢獻者：[CONTRIBUTING.md](CONTRIBUTING.md#contributors)。
-
-<br>
-
-<p align="center"><img src="docs/images/nivo-icon.png" width="40" height="40" alt="Nivo"></p>
 
 <p align="center"><sub>Copyright (c) 2026 Joseph Zhou (周瑟夫) and contributors. 依據 <a href="LICENSE">AGPL-3.0-only</a> 開源。品牌素材受 <a href="BRAND.md">BRAND.md</a> 規範。詳見 <a href="docs/iphone-guide.zh-TW.md">Nivo iPhone 使用指南</a>、<a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> 與 <a href="docs/iphone-guide.zh-TW.md#免責聲明">免責聲明</a>。</sub></p>

@@ -2,6 +2,62 @@
 
 What changed in each round, and what still needs the phone. Newest first.
 
+## Health through Shortcuts (Unreleased, 2026-12-12)
+
+Added:
+- `health` reads the numbers a shortcut saves. HealthKit needs `com.apple.developer.healthkit`, which Apple's capability table gives to paid memberships only, so a free-Apple-ID build can never show the Health prompt; Shortcuts holds the Health permission itself. `HealthFile` (`Nivo/NativeTools/HealthFile.swift`) reads `health.txt` from Nivo's Documents folder — one metric per line, `name value date`, units fixed (millilitres, seconds, kilograms) — and is forgiving: an unknown name or an unreadable line costs only its own line.
+- `HealthTool` uses the file whenever HealthKit is out of reach (no Health data on the device, or a signature that cannot carry it), and answers `summary` with each number, its date, and how long ago the shortcut saved the file; a file older than 48 hours says so and points at an automation. `log` explains that writing needs HealthKit.
+- Settings › Connectors › System Permissions: tapping Health when it is unavailable (or after a request that discovers the missing capability) opens `HealthShortcutGuide` — why the restriction exists, five steps, the exact template with a Copy button, and buttons to Shortcuts and Health.
+- Fourteen strings in English, Simplified and Traditional Chinese.
+
+Needs the phone:
+- The shortcut itself is built by the owner in the Shortcuts app; Nivo ships the guide and the format, not a signed shortcut file (a health shortcut cannot be authored and verified from this Mac).
+- The end-to-end path — Shortcuts writes health.txt, `health` reads it, the guide opens — is covered by unit tests and the simulator's own container, but nobody has run it on the iPhone yet.
+
+## Health that tells the truth, connector marks, a quiet launch (Unreleased, 2026-12-12)
+
+Changed:
+- Starting Nivo no longer opens Shortcuts. The recovery shortcut used to run on its own for Screen History whenever the loopback was down, which took over the screen on every launch without VPN. `LoopbackRecovery.Demand` now reaches the gate: `AppModel.canAutoRecoverLoopback(for:)` runs the shortcut for Screen History only when the owner turns on the new Setup toggle (`loopback.shortcut.autoRun`, off by default), while automation, pairing and signing — their own requests — keep it. `LoopbackRecovery.canRun` takes the demand, and `AppModel.mayAutoRunShortcut(for:byItself:)` holds the rule with a test.
+- A Shortcuts automation that runs Nivo Loopback when Nivo opens is the silent path: it starts inside Shortcuts, never leaves Nivo, and the shortcut's own `/ready` call is what answers here. Setup says so under the toggle.
+
+Fixed:
+- Health's permission asked nothing and looked as if it had. `requestAuthorization` returns normally with no sheet when the signing carries no `com.apple.developer.healthkit`, and the page marked it asked anyway. The page and the tool now ask `statusForAuthorizationRequest` first (a sheet is only owed for `.shouldRequest`), keep Health at asked-or-denied (never allowed, which HealthKit does not reveal), and read the entitlement error to say the build cannot carry Health at all. `HealthPermissionProbe` caches what iOS answered; `NativePermissionMemory` remembers the missing capability so neither asks in vain again. HomeKit gives no such evidence, so Home no longer pretends to check a capability it cannot see.
+- Canva, Hugging Face, Figma, Sentry and Vercel had no icon on the Connectors page. Hugging Face's artwork moved into the app's own catalogue, and the rest draw a brand-tinted monogram tile (`ConnectorMark`). Tests assert every preset has something to draw and every named picture is in the target's catalogue.
+
+Needs the phone:
+- The entitlement error can only be seen on the phone: the Simulator never refuses HealthKit, so the classification is covered by a unit test and the device by the new log line (`[health] authorization: …`).
+- Nobody has tapped the new toggle, the permission page or the loopback sheet on the iPhone yet: Developer Mode is off, so automation cannot tap. Everything above is unit-tested and screenshot-checked in the Simulator.
+
+## iPhone permissions, asked in advance (Unreleased, 2026-12-12)
+
+Changed:
+- Seven tools answer calendar events and schedules, reminders and memos, contacts, health, home accessories, nearby Bluetooth devices and the music library through their system frameworks instead of tapping the apps, each with an action and a bounded write (`Nivo/NativeTools/`). The chat offers them beside the web and file tools and leaves them out of the split view's.
+- Each tool asks iOS for its permission on the first real call and nothing at launch. A refusal is answered in words with the setting to change, never by falling back to taps.
+- Settings › Connectors grew a second-level page, System Permissions (`NativePermissionsView`), listing all seven with live status and one action per row: ask, open Nivo's page in Settings after a refusal, or nothing once allowed. The Connectors row counts the allowed ones, `3/7`. Health reads and Home are never reported to an app, so those two say when they were asked and point at Settings for the answer.
+
+Needs the phone:
+- Health and Home exist only on a device: HealthKit has no data in the Simulator, and HomeKit finds no homes without one. The permission page shows them as asked, not as allowed, and that is iOS's answer, not a missing check.
+- Bluetooth is unavailable in the Simulator by design; the page says Unavailable there and the live test asserts it.
+
+## Unreachable screens removed (Unreleased, 2026-12-10)
+
+Changed:
+- The standalone voice page is gone. It had no button anywhere in the app; `-nivoScreen voice` was its only way in. Talk with Nivo still starts from the message field's button and stays in the chat. `HomeRoute.voice`, its launch case and the `-nivoVoice` sample out of `VoicePage.swift` went with it, and the dock test no longer expects the route.
+- The replaced three-tab layout's screens are gone with `App/MainTabs.swift`: `AgentsView`, `ApprovalsView`/`ApprovalsSections`, `SetupTab`/`SetupRoute`, `AdvancedView` and `AgentsRoute`. None had a button since Home became the six dock pages. `HealthRelayLoopbackTests` keeps its `AgentsAndRelayView` and `RelayView` checks and drops the `AgentsView` copy.
+- `SettingsView` and its `SettingsHome` page are gone; `SettingsRoute`, `SettingsDestination`, `RelayView` and `ConnectorDetail` stay. The idle-stop choices moved to `AdvancedSettingsView`, the only page that offered them.
+- `SetupView` (the single-page wizard replaced by `SetupChecklist` and `SetupStepPage`) is gone with its private `SetupFootnote`, `GlassActionRow`, `SectionCaption` and `LoopbackStatusRow`. `OpenSettingsRow`, `InstructionsCard`, `ConfirmCard`, `NoteLine`, `LoopbackPage` and `PairingPage` stay: `SetupStepPage` draws them. The test that asserted where setup opens now asks `SetupItem.firstOpen`, the live rule.
+- Page pieces nothing drew any more: `ComposerPlusMenu`, `SitePage`, `CapsuleButton`, `GroupLabel`, `GroupFootnote`, `RowValue`, `SheetHeader`, `Grabber`, `StatusDot`, `HomeSectionHeader`, `NivoStatusLine`, `SettingsPill`, `SettingsChoiceCard` and `TypewriterText`. The two files that no longer hold the page they were named for are now `Setup/SetupPages.swift` and `Connect/SettingsPages.swift`.
+
+Still kept on purpose: the `#if DEBUG` screenshot stages (`-nivoScreen bear`, `-nivoScreen fonts`) have no button either, but they are the build's screenshot tools.
+
+Found on the phone (iPhone 12 mini, iOS 27.2.1, 0.5.3 build 2955, 2026-12-10):
+- The built-in connection cannot read a VPN configuration on this install, so it was reported as a failure every time Nivo came to the front (once per return, not on a timer): `[loopback] local VPN: failed("Cannot read Nivo's VPN configuration…")`. The extension is embedded, so the build is the local-tunnel one; the signing that installed it has no Network Extensions, which is expected for a sideloaded build and is why this iPhone uses LocalDevVPN. Fixed: an unreadable configuration now means "this build has no built-in connection" — said once, `unavailable` rather than `failed`, `available` false so the Setup page stops offering it and a saved built-in choice moves to the external one, and the full reason still appears only when the owner asks for that connection. `LoopbackTunnel.unreadableConfigurationState(opening:)` holds the decision, with a test; the read itself cannot run in the Simulator, so the device path is covered by code and by this log only.
+- Update check fails: `[signing] looking up the newest build: network: error sending request for url (https://api.github.com/…)`, so Updates reads 无法检查 and shows its red "cannot check for updates" banner. Earlier the same call got HTTP 404 for the private repository.
+- Feed reports `[feed] search 1/1: failed (navigation)` (earlier runs: `(timeout)`) and stops with `build stopped: network` — the same GitHub-side network failure, not a feed regression.
+- The signing certificate expired in 6 days 20 hours on 2026-12-17: the app stops opening then unless Nivo Setup renews it.
+- Talk with Nivo says 实时语音 不可用 (no OpenAI key), and Senses is behind Face ID, which could not be cleared without taps.
+- Taps are still unavailable to automation on this Mac (`DevToolsSecurity -status`: developer mode disabled), so every page above was opened with a launch flag and checked from a screenshot; nothing was driven by hand.
+
 ## Optional Live Activities (Unreleased, 2026-11-15)
 
 - Turning off Live Activities no longer marks background setup as incomplete or displays “Nivo can’t stay on in the background yet” when location permission is already granted. Live Activity status and approval buttons remain optional; normal notification and in-app approvals are unchanged.

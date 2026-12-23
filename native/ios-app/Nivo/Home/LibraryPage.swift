@@ -90,7 +90,7 @@ struct LibraryPage: View {
                     } label: {
                         Image(systemName: "bookmark.fill")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Tint.blueText)
+                            .foregroundStyle(Tint.brandLinkText)
                             .frame(width: 44, height: 44)
                             .contentShape(.circle)
                     }

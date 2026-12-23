@@ -2,17 +2,32 @@ import Foundation
 import PiSwiftAI
 import NivoCore
 
-/// The one call shape the feed needs from a model, so a test can answer without a provider.
+/// The call shapes the feed needs from a model, so a test can answer without a provider: one prompt to
+/// one answer, and — when the feed's own reading could not gather enough sources — the same call with
+/// tools the model may use itself before it writes.
 @MainActor
 protocol FeedModelCompleting: AnyObject {
     var canRun: Bool { get }
     func complete(_ prompt: String, instructions: String, timeout: TimeInterval) async throws -> String
+    func complete(_ prompt: String, instructions: String, timeout: TimeInterval, maxTurns: Int,
+                  tools: [ToolSpec],
+                  perform: @escaping @MainActor (ToolCall) async -> NivoCore.ToolAnswer) async throws -> String
     func cancel()
 }
 
-/// The feed's three model calls — interests, stories, one repair — on the chat's own provider and
-/// model, with no tools and one turn each. Nothing is sent without a usable key, and a call can be
-/// stopped from the feed at any point.
+extension FeedModelCompleting {
+    /// A model double without tools answers the plain call: the tool-enabled shape is the same request
+    /// with the option of using them, never a different one.
+    func complete(_ prompt: String, instructions: String, timeout: TimeInterval, maxTurns: Int,
+                  tools: [ToolSpec],
+                  perform: @escaping @MainActor (ToolCall) async -> NivoCore.ToolAnswer) async throws -> String {
+        try await complete(prompt, instructions: instructions, timeout: timeout)
+    }
+}
+
+/// The feed's model calls — interests, stories, one repair, and the gathering call that may use the
+/// feed's search and page-reading tools — on the chat's own provider and model. Nothing is sent
+/// without a usable key, and a call can be stopped from the feed at any point.
 @MainActor
 final class FeedModelClient: FeedModelCompleting {
     enum Failure: Error, Equatable {
@@ -44,20 +59,30 @@ final class FeedModelClient: FeedModelCompleting {
 
     /// Runs one prompt to its first complete answer.
     func complete(_ prompt: String, instructions: String, timeout: TimeInterval) async throws -> String {
+        try await complete(prompt, instructions: instructions, timeout: timeout, maxTurns: 1, tools: []) { _ in
+            NivoCore.ToolAnswer(text: "No tools.", jpeg: nil, isError: true)
+        }
+    }
+
+    /// Runs one prompt, letting the model call the tools it was given before it answers. The turn and
+    /// time budgets are the caller's: a feed gathers a few pages and writes, it does not run a task.
+    func complete(_ prompt: String, instructions: String, timeout: TimeInterval, maxTurns: Int,
+                  tools: [ToolSpec],
+                  perform: @escaping @MainActor (ToolCall) async -> NivoCore.ToolAnswer) async throws -> String {
         isStopped = false
         guard ModelKeys.hasUsableKey else { throw Failure.noModel }
         let provider = ModelKeys.selectedProvider
         guard let model = provider.piModel(ModelKeys.selectedModel) else { throw Failure.noModel }
-        let loop = PiLoop(provider: provider, model: model, sessionID: "nivo-feed", tools: []) { _ in
-            .init(text: "No tools.", jpeg: nil, isError: true)
-        }
+        let loop = PiLoop(provider: provider, model: model, sessionID: "nivo-feed", tools: tools,
+                          perform: perform)
         self.loop = loop
         defer { if self.loop === loop { self.loop = nil } }
 
         let reply = FeedReply()
         let outcome = await withTaskGroup(of: FeedRace.self) { group -> FeedRace in
             group.addTask { @MainActor in
-                let outcome = await loop.run(prompt, instructions: instructions, maxTurns: 1) { text in
+                let outcome = await loop.run(prompt, instructions: instructions,
+                                             maxTurns: max(1, maxTurns)) { text in
                     reply.add(text)
                 }
                 return .finished(outcome)

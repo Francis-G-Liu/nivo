@@ -88,7 +88,7 @@ struct TasksPage: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "plus.circle")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Tint.blueText)
+                        .foregroundStyle(Tint.brandLinkText)
                         .padding(.top, 3)
                         .accessibilityHidden(true)
                     TextField("What do you want to get done?", text: $newGoal, axis: .vertical)
@@ -124,7 +124,7 @@ struct TasksPage: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: "sparkles")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Tint.blueText)
+                        .foregroundStyle(Tint.brandLinkText)
                         .accessibilityHidden(true)
                     Text("Suggested for you")
                         .font(.footnote.weight(.semibold))
@@ -242,7 +242,7 @@ private struct TasksGoalCard: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HomeProgressBar(value: goal.progress, tint: goal.isComplete ? Tint.green : Tint.blue)
+            HomeProgressBar(value: goal.progress, tint: goal.isComplete ? Tint.green : Tint.brandLinkText)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(verbatim: "\(goal.doneCount)/\(goal.steps.count)")
                     .font(.caption.weight(.semibold))
@@ -309,7 +309,7 @@ private struct TasksGoalCard: View {
             Button(action: addStep) {
                 Image(systemName: "plus.circle.fill")
                     .font(.title3)
-                    .foregroundStyle(trimmedStep.isEmpty ? Color(.tertiaryLabel) : Tint.blue)
+                    .foregroundStyle(trimmedStep.isEmpty ? Color(.tertiaryLabel) : Tint.brandLinkText)
                     .frame(width: 36, height: 36)
                     .contentShape(.rect)
             }
@@ -342,10 +342,10 @@ private struct TasksGoalCard: View {
                     .font(.footnote.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Tint.blueText)
+            .foregroundStyle(Tint.brandLinkText)
             .padding(.horizontal, 12)
             .frame(minHeight: 32)
-            .background(Tint.blueSoft, in: .capsule)
+            .background(Tint.brandSoft, in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

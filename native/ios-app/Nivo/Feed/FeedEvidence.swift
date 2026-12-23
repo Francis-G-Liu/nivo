@@ -59,8 +59,11 @@ struct FeedEvidence: Sendable {
     var images: [Image]
     var topics: [Topic]
 
+    /// `textBudget` pins how much of each page the author sees. The feed's gathering desk passes it so a
+    /// page opened later reads the same in the tool's answer and in the validator, however many pages the
+    /// desk holds by then; a one-shot authoring call leaves it out and shares its budget by page count.
     static func pack(pages contents: [FeedPageContent], profile: InterestProfile,
-                     now: Date = Date(), maxPages: Int = 6) -> FeedEvidence {
+                     now: Date = Date(), maxPages: Int = 6, textBudget: Int? = nil) -> FeedEvidence {
         var seen = Set<String>()
         var chosen: [FeedPageContent] = []
         var keptImages: [Image] = []
@@ -83,7 +86,7 @@ struct FeedEvidence: Sendable {
                 keptImages.append(image)
                 if keptImages.count >= 16 { break }
             }
-            let budget = max(1_200, 14_000 / max(1, min(maxPages, contents.count)))
+            let budget = textBudget ?? max(1_200, 14_000 / max(1, min(maxPages, contents.count)))
             chosen.append(FeedPageContent(url: url, canonicalURL: content.canonicalURL,
                                           title: content.title, siteName: content.siteName,
                                           siteIconURL: content.siteIconURL,

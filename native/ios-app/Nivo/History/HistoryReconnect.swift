@@ -7,11 +7,11 @@ import SwiftUI
 /// A shortcut that is shared as a link names the Reconnect Nivo action by the bundle id of the Nivo
 /// it was made with, and every owner's Nivo has its own (the team is part of it), so the action is
 /// missing on any other iPhone. A request to this iPhone itself has no such name in it: the shared
-/// shortcut asks `http://127.0.0.1:47684/reconnect`, which answers `true` as soon as the tunnel opens
+/// shortcut asks `http://127.0.0.1:47690/reconnect`, which answers `true` as soon as the tunnel opens
 /// (at most a few seconds) and keeps trying in the background as the network changes. The address is the
 /// iPhone's own, which iOS never refuses, on Wi-Fi or cellular.
 ///
-/// `http://127.0.0.1:47684/ready` is the question to ask before Cellular Data goes off. It answers
+/// `http://127.0.0.1:47690/ready` is the question to ask before Cellular Data goes off. It answers
 /// `true` when there is nothing to do (the tunnel still answers, or Wi-Fi is there), and otherwise
 /// `false` once the proxy's VPN has been steady for a few seconds: turned off any sooner after
 /// Wi-Fi dropped, cellular took the VPN down with it and no connection could be made at all.
@@ -19,15 +19,51 @@ import SwiftUI
 /// The shared shortcut, Nivo Loopback (the owner's, 2026-11-20), asks in that order: Set VPN, `/ready`,
 /// and only on `false` Wi-Fi off, Cellular Data off, `/reconnect`, Cellular Data on, Wi-Fi on. So it
 /// changes nothing while the connection is fine, and can be run at any time the loopback is off.
+///
+/// The shortcut file itself ships in the app bundle and Setup hands it over as a file (to Shortcuts,
+/// Files or AirDrop): the shortcut the owner ends up with is this build's file, so its URLs and the
+/// listener can never disagree.
 @MainActor
 final class HistoryReconnect: ObservableObject {
     static let shared = HistoryReconnect()
 
-    static let port: UInt16 = 47684
-    /// The shared shortcut, Nivo Loopback, with its Wi-Fi automation: the verified iCloud link (738cdf29).
-    static let shortcut = URL(string: "https://www.icloud.com/shortcuts/f8ff9cd906194fbf8a58ed51137f6c0a")!
-    /// Runs the shared shortcut by the name it arrives with.
-    static let run = URL(string: "shortcuts://run-shortcut?name=Nivo%20Loopback")!
+    static let port: UInt16 = 47690
+    /// The shortcut in the app bundle, read once: it is the file this build hands over, so the
+    /// shortcut on the iPhone can never ask an address this build does not listen on.
+    static let shortcutFile: Data? = {
+        guard let url = Bundle.main.url(forResource: "Nivo Loopback", withExtension: "shortcut") else {
+            AppLog.shared.add("loopback", "reconnect: the shortcut file is missing from the bundle")
+            return nil
+        }
+        return try? Data(contentsOf: url)
+    }()
+    /// That same file in Documents, where Shortcuts, Files and AirDrop can open it.
+    /// The Shortcuts import URL takes iCloud links only — it answers “invalid URL” for this
+    /// iPhone's own address — so the owner imports the file itself.
+    static func shortcutFileURL() -> URL? {
+        guard let bundled = Bundle.main.url(forResource: "Nivo Loopback", withExtension: "shortcut"),
+              let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
+            AppLog.shared.add("loopback", "reconnect: the shortcut file is missing from the bundle")
+            return nil
+        }
+        let destination = documents.appendingPathComponent("Nivo Loopback.shortcut")
+        let files = FileManager.default
+        try? files.removeItem(at: destination)
+        do {
+            try files.copyItem(at: bundled, to: destination)
+        } catch {
+            AppLog.shared.add("loopback", "reconnect: cannot put the shortcut in Documents: \(error.localizedDescription)")
+            return nil
+        }
+        return destination
+    }
+    /// Runs the shared shortcut by the name it arrives with, which is the file's name without
+    /// `.shortcut`: Shortcuts names an imported file by its filename.
+    static let run: URL = {
+        var components = URLComponents(string: "shortcuts://run-shortcut")!
+        components.queryItems = [URLQueryItem(name: "name", value: "Nivo Loopback")]
+        return components.url!
+    }()
 
     /// When a shortcut last asked, and whether a read came through.
     @Published private(set) var lastAt: Date? = UserDefaults.standard.object(forKey: "history.reconnect.at") as? Date
@@ -46,13 +82,15 @@ final class HistoryReconnect: ObservableObject {
     }
 
     /// Whether the owner got the shortcut that can be run at any time: Run the Shortcut is offered.
-    var canRun: Bool { opened == Self.shortcut.absoluteString }
+    /// Whether Nivo has handed the shortcut to this owner, by the file's own name.
+    var canRun: Bool { opened != nil }
 
-    /// The owner opens the shared shortcut's link: the link to open, noted as shown and as theirs.
-    func take() -> URL {
+    /// The signed shortcut for the owner to add: the file in Documents, noted as shown and as theirs.
+    func take() -> URL? {
         asked = true
-        opened = Self.shortcut.absoluteString
-        return Self.shortcut
+        guard let file = Self.shortcutFileURL() else { return nil }
+        opened = file.lastPathComponent
+        return file
     }
 
     /// The shortcut asked Nivo to reconnect at least once on this iPhone: it is set up. Screen

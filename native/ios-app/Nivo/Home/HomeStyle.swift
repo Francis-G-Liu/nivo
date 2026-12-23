@@ -29,37 +29,8 @@ struct HomeCard<Content: View>: View {
     }
 }
 
-/// A section's heading with an optional way to see the whole list.
-struct HomeSectionHeader: View {
-    var title: LocalizedStringKey
-    var actionTitle: LocalizedStringKey?
-    var action: (() -> Void)?
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Color(.label))
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 8)
-            if let action, let actionTitle {
-                Button(action: action) {
-                    HStack(spacing: 2) {
-                        Text(actionTitle)
-                        Image(systemName: "chevron.right").font(.caption.weight(.bold))
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Tint.blueText)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, HomeMetrics.margin)
-    }
-}
-
-/// A filter or suggestion pill: Nivo's blue while it is the chosen one.
+/// A filter or suggestion pill: the brand's indigo while it is the chosen one, with a checkmark so
+/// the choice is said in more than colour.
 struct HomeChip: View {
     private var label: Text
     private var symbol: String?
@@ -87,11 +58,12 @@ struct HomeChip: View {
             HStack(spacing: 5) {
                 if let symbol { Image(systemName: symbol).font(.caption.weight(.semibold)) }
                 label.font(.subheadline.weight(.medium))
+                if selected { Image(systemName: "checkmark").font(.caption2.weight(.bold)) }
             }
-            .foregroundStyle(selected ? Color.white : Color(.label))
+            .foregroundStyle(selected ? Tint.brandOnIndigo : Color(.label))
             .padding(.horizontal, 14)
             .frame(minHeight: 34)
-            .background(selected ? Tint.blue : Color(.secondarySystemFill), in: .capsule)
+            .background(selected ? Tint.brandCard : Color(.secondarySystemFill), in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -112,10 +84,10 @@ struct HomeChipRow<Content: View>: View {
     }
 }
 
-/// The progress line under a goal: Nivo's blue on the quiet fill.
+/// The progress line under a goal: the brand's link indigo on the quiet fill.
 struct HomeProgressBar: View {
     var value: Double
-    var tint: Color = Tint.blue
+    var tint: Color = Tint.brandLinkText
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 6
 
     var body: some View {
@@ -144,9 +116,9 @@ struct HomeEmptyCard: View {
             VStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.title2.weight(.semibold))
-                    .foregroundStyle(Tint.blueText)
+                    .foregroundStyle(Tint.brandLinkText)
                     .frame(width: 44, height: 44)
-                    .background(Tint.blueSoft, in: .circle)
+                    .background(Tint.brandSoft, in: .circle)
                 Text(title).font(.headline).multilineTextAlignment(.center)
                 Text(message).font(.subheadline).foregroundStyle(Color(.secondaryLabel)).multilineTextAlignment(.center)
             }
@@ -198,7 +170,7 @@ struct IdeaIcon: View {
     }
 }
 
-/// The primary action on a Home page: Nivo's blue capsule, white words.
+/// The primary action on a Home page: the brand's indigo capsule, warm-white words.
 struct HomePrimaryButton: View {
     var title: LocalizedStringKey
     var symbol: String?
@@ -211,10 +183,11 @@ struct HomePrimaryButton: View {
                 if let symbol { Image(systemName: symbol).font(.subheadline.weight(.semibold)) }
                 Text(title).font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(Color.white)
+            .foregroundStyle(Tint.brandOnIndigo)
             .padding(.horizontal, 16)
             .frame(minHeight: 36)
-            .background(Tint.blue, in: .capsule)
+            .background(Tint.brandCard, in: .capsule)
+            .overlay(Capsule().strokeBorder(Tint.brandLine, lineWidth: 0.5))
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

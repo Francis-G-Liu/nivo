@@ -42,6 +42,7 @@ final class FeedLocalizationTests: XCTestCase {
             (.interests, "正在阅读你的对话", "正在閱讀你的對話"),
             (.searching(done: 0, total: 3), "正在搜索网络", "正在搜尋網路"),
             (.reading(done: 0, total: 3), "正在阅读来源", "正在閱讀來源"),
+            (.gathering, "正在寻找更多来源", "正在尋找更多來源"),
             (.writing, "正在撰写你的动态", "正在撰寫你的動態"),
             (.pictures, "正在添加配图", "正在新增配圖"),
         ]
@@ -57,8 +58,8 @@ final class FeedLocalizationTests: XCTestCase {
 
     func testEveryProblemHasAChineseTitleAndMessage() {
         let problems: [FeedProblem] = [.noModel, .noSignals, .cancelled, .modelTimeout, .model,
-                                       .interests, .humanCheck, .noResults, .sources, .network,
-                                       .unverified]
+                                       .interests, .humanCheck, .noResults, .sources(read: 1, of: 3),
+                                       .network, .unverified]
         for language in ["zh-Hans", "zh-Hant"] {
             AppLocalization.shared.preference = language
             for problem in problems {

@@ -24,6 +24,8 @@ The Nivo bear is the character at the center of Nivo, and the main thing this fi
 | The earlier Nivo icon | [`docs/images/nivo-icon.png`](docs/images/nivo-icon.png) |
 | Promotional images and animations | [`docs/images/nivo-home.gif`](docs/images/nivo-home.gif), [`docs/images/nivo-order-demo.gif`](docs/images/nivo-order-demo.gif), [`docs/images/nivo-hero.gif`](docs/images/nivo-hero.gif), [`docs/images/nivo-hero.zh-CN.gif`](docs/images/nivo-hero.zh-CN.gif), [`docs/images/why-1-errands.png`](docs/images/why-1-errands.png), [`docs/images/why-2-routines.png`](docs/images/why-2-routines.png), [`docs/images/why-3-standalone.png`](docs/images/why-3-standalone.png), [`docs/images/roadmap.png`](docs/images/roadmap.png), [`docs/images/roadmap.zh-CN.png`](docs/images/roadmap.zh-CN.png) |
 
+The 0.5.3 app icon is drawn by [`native/ios-runner/branding/render-app-icon.swift`](native/ios-runner/branding/render-app-icon.swift); `native/ios-app/scripts/make-assets.sh` derives the Home Screen icon and the in-app mark from that one image at build time. The same 256-point companion geometry is drawn inside the app by `native/ios-app/Nivo/Brand/NivoCompanion.swift`.
+
 In this file, "brand assets" means the Nivo bear and everything in the two tables above.
 
 ## Not brand assets

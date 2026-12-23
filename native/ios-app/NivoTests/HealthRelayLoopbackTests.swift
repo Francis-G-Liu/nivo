@@ -46,6 +46,20 @@ final class HealthRelayLoopbackTests: XCTestCase {
         return model
     }
 
+    /// A build whose signing has no Network Extensions embeds the tunnel but cannot read a VPN
+    /// configuration. That build has no built-in connection: the page said so once instead of the
+    /// phone log taking a failure every time Nivo came to the front, and only the owner who asks for
+    /// that connection is told why. (The Simulator has no VPN configuration, so the read itself is not
+    /// reachable here; this pins what its failure means.)
+    func testAnUnreadableVPNConfigurationMeansThisBuildHasNoBuiltInConnection() {
+        XCTAssertEqual(LoopbackTunnel.unreadableConfigurationState(opening: false), .unavailable)
+        guard case .failed(let message) = LoopbackTunnel.unreadableConfigurationState(opening: true) else {
+            return XCTFail("asking for a connection whose configuration cannot be read must say why")
+        }
+        XCTAssertTrue(message.contains("Cannot read Nivo's VPN configuration"), message)
+        XCTAssertTrue(message.contains("external connection"), "the owner needs the way out: \(message)")
+    }
+
     /// 1. Simplified and Traditional Chinese UI must localize `AppModel.noRelay` in
     /// `Issue.current(model)`, `NivoDetailsView` ("需要处理"), and `SetupSettingsPage` without raw English.
     func testChineseUILocalizesNoRelayProblemInIssuesDetailsAndSetup() async throws {
@@ -96,7 +110,7 @@ final class HealthRelayLoopbackTests: XCTestCase {
     }
 
     /// 2. Simplified Chinese UI must localize `RelayStatus.offline(why)` across `RelayView`,
-    /// `AgentsAndRelayView`, `AgentsView`, and `Issue.current(model)`, and disabling the relay switch
+    /// `AgentsAndRelayView`, and `Issue.current(model)`, and disabling the relay switch
     /// must settle to `.off` (not `.offline("stopped")`) and remove the offline issue.
     func testChineseUILocalizesRelayOfflineStatusAcrossViewsAndDisablingClearsIssue() async throws {
         try resetIsolatedState()
@@ -138,18 +152,6 @@ final class HealthRelayLoopbackTests: XCTestCase {
                       "AgentsAndRelayView must show localized Offline reason: \(detailsAgentsJoined)")
         for leaked in leakedTokens {
             XCTAssertFalse(detailsAgentsJoined.contains(leaked), "AgentsAndRelayView leaked raw English '\(leaked)': \(detailsAgentsJoined)")
-        }
-
-        let tabAgentsLabels = try await renderedLabels(
-            of: AgentsView(path: .constant(NavigationPath()), openSession: { _ in }),
-            model: model,
-            waitFor: { $0.contains { $0.contains("离线") } }
-        )
-        let tabAgentsJoined = tabAgentsLabels.joined(separator: " | ")
-        XCTAssertTrue(tabAgentsLabels.contains { $0.contains("离线") && $0.contains("无法连接到远程连接服务") },
-                      "AgentsView must show localized Offline reason: \(tabAgentsJoined)")
-        for leaked in leakedTokens {
-            XCTAssertFalse(tabAgentsJoined.contains(leaked), "AgentsView leaked raw English '\(leaked)': \(tabAgentsJoined)")
         }
 
         let relayIssue = try XCTUnwrap(Issue.current(model).first { $0.id == "relay" })
@@ -325,7 +327,7 @@ final class HealthRelayLoopbackTests: XCTestCase {
                        "Loopback step must hide stale built-in tunnel error while external loopback works: \(loopbackStepJoined)")
 
         // Even if `.builtIn` is still present while external loopback is already working, opening
-        // `SetupStepPage(step: .loopback)` or `SetupView` must NOT auto-dial the built-in tunnel,
+        // `SetupStepPage(step: .loopback)` must NOT auto-dial the built-in tunnel,
         // and `startSession` must migrate `.builtIn` to `.proxy` when `!tunnel.connected && !tunnel.busy`.
         let guardStepModel = makeModel()
         defer { guardStepModel.loopback.pause(); guardStepModel.stopSession() }
@@ -342,24 +344,6 @@ final class HealthRelayLoopbackTests: XCTestCase {
         await Task.yield()
         XCTAssertEqual(guardStepModel.tunnel.state, .off,
                        "SetupStepPage(.loopback) must not auto-connect built-in tunnel while external loopback is working")
-
-        let guardSetupViewModel = makeModel()
-        defer { guardSetupViewModel.loopback.pause(); guardSetupViewModel.stopSession() }
-        XCTAssertTrue(guardSetupViewModel.tunnel.available)
-        XCTAssertEqual(guardSetupViewModel.tunnel.state, .off)
-        guardSetupViewModel.loopback.simulate(.working(ms: 1591))
-        guardSetupViewModel.setup.loopback = .builtIn
-
-        if let loopbackIndex = SetupStep.shown.firstIndex(of: .loopback) {
-            _ = try await renderedLabels(
-                of: SetupView(start: loopbackIndex),
-                model: guardSetupViewModel,
-                waitFor: { _ in true }
-            )
-            await Task.yield()
-            XCTAssertEqual(guardSetupViewModel.tunnel.state, .off,
-                           "SetupView(.loopback) must not auto-connect built-in tunnel while external loopback is working")
-        }
 
         let startSessionModel = makeModel()
         defer { startSessionModel.loopback.pause(); startSessionModel.stopSession() }

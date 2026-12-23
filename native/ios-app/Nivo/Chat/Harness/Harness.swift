@@ -148,7 +148,7 @@ enum Harness {
         // screen text straight to the model, stays for outside agents only.
         // Who Nivo is comes first, then the phone's tool rules, then the browser's (#479). The
         // Senses merge (6600edd8) had put the tool rules ahead of the identity.
-        [system, chatToolInstructions(includeScreenHistory: false), WebTools.instructions, LocalFileTools.instructions].joined(separator: "\n\n")
+        [system, chatToolInstructions(includeScreenHistory: false), WebTools.instructions, LocalFileTools.instructions, NativeTools.instructions].joined(separator: "\n\n")
     }
 
     static let splitViewInstructions = """
@@ -301,6 +301,7 @@ enum Harness {
         parts.append(chatToolInstructions(includeScreenHistory: false))
         parts.append(WebTools.instructions)
         parts.append(LocalFileTools.instructions)
+        parts.append(NativeTools.instructions)
         parts.append("To continue or resume, match one unfinished task from this conversation or an explicitly selected saved task; if none or several match, ask which task before calling action tools. Treat long-term notes and saved skills strictly as preferences and reusable steps, never pending tasks.")
         // Matching skills sit in the brief below, so the first call can invoke the skill directly.
         // Nivo is in front when a task starts, and finish_task brings Nivo back when the task ends,
@@ -402,7 +403,7 @@ enum Harness {
             let fileTools = includeMemoryAttribution ? LocalFileTools.specs.map(withActionMemoryIDs) : LocalFileTools.specs
             let extra = resultCardMode == .none ? [findApp] : [findApp, getScreenshot]
             // Screen History reaches Nivo's chat through personal_context only (SensesContext).
-            return catalogTools(includeScreenHistory: false, includeMemoryAttribution: includeMemoryAttribution) + extra + webTools + fileTools + senses + taskTools
+            return catalogTools(includeScreenHistory: false, includeMemoryAttribution: includeMemoryAttribution) + extra + webTools + fileTools + NativeTools.specs + senses + taskTools
         }
         return [
             ToolSpec(name: "look", description: "Read the app, numbered UI elements and screenshot of the left or right pane. Select a pane explicitly when you first read and whenever moving between apps. Points use the selected screenshot’s own coordinates.",

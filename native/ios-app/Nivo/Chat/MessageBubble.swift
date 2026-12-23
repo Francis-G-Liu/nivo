@@ -29,7 +29,7 @@ struct MessageBubble: View {
             if direction == .incoming {
                 answer
                     .font(.allo(.body))
-                    .tint(Tint.blueText)
+                    .tint(Tint.brandLinkText)
                     .foregroundStyle(Color(.label))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, min(12, verticalInset))
@@ -45,10 +45,10 @@ struct MessageBubble: View {
                     .font(.allo(.body))
                     .accessibilityLabel(Text(verbatim: text))
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(direction == .guest ? Tint.onSolid : Color.white)
+                    .foregroundStyle(direction == .guest ? Tint.onSolid : Tint.brandOnIndigo)
                     .padding(.vertical, min(12, verticalInset))
                     .padding(.horizontal, min(18, horizontalInset))
-                    .background(direction == .guest ? Tint.solid : Tint.blue, in: shape)
+                    .background(direction == .guest ? Tint.solid : Tint.brandCard, in: shape)
                     // The bubble is one flat layer with its own outline, so the lifted copy of it (the
                     // long press) is cut to the same outline and the small corner stays where it is.
                     .clipShape(shape)

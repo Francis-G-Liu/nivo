@@ -1,7 +1,3 @@
-<p align="center">
-  <a href="https://nivo.bot"><img src="docs/images/nivo-hero.gif" width="100%" alt="Nivo는 당신처럼 iPhone을 사용합니다. 실제 iPhone에서 대신 탭하고, 입력하고, 스와이프하는 에이전트."></a>
-</p>
-
 <h1 align="center">Nivo는 당신의 iPhone을 당신처럼 씁니다</h1>
 
 <h3 align="center">이 프롬프트를 복사해 코딩 에이전트에게 보내세요</h3>
@@ -34,17 +30,7 @@ Install Nivo on my iPhone from https://github.com/Francis-G-Liu/nivo
 
 Nivo는 사용자를 대신해 iPhone 전체를 조작하는 오픈소스 iPhone 에이전트입니다. Nivo 앱은 iPhone에서 직접 실행되며, 사용자의 모델 계정으로 화면을 읽고 실제 앱에서 탭, 입력, 스크롤을 수행합니다. 승인 방식은 직접 선택할 수 있으며 결제, 삭제, Wallet 작업은 항상 확인을 받습니다.
 
-<p align="center">
-  <img src="docs/images/nivo-order-demo.gif" width="280" alt="Nivo가 Uber Eats에서 스스로 주문합니다">
-</p>
-
 ## 왜 Nivo인가요
-
-<p align="center">
-  <img src="docs/images/why-1-errands.png" width="32%" alt="채팅에 표시된 Nivo의 우육면 주문 단계별 계획">
-  <img src="docs/images/why-2-routines.png" width="32%" alt="다른 앱에서 작동하는 동안 다이내믹 아일랜드에 표시된 Nivo">
-  <img src="docs/images/why-3-standalone.png" width="32%" alt="결제 전 승인을 요청하는 Nivo: 결제를 허용하시겠습니까?">
-</p>
 
 - **일상적인 작업을 위해 여러 앱을 번갈아 누를 필요가 없습니다.** 채팅으로 부탁하거나 동작 버튼을 길게 누르고 Siri를 호출해 내장 브라우저 검색, 내일 날씨 확인, 메모 작성을 맡길 수 있습니다. iPhone Duo에서는 Split View로 두 앱을 나란히 조작합니다.
 - **반복 작업을 탭 한 번이나 음성으로 실행합니다.** 매일 같은 단계를 되풀이하는 대신 홈 화면에 저장된 스킬을 탭하거나 음성 대화를 시작하세요. 각 단계의 진행 상황은 Dynamic Island에 표시됩니다.
@@ -97,9 +83,5 @@ Nivo는 사용자를 대신해 iPhone 전체를 조작하는 오픈소스 iPhone
 - **코드 기여:** [CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 주세요.
 
 모든 기여자 목록은 [CONTRIBUTING.md](CONTRIBUTING.md#contributors)를 참고하세요.
-
-<br>
-
-<p align="center"><img src="docs/images/nivo-icon.png" width="40" height="40" alt="Nivo"></p>
 
 <p align="center"><sub>Copyright (c) 2026 Joseph Zhou (周瑟夫) and contributors. <a href="LICENSE">AGPL-3.0-only</a> 라이선스로 공개됩니다. 브랜드 자산 규정은 <a href="BRAND.md">BRAND.md</a>를 따릅니다. 자세한 내용은 <a href="docs/iphone-guide.ko.md">Nivo iPhone 앱 가이드</a>, <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>, <a href="docs/iphone-guide.ko.md#면책-조항">면책 조항</a>을 참고하세요.</sub></p>

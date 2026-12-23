@@ -51,9 +51,9 @@ struct SettingsIcon: View {
     private var settingsIcon: some View {
         Image(systemName: symbol)
             .font(.system(size: glyph * min(1, maximumSize / size), weight: .semibold))
-            .foregroundStyle(warns ? Tint.amberInk : neutral ? Color(.label) : Tint.blueText)
+            .foregroundStyle(warns ? Tint.amberInk : neutral ? Color(.label) : Tint.brandLinkText)
             .frame(width: min(size, maximumSize), height: min(size, maximumSize))
-            .background(warns ? Tint.amberSoft : neutral ? Color(.tertiarySystemFill) : Tint.blueSoft, in: .circle)
+            .background(warns ? Tint.amberSoft : neutral ? Color(.tertiarySystemFill) : Tint.brandSoft, in: .circle)
             .accessibilityHidden(true)
     }
 }
@@ -62,6 +62,8 @@ struct SettingsIcon: View {
 /// where it stands on the right (an amber chip when that needs you).
 struct SettingsRow: View {
     var title: LocalizedStringKey
+    /// The title as final text, for a name the app already chose the language of.
+    var verbatimTitle: String? = nil
     var caption: LocalizedStringKey? = nil
     /// A line under the name that is data, not words: an address, shown as it is and cut in the middle.
     var dataCaption: String? = nil
@@ -117,7 +119,10 @@ struct SettingsRow: View {
     }
 
     private var titleText: some View {
-        Text(title).font(.allo(.body)).foregroundStyle(Color(.label)).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        Group {
+            if let verbatimTitle { Text(verbatim: verbatimTitle) } else { Text(title) }
+        }
+        .font(.allo(.body)).foregroundStyle(Color(.label)).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
     }
 
     private var wrapsValueWhenStacked: Bool {
@@ -141,7 +146,7 @@ struct SettingsRow: View {
             HStack(spacing: 6) {
                 if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
                 Text(verbatim: value).font(.allo(startDesign == nil ? .subheadline : .body))
-                    .foregroundStyle(valueIsAction ? Tint.blueText : Color(.secondaryLabel))
+                    .foregroundStyle(valueIsAction ? Tint.brandLinkText : Color(.secondaryLabel))
                     .multilineTextAlignment(.leading)
             }
         }
@@ -205,9 +210,9 @@ private struct SettingsLabelIcon<Icon: View>: View {
     private var settingsIcon: some View {
         icon
             .font(.system(size: glyph * min(1, SettingsRowMetrics.maximumIconSize / size), weight: .semibold))
-            .foregroundStyle(Tint.blueText)
+            .foregroundStyle(Tint.brandLinkText)
             .frame(width: min(size, SettingsRowMetrics.maximumIconSize), height: min(size, SettingsRowMetrics.maximumIconSize))
-            .background(Tint.blueSoft, in: .circle)
+            .background(Tint.brandSoft, in: .circle)
             // A row that can't be used yet (Add Agent before the relay) greys its icon too.
             .opacity(isEnabled ? 1 : 0.4)
             .padding(.vertical, SettingsRowMetrics.iconLineInset)
@@ -268,75 +273,6 @@ struct SettingsHeader: View {
     var title: LocalizedStringKey
     init(_ title: LocalizedStringKey) { self.title = title }
     var body: some View { Text(title).textCase(nil).settingsHeader() }
-}
-
-/// A capsule button: black for the action you reach for most (Pause), outlined for the rest.
-struct SettingsPill: View {
-    var title: LocalizedStringKey
-    var symbol: String? = nil
-    var prominent = false
-    var chevron = false
-    var action: () -> Void
-    @ScaledMetric(relativeTo: .subheadline) private var height = 44.0
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let symbol {
-                    Image(systemName: symbol).font(.allo(.footnote, .bold))
-                        .foregroundStyle(prominent ? Tint.onSolid : Tint.blueText)
-                }
-                Text(title).font(.allo(.subheadline, .semibold))
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-                if chevron {
-                    Image(systemName: "chevron.right").font(.allo(.caption, .bold)).foregroundStyle(Color(.tertiaryLabel))
-                }
-            }
-            .foregroundStyle(prominent ? Tint.onSolid : Color(.label))
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: max(44, height))
-            .background(prominent ? Tint.solid : Color(.secondarySystemGroupedBackground), in: .capsule)
-            .overlay { if !prominent { Capsule().strokeBorder(Color(.separator).opacity(0.6), lineWidth: 1) } }
-            .contentShape(.capsule)
-        }
-        .buttonStyle(PressedDimStyle())
-    }
-}
-
-/// One choice among a few, as a card with a ring around the chosen one (Approvals' ways of asking).
-struct SettingsChoiceCard: View {
-    var title: String
-    var detail: String? = nil
-    var selected: Bool
-    var action: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: title).font(.allo(.body, .semibold)).foregroundStyle(Color(.label))
-                    if let detail {
-                        Text(verbatim: detail).font(.allo(.footnote)).foregroundStyle(Color(.secondaryLabel))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 8)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(.alloRounded(.title3))
-                    .foregroundStyle(selected ? Tint.blue : Color(.tertiaryLabel))
-                    .accessibilityHidden(true)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: shape)
-            .overlay(shape.strokeBorder(selected ? Tint.blue.opacity(0.7) : Color(.separator).opacity(0.5), lineWidth: selected ? 1.5 : 1))
-            .contentShape(shape)
-        }
-        .buttonStyle(PressedDimStyle())
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
 }
 
 /// A row's words and its value: the title (subview 2, measured on one line and never drawn) stays

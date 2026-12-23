@@ -7,13 +7,13 @@
 @font-face { font-family: Geist; src: url(/fonts/Geist-Black.ttf); font-weight: 800; }
 
 :root {
-  --blue: #0077FD; --blue-hover: #0068E0; --sky: #5AA7FF; --night: #0A2F6B;
+  --blue: #303456; --blue-hover: #24273F; --sky: #C8CAE6; --night: #14162A;
   --ok: #1E9E4A; --bad: #D93A32; --warn: #C27A00;
-  --page: #F5F5F7; --group: #FFFFFF; --group-edge: rgba(0,0,0,0.08); --hair: rgba(0,0,0,0.08);
-  --text: #1D1D1F; --text2: #6E6E73; --text3: #8E8E93;
-  --fill: rgba(0,0,0,0.05); --fill2: rgba(0,0,0,0.08);
-  --sidebar: rgba(236, 236, 240, 0.78); --sel: rgba(0, 119, 253, 0.14);
-  --wash: rgba(0, 119, 253, 0.16); --wash2: rgba(90, 167, 255, 0.12);
+  --page: #FFF9F2; --group: #FFFFFF; --group-edge: rgba(48,52,86,0.10); --hair: rgba(48,52,86,0.10);
+  --text: #1D1D1F; --text2: #5A5E72; --text3: #8E8E93;
+  --fill: rgba(48,52,86,0.05); --fill2: rgba(48,52,86,0.09);
+  --sidebar: rgba(246, 242, 235, 0.82); --sel: rgba(48, 52, 86, 0.12);
+  --wash: rgba(48, 52, 86, 0.10); --wash2: rgba(200, 202, 230, 0.20);
   --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -21,11 +21,11 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #1C1C1E; --group: #2A2A2D; --group-edge: rgba(255,255,255,0.07); --hair: rgba(255,255,255,0.08);
-    --text: #F5F5F7; --text2: #A1A1A6; --text3: #8E8E93;
-    --fill: rgba(255,255,255,0.07); --fill2: rgba(255,255,255,0.12);
-    --sidebar: rgba(32, 32, 36, 0.72); --sel: rgba(0, 119, 253, 0.32);
-    --wash: rgba(0, 119, 253, 0.30); --wash2: rgba(90, 167, 255, 0.10);
+    --page: #14162A; --group: #20233D; --group-edge: rgba(255,249,242,0.10); --hair: rgba(255,249,242,0.10);
+    --text: #FFF9F2; --text2: #B9BDD0; --text3: #8F94AD;
+    --fill: rgba(255,249,242,0.07); --fill2: rgba(255,249,242,0.12);
+    --sidebar: rgba(24, 26, 46, 0.80); --sel: rgba(200, 202, 230, 0.18);
+    --wash: rgba(48, 52, 86, 0.34); --wash2: rgba(200, 202, 230, 0.10);
     --ok: #32D74B; --bad: #FF6961; --warn: #FFD60A;
   }
 }
@@ -111,7 +111,7 @@ h2 { font-size: 15px; line-height: 20px; font-weight: 600; margin: 0 0 8px; }
 }
 .input::placeholder { color: var(--text3); }
 .relay-token::-ms-reveal { display: none; }
-.input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,119,253,0.25); }
+.input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(48,52,86,0.22); }
 select.input { appearance: none; -webkit-appearance: none; }
 textarea.input, pre.input { height: auto; padding: 8px 10px; }
 
@@ -149,7 +149,7 @@ textarea.input, pre.input { height: auto; padding: 8px 10px; }
 pre.snippet { user-select: text; cursor: text; white-space: pre-wrap; word-break: break-all; background: var(--page); border: 1px solid var(--hair); border-radius: 8px; padding: 8px 10px; margin: 6px 0 0; font-size: 12px; line-height: 16px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
-.bear { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; box-shadow: 0 4px 14px rgba(0,119,253,0.25); }
+.bear { width: 60px; height: 60px; border-radius: 14px; object-fit: cover; box-shadow: 0 4px 14px rgba(48,52,86,0.24); }
 .hero { display: flex; gap: 16px; align-items: center; }
 .hero h1 { font-family: var(--display); font-size: 24px; line-height: 30px; font-weight: 700; margin: 0 0 4px; }
 .seg { display: inline-flex; background: var(--fill2); border-radius: 8px; padding: 2px; }

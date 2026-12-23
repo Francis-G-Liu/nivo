@@ -395,7 +395,7 @@ struct WhatsNewView: View {
                 if dark {
                     RadialGradient(
                         stops: [
-                            .init(color: Color(hex: 0x4C9DFF).opacity(0.34), location: 0.0),
+                            .init(color: Color(hex: 0xC8CAE6).opacity(0.32), location: 0.0),
                             .init(color: Tint.blue.opacity(0.14), location: 0.36),
                             .init(color: Tint.blue.opacity(0.0), location: 0.68),
                         ],
@@ -408,8 +408,8 @@ struct WhatsNewView: View {
                     RadialGradient(
                         stops: [
                             .init(color: Color.white.opacity(0.92), location: 0.0),
-                            .init(color: Color(hex: 0xE3EEFF).opacity(0.42), location: 0.38),
-                            .init(color: Color(hex: 0xE3EEFF).opacity(0.0), location: 0.70),
+                            .init(color: Color(hex: 0xECEDF4).opacity(0.42), location: 0.38),
+                            .init(color: Color(hex: 0xECEDF4).opacity(0.0), location: 0.70),
                         ],
                         center: .center,
                         startRadius: 0,

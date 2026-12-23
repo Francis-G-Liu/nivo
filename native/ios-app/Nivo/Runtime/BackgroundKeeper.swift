@@ -127,6 +127,7 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     /// Silent audio could not hold Nivo up (it would be suspended): location stands in until it can.
     private(set) var audioLost = false
     private var interruption: NSObjectProtocol?
+    private var audioRecovery: Task<Void, Never>?
 
     private func startAudio() {
         do { try audio.start(); setAudioLost(false) } catch { setAudioLost(true) }
@@ -158,11 +159,15 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
             Task { @MainActor in
                 guard let self, self.isOn, !self.audioPaused else { return }
                 switch type {
-                case .began: self.setAudioLost(true)
+                case .began:
+                    self.audioRecovery?.cancel()
+                    self.setAudioLost(true)
                 case .ended:
                     // KeepAlive restarts its engine on its own; check a moment later.
-                    try? await Task.sleep(for: .seconds(1))
-                    if self.audio.isOn { self.setAudioLost(false) } else { self.audio.stop(); self.startAudio() }
+                    self.scheduleAudioRecovery { [weak self] in
+                        guard let self else { return }
+                        if self.audio.isOn { self.setAudioLost(false) } else { self.audio.stop(); self.startAudio() }
+                    }
                 @unknown default: break
                 }
             }
@@ -173,7 +178,30 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
     /// Nivo running meanwhile. The silent audio comes back when it ends, if Nivo is still on.
     /// While a voice conversation holds the audio session (it keeps Nivo running itself).
     private var audioPaused = false
-    func pauseAudio() { audioPaused = true; audio.stop() }
+
+    /// One recovery check at a time: a pause, a finish or another interruption cancels the one
+    /// already waiting, so a stale check cannot put back audio that the owner has since silenced.
+    @discardableResult
+    func scheduleAudioRecovery(
+        wait: @escaping @MainActor () async -> Void = { try? await Task.sleep(for: .seconds(1)) },
+        recover: @escaping @MainActor () -> Void
+    ) -> Task<Void, Never> {
+        audioRecovery?.cancel()
+        let task = Task { @MainActor in
+            await wait()
+            guard !Task.isCancelled else { return }
+            recover()
+        }
+        audioRecovery = task
+        return task
+    }
+
+    func pauseAudio() {
+        audioRecovery?.cancel()
+        audioRecovery = nil
+        audioPaused = true
+        audio.stop()
+    }
     func resumeAudio() {
         audioPaused = false
         guard isOn else { return }
@@ -185,6 +213,8 @@ final class BackgroundKeeper: NSObject, CLLocationManagerDelegate {
         isOn = false
         watchMoves(false)
         audioLost = false
+        audioRecovery?.cancel()
+        audioRecovery = nil
         if let interruption { NotificationCenter.default.removeObserver(interruption) }
         interruption = nil
         if let recovered { NotificationCenter.default.removeObserver(recovered) }

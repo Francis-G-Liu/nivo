@@ -14,10 +14,10 @@ import UniformTypeIdentifiers
 /// passed in must be this weight.
 enum Word {
   static let text = "Nivo"
-  static let colour: UInt32 = 0x1C1D21
+  static let colour: UInt32 = 0x303456
   /// The same word for Dark Mode: the welcome's hello draws it over the dark home page (LaunchArt.on),
   /// where the light appearance's ink all but disappears.
-  static let darkColour: UInt32 = 0xF2F4F7
+  static let darkColour: UInt32 = 0xFFF9F2
   static let weight = "Bold"
   static let size: CGFloat = 60
   static let lineHeight: CGFloat = 64
@@ -33,7 +33,7 @@ enum Word {
 /// thrown up from it (the design's drop shadow: 22 % of 0x073AA2, 8 points up, 30 points of blur).
 enum Bear {
   static let width: CGFloat = 418
-  static let shadowColour: UInt32 = 0x073AA2
+  static let shadowColour: UInt32 = 0x303456
   static let shadowAlpha: CGFloat = 0x38 / 255
   static let shadowRise: CGFloat = 8
   static let shadowBlur: CGFloat = 30

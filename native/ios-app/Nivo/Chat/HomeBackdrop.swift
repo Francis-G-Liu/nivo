@@ -36,7 +36,7 @@ struct HomeBackdrop: View {
     /// How strongly the home's light shows behind the conversation in dark: as much as keeps the system's
     /// secondary text above 4.5 to 1 right down to the message field, where the light is brightest. At
     /// half it measured 4.4 there.
-    static let darkChatLight = 0.45
+    static let darkChatLight = 0.38
 
     var body: some View {
         let dark = scheme == .dark
@@ -130,37 +130,35 @@ struct LightMesh {
     /// purpose, so the edge of the light is not a regular arc.
     private static let across: [[Float]] = [[0, 0.34, 0.67, 1], [0, 0.34, 0.67, 1], [0, 0.32, 0.70, 1], [0, 0.36, 0.67, 1], [0, 0.34, 0.67, 1]]
 
-    /// The home page (sections 1 and 4), breathing as `HomeBreath` says.
+    /// The home page (Locally atmospheric purple-indigo fading cleanly to OLED black in dark,
+    /// and soft mist lavender fading to warm white in light), breathing as `HomeBreath` says.
     static let home = LightMesh(
-        rows: [[0, 0, 0, 0], [0.42, 0.44, 0.41, 0.43], [0.56, 0.60, 0.55, 0.59], [0.76, 0.80, 0.75, 0.81], [1, 1, 1, 1]], darkDrop: 0.02,
-        light: [0xF5F7FA, 0xF5F7FA, 0xF5F7FA, 0xF5F7FA,
-                0xF5F7FA, 0xF5F7FA, 0xF5F7FA, 0xF5F7FA,
-                0xE4F0FC, 0xEDF3FB, 0xEAEEFB, 0xF0F2FA,
-                0xA6D6FA, 0xB2D1FD, 0xB6C4FB, 0xC6CCF8,
-                0x4AB2F7, 0x3A8CFE, 0x4878F6, 0x6C80F0],
-        dark: [0x05070D, 0x05070D, 0x05070D, 0x05070D,
-               0x05070D, 0x05070D, 0x05070D, 0x05070D,
-               0x06101F, 0x071226, 0x08102A, 0x070C1C,
-               0x0B3C8A, 0x0C4FC0, 0x173FB0, 0x14286E,
-               0x1260D8, 0x1A6FF0, 0x2056E0, 0x2440B8],
+        rows: [[0, 0, 0, 0], [0.28, 0.30, 0.27, 0.29], [0.50, 0.53, 0.49, 0.52], [0.76, 0.79, 0.75, 0.80], [1, 1, 1, 1]], darkDrop: 0.02,
+        light: [0xDDD8EE, 0xE2DDF1, 0xE0DBEF, 0xDCD6EC,
+                0xE8E5F3, 0xECEAF4, 0xEBE8F4, 0xE6E2F2,
+                0xF3F1F8, 0xF5F3FA, 0xF4F2F9, 0xF1EEF7,
+                0xFBF7F2, 0xFCF8F2, 0xFAF6F1, 0xF9F5F0,
+                0xFFF9F2, 0xFFF9F2, 0xFFF9F2, 0xFFF9F2],
+        dark: [0x8D7BB8, 0x8673B3, 0x7D69AA, 0x8574B0,
+               0x685696, 0x5D4B8A, 0x564582, 0x61508E,
+               0x3B2E5E, 0x352956, 0x2F244D, 0x382B5A,
+               0x181326, 0x120E1D, 0x0E0B18, 0x141021,
+               0x050408, 0x000000, 0x000000, 0x030206],
         period: HomeBreath.period, motion: HomeBreath.motion, glow: HomeBreath.glow)
 
-    /// The conversation (section 10): the home's bottom colours taken 85 % of the way back to the
-    /// page, starting three quarters of the way down. While Nivo works, the middle of the third and
-    /// fourth rows each go round a small ellipse about their place, 3 % of the page, once in 14
-    /// seconds, each starting a quarter turn after the last so the glow does not sway as one piece.
+    /// The conversation: a quiet atmospheric wash settled at the top/edges over OLED black / warm white.
     static let chat = LightMesh(
-        rows: [[0, 0, 0, 0], [0.75, 0.76, 0.75, 0.76], [0.84, 0.86, 0.83, 0.85], [0.93, 0.94, 0.92, 0.94], [1, 1, 1, 1]], darkDrop: 0,
-        light: [0xF5F8FC, 0xF5F8FC, 0xF5F8FC, 0xF5F8FC,
-                0xF5F8FC, 0xF5F8FC, 0xF5F8FC, 0xF5F8FC,
-                0xE8F3FC, 0xE7F0FC, 0xE8EEFC, 0xEBEFFB,
-                0xDFEFFB, 0xDDEAFC, 0xDFE8FB, 0xE4E9FA,
-                0xDBEEFB, 0xD9E8FC, 0xDBE5FB, 0xE0E6FA],
-        dark: [0x05070D, 0x05070D, 0x05070D, 0x05070D,
-               0x05070D, 0x05070D, 0x05070D, 0x05070D,
-               0x060E1C, 0x070F1E, 0x070D1D, 0x070B1A,
-               0x071227, 0x08142A, 0x081128, 0x090E23,
-               0x07142B, 0x08172F, 0x09132D, 0x0A1027],
+        rows: [[0, 0, 0, 0], [0.22, 0.24, 0.21, 0.23], [0.44, 0.46, 0.43, 0.45], [0.72, 0.74, 0.71, 0.73], [1, 1, 1, 1]], darkDrop: 0,
+        light: [0xECE8F5, 0xEEEBF6, 0xECE9F5, 0xE9E5F4,
+                0xF4F2F9, 0xF5F3FA, 0xF4F2F9, 0xF3F0F8,
+                0xFAF7F4, 0xFBF8F4, 0xFAF7F4, 0xF9F6F3,
+                0xFFF9F2, 0xFFF9F2, 0xFFF9F2, 0xFFF9F2,
+                0xFFF9F2, 0xFFF9F2, 0xFFF9F2, 0xFFF9F2],
+        dark: [0x2B2242, 0x281F3D, 0x241C38, 0x261E3B,
+               0x191327, 0x161123, 0x140F20, 0x171225,
+               0x0B0812, 0x090710, 0x08060E, 0x0A0811,
+               0x030205, 0x010102, 0x000000, 0x020104,
+               0x000000, 0x000000, 0x000000, 0x000000],
         period: 14,
         motion: [(9, 0), (10, Double.pi / 2), (13, .pi), (14, 3 * .pi / 2)].flatMap { index, phase in
             [PointMotion(index: index, axis: .x, amplitude: 0.03, phase: phase - .pi / 2),
@@ -338,7 +336,7 @@ enum SoftLight {
 private struct EdgeLight: View {
     var dark: Bool
     var body: some View {
-        let colour = dark ? Color(hex: 0x9FD0FF) : .white
+        let colour = dark ? Color(hex: 0xC8CAE6) : Color(hex: 0xFFF9F2)
         EllipticalGradient(stops: SoftLight.stops(colour, strength: dark ? 0.45 : 0.40), center: .center,
                            startRadiusFraction: 0, endRadiusFraction: 0.5)
             .frame(width: 332 * 2.4, height: 33 * 2.4)

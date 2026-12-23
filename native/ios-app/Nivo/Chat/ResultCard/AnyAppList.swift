@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The look for any app without its own (kind `list`): the app's icon and name, then one row per item
 /// with its title, a line under it, the value that decides the choice (a price, a time, a score) on
-/// the right, and facts that bear on the choice in grey. Neutral system colours with Nivo's blue for
-/// the selection, so a new app is never text only.
+/// the right, and facts that bear on the choice in grey. Neutral system colours with Nivo's brand
+/// indigo for the selection, so a new app is never text only.
 enum AnyAppList {
     static let kind = "list"
 

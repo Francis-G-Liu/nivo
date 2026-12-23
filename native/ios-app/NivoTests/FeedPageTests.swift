@@ -157,6 +157,102 @@ final class FeedPageTests: XCTestCase {
         engine.cancel()
     }
 
+    // MARK: Status and problem cards
+
+    func testStatusCardShowsStageProgressAndStops() async throws {
+        let engine = makeEngine(canRun: true, store: sampleStore)
+        let stage = FeedStage.reading(done: 1, total: 6)
+        engine.setPreviewState(isRunning: true, stage: stage)
+        let page = FeedPage(canRun: true, run: { _ in }, openModel: {}, isActive: false,
+                            store: sampleStore, profiles: sampleProfiles, engine: engine)
+        let window = try show(NavigationStack { page })
+        defer { window.isHidden = true }
+
+        await waitFor("feed.status", in: window)
+        XCTAssertNotNil(Self.label(containing: FeedCopy.stage(stage), in: window),
+                        "the reading stage text is missing; the page has \(Self.described(window))")
+        XCTAssertNotNil(Self.label(containing: "2 / 6", in: window),
+                        "the reading progress counter is missing; the page has \(Self.described(window))")
+
+        let stop = try XCTUnwrap(Self.element("feed.stop", in: window))
+        XCTAssertTrue(stop.accessibilityActivate(), "Stop did not take a tap")
+        XCTAssertFalse(engine.isRunning, "Stop did not end the run")
+        XCTAssertNil(engine.stage)
+    }
+
+    func testStatusCardOmitsProgressOutsideSearchAndRead() async throws {
+        let engine = makeEngine(canRun: true, store: sampleStore)
+        let stage = FeedStage.writing
+        engine.setPreviewState(isRunning: true, stage: stage)
+        let page = FeedPage(canRun: true, run: { _ in }, openModel: {}, isActive: false,
+                            store: sampleStore, profiles: sampleProfiles, engine: engine)
+        let window = try show(NavigationStack { page })
+        defer { window.isHidden = true }
+
+        await waitFor("feed.status", in: window)
+        XCTAssertNotNil(Self.label(containing: FeedCopy.stage(stage), in: window),
+                        "the writing stage text is missing; the page has \(Self.described(window))")
+        XCTAssertNil(Self.label(containing: " / ", in: window),
+                     "unexpected progress counter on non-search/read stage")
+        engine.cancel()
+    }
+
+    func testProblemCardRoutesNoModelToOpenModel() async throws {
+        let engine = makeEngine(canRun: false, store: emptyStore)
+        engine.setPreviewState(isRunning: false, problem: .noModel)
+        var openedModel = false
+        let page = FeedPage(canRun: false, run: { _ in }, openModel: { openedModel = true }, isActive: false,
+                            store: emptyStore, profiles: sampleProfiles, engine: engine)
+        let window = try show(NavigationStack { page })
+        defer { window.isHidden = true }
+
+        await waitFor("feed.problem.action", in: window)
+        XCTAssertNil(Self.label(containing: "Your saved feed is below.", in: window))
+        let action = try XCTUnwrap(Self.element("feed.problem.action", in: window))
+        XCTAssertTrue(action.accessibilityLabel?.contains("Open Settings") == true,
+                      "unexpected action label: \(action.accessibilityLabel ?? "-")")
+        XCTAssertTrue(action.accessibilityActivate(), "Open Settings did not take a tap")
+        XCTAssertTrue(openedModel, "Open Settings did not route to openModel")
+    }
+
+    func testProblemCardRoutesNoSignalsToInterestsSheet() async throws {
+        emptyStore.autoRefresh = false
+        let engine = makeEngine(canRun: true, store: emptyStore)
+        engine.setPreviewState(isRunning: false, problem: .noSignals)
+        let page = FeedPage(canRun: true, run: { _ in }, openModel: {}, isActive: false,
+                            store: emptyStore, profiles: sampleProfiles, engine: engine)
+        let window = try show(NavigationStack { page })
+        defer { window.isHidden = true }
+
+        await waitFor("feed.problem.action", in: window)
+        let action = try XCTUnwrap(Self.element("feed.problem.action", in: window))
+        XCTAssertTrue(action.accessibilityLabel?.contains("Add Interests") == true,
+                      "unexpected action label: \(action.accessibilityLabel ?? "-")")
+        XCTAssertTrue(action.accessibilityActivate(), "Add Interests did not take a tap")
+        await waitFor("feed.profile", in: window)
+        XCTAssertNotNil(Self.element("feed.profile", in: window),
+                        "Add Interests did not open the interests sheet (presented: \(String(describing: window.rootViewController?.presentedViewController)), windows: \(window.windowScene?.windows.count ?? 0))")
+    }
+
+    func testProblemCardRoutesNetworkToRefreshAndShowsSavedNote() async throws {
+        let engine = makeEngine(canRun: true, store: sampleStore)
+        engine.setPreviewState(isRunning: false, problem: .network)
+        let page = FeedPage(canRun: true, run: { _ in }, openModel: {}, isActive: false,
+                            store: sampleStore, profiles: sampleProfiles, engine: engine)
+        let window = try show(NavigationStack { page })
+        defer { window.isHidden = true }
+
+        await waitFor("feed.problem.action", in: window)
+        XCTAssertNotNil(Self.label(containing: "Your saved feed is below.", in: window),
+                        "saved feed note missing when stories exist")
+        let action = try XCTUnwrap(Self.element("feed.problem.action", in: window))
+        XCTAssertTrue(action.accessibilityLabel?.contains("Try Again") == true,
+                      "unexpected action label: \(action.accessibilityLabel ?? "-")")
+        XCTAssertTrue(action.accessibilityActivate(), "Try Again did not take a tap")
+        XCTAssertTrue(engine.isRunning, "Try Again did not start a refresh")
+        engine.cancel()
+    }
+
     // MARK: The info sheet
 
     func testNotInterestedHidesTheStoryAndQuietsItsInterest() async throws {
@@ -301,11 +397,13 @@ final class FeedPageTests: XCTestCase {
     }
 
     private func waitFor(_ identifier: String, in window: UIWindow) async {
+        // A sheet's first layout after the preceding tests have made and hidden their windows can
+        // take longer than a fresh launch; six seconds was too tight once the whole class runs.
         let found = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in Self.element(identifier, in: window) != nil },
             object: nil
         )
-        await fulfillment(of: [found], timeout: 6)
+        await fulfillment(of: [found], timeout: 10)
     }
 
     private static func element(_ identifier: String, in root: NSObject) -> NSObject? {
@@ -332,6 +430,19 @@ final class FeedPageTests: XCTestCase {
             guard visited.insert(ObjectIdentifier(item)).inserted else { continue }
             found.append(item)
             if let view = item as? UIView { pending.append(contentsOf: view.subviews) }
+            if let window = item as? UIWindow {
+                if let scene = window.windowScene {
+                    pending.append(contentsOf: scene.windows)
+                }
+                if let rootVC = window.rootViewController {
+                    var stack: [UIViewController] = [rootVC]
+                    while let vc = stack.popLast() {
+                        if let view = vc.viewIfLoaded { pending.append(view) }
+                        if let presented = vc.presentedViewController { stack.append(presented) }
+                        stack.append(contentsOf: vc.children)
+                    }
+                }
+            }
             if let children = item.accessibilityElements { pending.append(contentsOf: children.compactMap { $0 as? NSObject }) }
             let count = item.accessibilityElementCount()
             if count > 0 && count < 1000 {

@@ -345,8 +345,11 @@ enum AppPickerCatalog {
         guard let trigger else { return nil }
         let lower = trigger.query.lowercased()
         let entries = allEntries(language: language, dynamicApps: dynamicApps)
+        // Imported or older preferences can contain the same app more than once.
+        // The first occurrence is the most recent; duplicate IDs must not trap while typing.
         let recentRank = Dictionary(
-            uniqueKeysWithValues: recentIDs.enumerated().map { ($0.element.lowercased(), $0.offset) }
+            recentIDs.enumerated().map { ($0.element.lowercased(), $0.offset) },
+            uniquingKeysWith: min
         )
 
         if trigger.explicit, lower.isEmpty {
@@ -515,6 +518,6 @@ enum AppPickerGlass {
         scheme == .dark ? Color(hex: 0x151821).opacity(0.68) : nil
     }
 
-    /// Nivo light blue highlight for matched `@` prefixes and alphabet index letters.
-    static let highlightBlue = Color(light: 0x0177FD, dark: 0x7CC0FF)
+    /// Brand indigo highlight for matched `@` prefixes and alphabet index letters.
+    static let highlightBlue = Color(light: 0x303456, dark: 0xC8CAE6)
 }

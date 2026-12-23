@@ -330,28 +330,30 @@ extension FeedWebError {
     }
 }
 
-/// Where the hidden browser searches. Bing first, in the reader's region; DuckDuckGo's plain HTML
-/// page second, when Bing is unreachable or asks for a human check.
+/// Where the hidden browser searches. Bing first, in the reader's region — for Simplified Chinese
+/// the mainland host, then the world host, since one of the two is reachable from where the owner is
+/// and mobile networks sometimes drop one of them. DuckDuckGo's plain HTML page is the last turn.
 enum FeedSearchURL {
     static func urls(query: String, language: String) -> [URL] {
         var urls: [URL] = []
-        var bing = URLComponents()
-        bing.scheme = "https"
-        bing.path = "/search"
-        switch language {
+        let hosts: [(host: String, lang: String, country: String?)] = switch language {
         case "zh-Hans":
-            bing.host = "cn.bing.com"
-            bing.queryItems = [.init(name: "q", value: query), .init(name: "setlang", value: "zh-hans"),
-                               .init(name: "cc", value: "cn")]
+            [("cn.bing.com", "zh-hans", "cn"), ("www.bing.com", "zh-hans", "cn")]
         case "zh-Hant":
-            bing.host = "www.bing.com"
-            bing.queryItems = [.init(name: "q", value: query), .init(name: "setlang", value: "zh-hant"),
-                               .init(name: "cc", value: "tw")]
+            [("www.bing.com", "zh-hant", "tw")]
         default:
-            bing.host = "www.bing.com"
-            bing.queryItems = [.init(name: "q", value: query), .init(name: "setlang", value: "en")]
+            [("www.bing.com", "en", nil)]
         }
-        if let url = bing.url { urls.append(url) }
+        for entry in hosts {
+            var bing = URLComponents()
+            bing.scheme = "https"
+            bing.host = entry.host
+            bing.path = "/search"
+            var items: [URLQueryItem] = [.init(name: "q", value: query), .init(name: "setlang", value: entry.lang)]
+            if let country = entry.country { items.append(.init(name: "cc", value: country)) }
+            bing.queryItems = items
+            if let url = bing.url { urls.append(url) }
+        }
 
         var duck = URLComponents()
         duck.scheme = "https"

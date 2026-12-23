@@ -65,45 +65,6 @@ extension View {
     }
 }
 
-/// The page: the website's blue, the docs site's darker blue in dark mode (the boards draw light mode
-/// only; the dark value is from ESP-139's token table).
-struct SitePage<Content: View>: View {
-    @Environment(\.colorScheme) private var scheme
-    @ViewBuilder var content: Content
-    var body: some View {
-        ZStack {
-            Color(.systemGroupedBackground).ignoresSafeArea()
-            content
-        }
-        .foregroundStyle(Color(.label))
-    }
-}
-
-extension Site {
-    static func page(_ scheme: ColorScheme) -> Color { scheme == .dark ? night : blue }
-}
-
-/// A group's caption above a card: "AGENTS", "RUNNER".
-struct GroupLabel: View {
-    var text: LocalizedStringKey
-    var body: some View {
-        Text(text).site(13, line: 16).foregroundStyle(Site.c4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16).padding(.top, 22).padding(.bottom, 7)
-    }
-}
-
-/// The small print under a card.
-struct GroupFootnote: View {
-    var text: LocalizedStringKey
-    var body: some View {
-        Text(text).site(13, line: 18).foregroundStyle(Site.c4)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16).padding(.top, 8)
-    }
-}
-
 /// A row inside a white card: the title, a grey value and a chevron when it goes somewhere.
 struct WhiteRow<Trailing: View>: View {
     var title: LocalizedStringKey
@@ -127,35 +88,6 @@ extension WhiteRow where Trailing == EmptyView {
     }
 }
 
-/// The grey value and chevron at the end of a white row.
-struct RowValue: View {
-    var text: Text?
-    var color: Color = Site.text3
-    var chevron = true
-    var body: some View {
-        HStack(spacing: 6) {
-            if let text { text.site(15, line: 18).foregroundStyle(color) }
-            if chevron { Text(verbatim: "›").site(15, line: 18).foregroundStyle(Site.text3) }
-        }
-    }
-}
-
-/// The one main button on a page: a white capsule with blue text; glass and dimmed while it can't be used.
-struct CapsuleButton: View {
-    var title: LocalizedStringKey
-    var height: CGFloat = 52
-    var enabled = true
-    var action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Text(title).font(.allo(.body, .semibold)).frame(maxWidth: .infinity).frame(minHeight: 34)
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .disabled(!enabled)
-    }
-}
-
 /// The boards' switch: on is a white track with a blue knob; off is a glass track with a white knob.
 struct SiteToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -170,52 +102,6 @@ struct BearAvatar: View {
         Image("Bear").resizable().scaledToFill().frame(width: size, height: size).clipShape(.circle)
             .accessibilityHidden(true)
     }
-}
-
-/// A sheet's title row: an optional back link, the title in the middle, an optional Done.
-struct SheetHeader: View {
-    var title: Text
-    var back: LocalizedStringKey?
-    var sideWidth: CGFloat = 90
-    var onBack: (() -> Void)?
-    var done: (() -> Void)?
-    var body: some View {
-        HStack(spacing: 0) {
-            Group {
-                if let back, let onBack {
-                    Button(action: onBack) {
-                        HStack(spacing: 4) { Text(verbatim: "‹"); Text(back) }.site(17, line: 22)
-                    }
-                    .buttonStyle(.plain)
-                } else { Color.clear.frame(height: 1) }
-            }
-            .frame(width: sideWidth, alignment: .leading)
-            title.site(17, .semibold, line: 22).lineLimit(1).frame(maxWidth: .infinity)
-            Group {
-                if let done {
-                    Button(action: done) { Text("Done").site(17, .semibold, line: 22) }.buttonStyle(.plain)
-                } else { Color.clear.frame(height: 1) }
-            }
-            .frame(width: sideWidth, alignment: .trailing)
-        }
-        .foregroundStyle(Color(.label))
-        .frame(height: 52)
-        .padding(.horizontal, 20)
-    }
-}
-
-/// The white grabber at the top of a sheet.
-struct Grabber: View {
-    var body: some View {
-        Color.clear.frame(height: 0).accessibilityHidden(true)
-    }
-}
-
-/// A coloured dot and a word: "● Online".
-struct StatusDot: View {
-    var color: Color
-    var size: CGFloat = 7
-    var body: some View { Circle().fill(color).frame(width: size, height: size) }
 }
 
 /// Numbered instructions in a glass card (setup) or a white card (a proxy app's steps).

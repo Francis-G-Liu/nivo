@@ -17,6 +17,12 @@ from typing import Any
 
 LEGACY_SHORTCUT_ID = "cef403d76ef04d0586d03dd69476b96e"
 EXPECTED_SHORTCUT_NAME = "Nivo Loopback"
+# The port `HistoryReconnect` listens on in the app. It moved off 47684 because that port stayed
+# bound on the owner's iPhone and every launch failed with EADDRINUSE 48; the shortcut's two URLs
+# must match the app's constant.
+LOOPBACK_PORT = 47690
+READY_URL = f"http://127.0.0.1:{LOOPBACK_PORT}/ready"
+RECONNECT_URL = f"http://127.0.0.1:{LOOPBACK_PORT}/reconnect"
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
 NEUTRAL_WFVPN_PLACEHOLDER: dict[str, Any] = {
     "serverAddress": "",
@@ -47,19 +53,20 @@ FORBIDDEN_VPN_CLIENTS = (
 ICLOUD_URL_RE = re.compile(
     r"^(?:https://www\.icloud\.com/shortcuts/)?([0-9a-fA-F]{32})/?$"
 )
-SWIFT_LINK_RE = re.compile(
-    r"https://www\.icloud\.com/shortcuts/[0-9a-fA-F]{32}"
-)
 
 DEFAULT_FIXTURE = (
     Path(__file__).resolve().parent / "fixtures" / "Nivo Loopback.shortcut"
 )
+# The listener that serves this file and imports it; the two are checked against each other,
+# because the app ships this exact shortcut and there is no iCloud link to keep in step.
 DEFAULT_SWIFT = (
     Path(__file__).resolve().parents[1]
     / "Nivo"
-    / "Loopback"
-    / "LoopbackShortcut.swift"
+    / "History"
+    / "HistoryReconnect.swift"
 )
+SHORTCUT_FILE_NAME = "Nivo Loopback.shortcut"
+SHORTCUT_NAME = "Nivo Loopback"
 
 EXPECTED_ACTION_IDS = [
     "is.workflow.actions.vpn.set",
@@ -301,7 +308,7 @@ def validate_workflow(
             break
 
     ready_url = actions[1].get("WFWorkflowActionParameters", {}).get("WFURL")
-    if ready_url != "http://127.0.0.1:47684/ready":
+    if ready_url != READY_URL:
         errors.append(f"WFWorkflowActions[1] WFURL is {ready_url!r}")
 
     cond_params = actions[3].get("WFWorkflowActionParameters", {})
@@ -320,7 +327,7 @@ def validate_workflow(
         )
 
     reconnect_url = actions[6].get("WFWorkflowActionParameters", {}).get("WFURL")
-    if reconnect_url != "http://127.0.0.1:47684/reconnect":
+    if reconnect_url != RECONNECT_URL:
         errors.append(f"WFWorkflowActions[6] WFURL is {reconnect_url!r}")
 
     if actions[7].get("WFWorkflowActionParameters", {}).get("OnValue") != 1:
@@ -465,22 +472,28 @@ def summarize(workflow: dict[str, Any], meta: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def update_loopback_swift(swift_path: Path, shortcut_id: str) -> str:
-    clean_id = extract_shortcut_id(shortcut_id)
-    if not clean_id:
-        raise ValueError(f"Invalid iCloud shortcut ID or URL: {shortcut_id!r}")
-    if clean_id == LEGACY_SHORTCUT_ID:
-        raise ValueError(f"Refusing to reuse legacy shortcut ID {LEGACY_SHORTCUT_ID}")
+def app_link_errors(swift_text: str) -> list[str]:
+    """Return what HistoryReconnect would have to declare for this shortcut to be reachable."""
 
-    text = swift_path.read_text(encoding="utf-8")
-    new_url = f"https://www.icloud.com/shortcuts/{clean_id}"
-    updated, count = SWIFT_LINK_RE.subn(new_url, text)
-    if count != 1:
-        raise ValueError(
-            f"Expected 1 iCloud shortcut URL in {swift_path}, found {count}"
+    errors = []
+    wanted = {
+        "the listener port": f"static let port: UInt16 = {LOOPBACK_PORT}",
+        "the bundled shortcut": f'url(forResource: "{SHORTCUT_NAME}", withExtension: "shortcut")',
+        "the file the owner opens": f'appendingPathComponent("{SHORTCUT_FILE_NAME}")',
+        "the name it is run by": f'URLQueryItem(name: "name", value: "{SHORTCUT_NAME}")',
+    }
+    for label, literal in wanted.items():
+        if literal not in swift_text:
+            errors.append(f"HistoryReconnect.swift does not declare {label}: {literal}")
+    if "https://www.icloud.com/shortcuts/" in swift_text:
+        errors.append(
+            "HistoryReconnect.swift still points at an iCloud link, but the app ships the file"
         )
-    swift_path.write_text(updated, encoding="utf-8")
-    return new_url
+    if "shortcuts://import-shortcut" in swift_text:
+        errors.append(
+            "HistoryReconnect.swift uses shortcuts://import-shortcut again, which takes iCloud links only"
+        )
+    return errors
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
@@ -550,49 +563,24 @@ def cmd_build(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_update_app(args: argparse.Namespace) -> int:
-    shortcut_id = extract_shortcut_id(args.target)
-    if not shortcut_id:
-        print(f"error: Invalid iCloud shortcut ID or URL: {args.target!r}", file=sys.stderr)
-        return 1
-    if shortcut_id == LEGACY_SHORTCUT_ID:
-        print(
-            f"error: Refusing to reuse legacy shortcut ID {LEGACY_SHORTCUT_ID}",
-            file=sys.stderr,
-        )
-        return 1
-
-    workflow, meta = load_target(shortcut_id)
-    errors = validate_workflow(
-        workflow,
-        name=meta.get("name"),
-        require_signing_status="APPROVED",
-        actual_signing_status=meta.get("signing_status"),
-    )
-    if errors:
-        print(
-            json.dumps(
-                {"ok": False, "summary": summarize(workflow, meta), "errors": errors},
-                indent=2,
-                ensure_ascii=False,
-            )
-        )
-        return 1
-
-    new_url = update_loopback_swift(Path(args.swift_file), shortcut_id)
+def cmd_verify_app(args: argparse.Namespace) -> int:
+    swift_path = Path(args.swift_file)
+    errors = app_link_errors(swift_path.read_text(encoding="utf-8"))
     print(
         json.dumps(
             {
-                "ok": True,
-                "updated_url": new_url,
-                "swift_file": str(Path(args.swift_file).resolve()),
-                "summary": summarize(workflow, meta),
+                "ok": not errors,
+                "swift_file": str(swift_path.resolve()),
+                "port": LOOPBACK_PORT,
+                "file": SHORTCUT_FILE_NAME,
+                "name": SHORTCUT_NAME,
+                "errors": errors,
             },
             indent=2,
             ensure_ascii=False,
         )
     )
-    return 0
+    return 0 if not errors else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -618,13 +606,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_build.set_defaults(func=cmd_build)
 
-    p_update = sub.add_parser(
-        "update-app",
-        help="Verify a new public iCloud link and replace LoopbackShortcut.swift",
+    p_check = sub.add_parser(
+        "verify-app",
+        help="Check HistoryReconnect serves and imports the shortcut this script builds",
     )
-    p_update.add_argument("target", help="New iCloud shortcut URL or 32-hex ID")
-    p_update.add_argument("--swift-file", default=str(DEFAULT_SWIFT))
-    p_update.set_defaults(func=cmd_update_app)
+    p_check.add_argument("--swift-file", default=str(DEFAULT_SWIFT))
+    p_check.set_defaults(func=cmd_verify_app)
 
     args = parser.parse_args(argv)
     try:

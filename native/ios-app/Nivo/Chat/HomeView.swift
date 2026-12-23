@@ -120,11 +120,10 @@ struct NivoPicture: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let dark = scheme == .dark
-        NivoPortrait(mood: mood, side: HomeMotion.homeAvatar, pokes: pokes)
+        let profile = AvatarProfileStore.shared
+        AvatarCircleView(image: profile.customImage, mood: mood, side: HomeMotion.homeAvatar)
             .scaleEffect(side / HomeMotion.homeAvatar)
             .frame(width: side, height: side)
-            .shadow(color: dark ? Color(hex: 0x3C8DFF).opacity(0.35) : Color(hex: 0x0177FD).opacity(0.18), radius: dark ? 8 : 7, y: 4)
     }
 }
 
@@ -243,7 +242,7 @@ struct NivoHead: View {
                              accessibilityIdentifier: "chat.header.details") {
                         // The chevron says the name opens a menu, as a title menu does in the system's apps.
                         HStack(spacing: 3) {
-                            Text(verbatim: "Nivo")
+                            Text(verbatim: AvatarProfileStore.shared.effectiveName)
                                 .font(.allo(.caption, .semibold)).foregroundStyle(Color(.label))
                             Image(systemName: "chevron.down")
                                 .font(.caption2.weight(.bold)).imageScale(.small)
@@ -254,7 +253,7 @@ struct NivoHead: View {
                     }
                     .glassSurface(in: Capsule())
                     .glassAppearing()
-                    .accessibilityShowsLargeContentViewer { Text(verbatim: "Nivo") }
+                    .accessibilityShowsLargeContentViewer { Text(verbatim: AvatarProfileStore.shared.effectiveName) }
                 }
             }
             .frame(minHeight: 24)
@@ -356,7 +355,7 @@ struct UpdatePill: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 6) {
-                Image(systemName: "arrow.down.circle.fill").foregroundStyle(Tint.blue)
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(Tint.brandLinkText)
                 Text("Update Available").foregroundStyle(Color(.label))
             }
             .font(.allo(.subheadline, .medium))
@@ -467,21 +466,28 @@ enum HomeGreeting {
 /// little, with no space between the lines.
 struct HomeGreetingView: View {
     var date: Date
+    /// The hello's ink and the question's quieter colour. Nil keeps the page's light/dark pair; the
+    /// welcome card on Nivo's indigo ground passes its own two.
+    var ink: Color? = nil
+    var muted: Color? = nil
+    /// The card layout puts the greeting on the left edge, under the words to come; the page centres it.
+    var alignment: TextAlignment = .center
     @Environment(\.colorScheme) private var scheme
     @ScaledMetric(relativeTo: .title) private var size: CGFloat = 28
 
     var body: some View {
         let dark = scheme == .dark
-        VStack(spacing: 0) {
+        VStack(alignment: alignment == .leading ? .leading : .center, spacing: 0) {
             Text(verbatim: HomeGreeting.hello(at: date))
-                .foregroundStyle(dark ? Color(hex: 0xF4F4F1) : Color(hex: 0x111110))
+                .foregroundStyle(ink ?? (dark ? Color(hex: 0xF4F4F1) : Color(hex: 0x111110)))
             Text(verbatim: HomeGreeting.ask)
-                .foregroundStyle(dark ? Color(hex: 0x8D8D87) : Color(hex: 0x6F6F69))
+                .foregroundStyle(muted ?? (dark ? Color(hex: 0x8D8D87) : Color(hex: 0x6F6F69)))
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: alignment == .leading ? .infinity : nil, alignment: .leading)
         .font(Prominent.font(size: 28, relativeTo: .title, .bold))
         .tracking(-0.3 * size / 28)
-        .multilineTextAlignment(.center)
+        .multilineTextAlignment(alignment)
         // Read as one sentence: in Chinese the hello's comma runs on into the question.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: HomeGreeting.spoken(at: date)))

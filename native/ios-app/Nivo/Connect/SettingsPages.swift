@@ -2,31 +2,11 @@ import CoreImage.CIFilterBuiltins
 import NivoCore
 import SwiftUI
 
-/// Settings, the sheet behind Home's gear (ESP-139 board 04): this iPhone and its relay, the agents
-/// (one MCP address each, revocable), the runner, and setup and diagnostics. White cards on the blue.
-struct SettingsView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
-    @State private var path: [SettingsRoute]
-    var openSetup: () -> Void
+// The pages Settings pushes: a connector's address and its QR code, the relay, diagnostics, the log,
+// the Live Activity preview, and Memory with its pages. The Settings home page that used to push
+// them is gone; Nivo's profile pushes these routes itself.
 
-    init(start: [SettingsRoute] = [], openSetup: @escaping () -> Void) {
-        _path = State(initialValue: start)
-        self.openSetup = openSetup
-    }
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            SettingsHome(push: { path.append($0) }, openSetup: openSetup, done: { dismiss() })
-                .navigationDestination(for: SettingsRoute.self) { route in
-                    SettingsDestination(route: route, push: { path.append($0) }, pop: { if !path.isEmpty { path.removeLast() } })
-                }
-        }
-        .presentationDragIndicator(.visible)
-    }
-}
-
+/// What a Settings page is, so whichever stack pushed it draws the same page.
 enum SettingsRoute: Hashable {
     case connector(ConnectorSecret), relay, diagnostics, log, activityPreview, memory
     /// A page under Memory: About You, an app, Recent Updates.
@@ -51,146 +31,6 @@ struct SettingsDestination: View {
         case .memoryPage(let page): MemoryDestination(page: page)
         case .activityPreview: ActivityPreview()
         }
-    }
-}
-
-/// Agents and Relay: this iPhone, the agents' MCP addresses, the runner and this iPhone's setup.
-struct SettingsHome: View {
-    @Environment(AppModel.self) private var model
-    var push: (SettingsRoute) -> Void
-    var openSetup: () -> Void
-    var done: (() -> Void)? = nil
-
-    var body: some View {
-        @Bindable var model = model
-        Form {
-            Section {
-                HStack(spacing: 12) {
-                    BearAvatar(size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("This iPhone").font(.allo(.headline))
-                        Text(verbatim: model.identity.label.isEmpty ? "—" : "\(model.identity.label.prefix(12))…")
-                            .font(.footnote.monospaced()).foregroundStyle(Color(.secondaryLabel))
-                    }
-                    Spacer()
-                    let relay = Health.relay(model)
-                    Label(relay.word, systemImage: "circle.fill")
-                        .labelStyle(.titleAndIcon).font(.allo(.subheadline))
-                        .foregroundStyle(relay.color == Site.ok ? Color.green : relay.color == Site.bad ? Color.red : Color.secondary)
-                }
-                .padding(.vertical, 4)
-            } footer: {
-                Group {
-                    Text("The relay forwards requests to this iPhone while Nivo is open or in the background. It stores nothing; when offline, clients receive an error.")
-                }
-                .settingsFooter()
-            }
-
-            Section {
-                ForEach(model.identity.secrets) { secret in
-                    NavigationLink(value: SettingsRoute.connector(secret)) {
-                        LabeledContent(secret.name, value: secret.created.formatted(.dateTime.month(.abbreviated).day().locale(AppLocalization.locale)))
-                    }
-                    .disabled(model.relayAddress == nil)
-                    .swipeActions { Button("Revoke", role: .destructive) { model.revoke(secret) } }
-                    .contextMenu { Button("Revoke Access", systemImage: "xmark.circle", role: .destructive) { model.revoke(secret) } }
-                }
-                Button(action: add) {
-                    Label { Text("Add Agent") } icon: { Image(systemName: "plus.circle.fill").foregroundStyle(.blue) }
-                }
-                .disabled(model.relayAddress == nil)
-                if let error = model.identity.error {
-                    Label(Self.friendly(error), systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-                }
-            } header: {
-                Group {
-                    Text("Agents")
-                }
-                .settingsHeader()
-            } footer: {
-                Group {
-                    if model.relayAddress == nil { Text("Set your relay address first: each agent’s address is on your relay.") }
-                }
-                .settingsFooter()
-            }
-
-            // The in-process path has no Nivo Runner to start or stop (ESP-152).
-            if model.automationPath == .runner {
-                Section {
-                    LabeledContent("Runner", value: Health.runner(model).word)
-                    Picker("Stop When Idle For", selection: $model.idleStopSeconds) {
-                        ForEach(Self.idleChoices, id: \.0) { Text($0.1).tag($0.0) }
-                    }
-                    if model.runnerPaused {
-                        Button("Start Now") { model.wakeRunner() }
-                    } else {
-                        Button("Stop Runner", role: .destructive) { model.pauseRunner() }.disabled(!model.approvals.isEmpty)
-                    }
-                } header: {
-                    Group {
-                        Text("Runner")
-                    }
-                    .settingsHeader()
-                } footer: {
-                    Group {
-                        Text("iOS shows the automation banner only while the runner is active. Nivo starts it when needed and stops it when idle. Don’t close Nivo Runner while an agent is working.")
-                    }
-                    .settingsFooter()
-                }
-            }
-
-            Section {
-                let done = SetupStep.shown.filter(model.isDone).count
-                let total = SetupStep.shown.count
-                NavigationLink(value: SettingsRoute.relay) {
-                    LabeledContent("Relay") {
-                        Text(model.relayAddress.map { $0.origin.host() ?? $0.origin.absoluteString } ?? AppLocalization.text(LocalizedStringResource("Not Set")))
-                            .foregroundStyle(model.relayAddress == nil ? Color.red : Color.secondary)
-                    }
-                }
-                Button(action: openSetup) {
-                    LabeledContent("Setup") {
-                        Text("\(done) of \(total)").foregroundStyle(done == total ? Color.green : Color.secondary)
-                    }
-                }
-                .foregroundStyle(Color(.label))
-            } header: {
-                Group {
-                    Text("This iPhone")
-                }
-                .settingsHeader()
-            } footer: {
-                Group {
-                    Text(model.automationPath == .inProcess
-                         ? "iOS shows the automation banner only while Nivo’s automation session is open. Nivo opens it when an agent asks and closes it when idle. Memory stores skills and notes shared across agents."
-                         : "Memory stores skills and notes shared across agents. Diagnostics: logs, checks, background hold, addresses, and Live Activity preview.")
-                }
-                .settingsFooter()
-            }
-        }
-        .navigationTitle(AppLocalization.text("Agents and Relay"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let done { ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) } }
-        }
-    }
-
-    private func add() {
-        guard model.relayAddress != nil else { return }
-        push(.connector(model.addConnector(name: "")))
-    }
-
-    static let idleChoices: [(Int, LocalizedStringKey)] = [
-        (30, "30 seconds"), (60, "1 minute"), (120, "2 minutes"), (300, "5 minutes"), (0, "Never"),
-    ]
-
-    /// Keychain errors in words. -34018 means the app's signature has no keychain access (an unsigned
-    /// or wrongly signed build); everything else shows its code.
-    static func friendly(_ error: String) -> String {
-        if error.contains("-34018") {
-            return AppLocalization.text(LocalizedStringResource("Nivo cannot access the keychain and has no relay key yet. Reinstall Nivo with your signing tool, then reopen Settings."))
-        }
-        return AppLocalization.text(LocalizedStringResource("Nivo couldn’t read its relay key from the keychain (\(error))."))
     }
 }
 

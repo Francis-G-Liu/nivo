@@ -240,6 +240,198 @@
           }
         }
       }
+    },
+    "NSCalendarsFullAccessUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo adds the events you ask for to your calendar and reads what is on when you ask it to."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会把你要求的日程添加到日历，并在你要求时读取日历上的安排。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會把你要求的行程加入行事曆，並在你要求時讀取行事曆上的安排。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo adds the reminders and memos you ask for, and completes them when you say they are done."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会添加你要求的提醒和备忘，并在你说完成时把它们标记为完成。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會加入你要求的提醒事項和備忘，並在你說完成時把它們標記為完成。"
+          }
+        }
+      }
+    },
+    "NSContactsUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo looks up a contact or saves a new one when you ask it to."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会在你要求时查找联系人，或保存新的联系人。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會在你要求時尋找聯絡人，或儲存新的聯絡人。"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo reads your steps, heart rate, sleep, water and weight when you ask for a summary."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会在你要摘要时读取你的步数、心率、睡眠、饮水和体重。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會在你要求摘要時讀取你的步數、心率、睡眠、飲水和體重。"
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo adds the water or weight you ask it to log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会记录你要求添加的饮水或体重。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會記錄你要求加入的飲水或體重。"
+          }
+        }
+      }
+    },
+    "NSHomeKitUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo turns the lights, thermostats and scenes in your home on when you ask it to."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会在你要求时打开家里的灯、温控和场景。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會在你要求時開啟家中的燈、溫控和場景。"
+          }
+        }
+      }
+    },
+    "NSBluetoothAlwaysUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo scans for nearby Bluetooth devices when you ask it to; it never connects to or pairs with one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会在你要求时扫描附近的蓝牙设备，绝不会连接或配对其中的任何一个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會在你要求時掃描附近的藍牙裝置，絕不會連接或配對其中任何一個。"
+          }
+        }
+      }
+    },
+    "NSAppleMusicUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Nivo looks through your music library and plays music when you ask it to."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 会在你要求时查找你的音乐资料库并播放音乐。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivo 會在你要求時尋找你的音樂資料庫並播放音樂。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

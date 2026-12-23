@@ -85,6 +85,6 @@ struct MenuBarContent: View {
 }
 
 extension Color {
-    /// Nivo's blue, as on nivo.app and in the iPhone app.
-    static let nivoBlue = Color(red: 0 / 255, green: 119 / 255, blue: 253 / 255)
+    /// Nivo's 0.5.3 brand indigo (#303456), matching the iPhone app and icon.
+    static let nivoBlue = Color(red: 48 / 255, green: 52 / 255, blue: 86 / 255)
 }

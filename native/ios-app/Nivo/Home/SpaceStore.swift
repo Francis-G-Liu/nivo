@@ -28,9 +28,9 @@ enum SpaceKind: String, Codable, CaseIterable {
         case .message: [Color(hex: 0x1FB86A), Color(hex: 0x6ED9A0)]
         case .photo: [Color(hex: 0xFFB020), Color(hex: 0xFFD280)]
         case .bell: [Color(hex: 0xE5484D), Color(hex: 0xFF9A9D)]
-        case .app: [Color(hex: 0x0F2172), Color(hex: 0x3A8CFE)]
+        case .app: [Color(hex: 0x14162A), Color(hex: 0x4A4F7D)]
         case .note: [Color(hex: 0x5F676C), Color(hex: 0x9AA1AD)]
-        case .sparkles: [Color(hex: 0x0177FD), Color(hex: 0x4AB2F7)]
+        case .sparkles: [Color(hex: 0x303456), Color(hex: 0x5E638D)]
         }
     }
 

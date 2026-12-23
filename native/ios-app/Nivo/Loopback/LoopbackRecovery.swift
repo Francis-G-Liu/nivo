@@ -23,7 +23,7 @@ final class LoopbackRecovery {
     private let cooldown: Duration
     private let interval: Duration
     private let active: () -> Bool
-    private let canRun: () -> Bool
+    private let canRun: (Demand) -> Bool
     private let canInterrupt: (Demand) -> Bool
     private let stillNeeded: (Demand) -> Bool
     private let status: () -> (working: Bool, startedAt: Date?)
@@ -33,7 +33,7 @@ final class LoopbackRecovery {
 
     init(confirmation: Duration = .seconds(8), timeout: Duration = .seconds(25),
          cooldown: Duration = .seconds(60), interval: Duration = .milliseconds(350),
-         active: @escaping () -> Bool, canRun: @escaping () -> Bool,
+         active: @escaping () -> Bool, canRun: @escaping (Demand) -> Bool,
          canInterrupt: @escaping (Demand) -> Bool, stillNeeded: @escaping (Demand) -> Bool,
          status: @escaping () -> (working: Bool, startedAt: Date?),
          check: @escaping () -> Void, launch: @escaping @MainActor () -> (@MainActor () -> Void),
@@ -62,7 +62,7 @@ final class LoopbackRecovery {
             let signing = demand == .signing || demand == .automaticSigning
             if (!signing || !active()), available(since: Date().addingTimeInterval(-5)) { return true }
             guard active(), stillNeeded(demand), canInterrupt(demand) || status().working,
-                  status().working || (canRun() && !attemptedDuringOutage) else { return false }
+                  status().working || (canRun(demand) && !attemptedDuringOutage) else { return false }
             task = Task { await recover() }
             attempt = task
         }
@@ -122,9 +122,10 @@ final class LoopbackRecovery {
             connectionRestored()
             return true
         }
-        guard active(), canRun(), !attemptedDuringOutage,
+        guard active(), !attemptedDuringOutage,
               lastLaunch.map({ $0.duration(to: clock.now) >= cooldown }) ?? true,
-              let demand = demands.first(where: { stillNeeded($0) && canInterrupt($0) }) else { return false }
+              let demand = demands.first(where: { stillNeeded($0) && canInterrupt($0) }),
+              canRun(demand) else { return false }
 
         attemptedDuringOutage = true
         lastLaunch = clock.now

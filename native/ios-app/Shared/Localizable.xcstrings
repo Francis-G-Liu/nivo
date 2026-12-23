@@ -1,6 +1,662 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Health from Shortcuts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过快捷指令读取健康"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過捷徑讀取健康"
+          }
+        }
+      }
+    },
+    "The Health permission belongs to the Health data, and only a paid Apple Developer membership can put it in Nivo's signature. Shortcuts is allowed to read Health without that, so it reads the numbers and saves them where Nivo reads them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康数据归属于健康 App，只有付费 Apple 开发者计划才能把健康权限放进 Nivo 的签名。快捷指令不受这条限制，可以读取健康数据并把结果保存到 Nivo 能读取的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康資料屬於健康 App，只有付費 Apple 開發者計畫才能把健康權限放進 Nivo 的簽名。捷徑不受這條限制，可以讀取健康資料並把結果存到 Nivo 能讀取的位置。"
+          }
+        }
+      }
+    },
+    "This is a one-time setup. Nivo reads the file every time you ask about Health." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只需设置一次。之后每次询问健康时，Nivo 都会读取这个文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只需設定一次。之後每次詢問健康時，Nivo 都會讀取這個檔案。"
+          }
+        }
+      }
+    },
+    "Read Health in Shortcuts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在快捷指令里读取健康"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在捷徑裡讀取健康"
+          }
+        }
+      }
+    },
+    "The File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案"
+          }
+        }
+      }
+    },
+    "One number per line: the name, the value, the date. Water is millilitres, sleep is seconds, weight is kilograms. Save it as health.txt into On My iPhone › Nivo, which is Nivo's own folder in Files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每行一个数字：名称、数值、日期。饮水用毫升，睡眠用秒，体重用公斤。存成 health.txt，位置选「我的 iPhone › Nivo」，也就是「文件」App 里 Nivo 自己的文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每行一個數字：名稱、數值、日期。飲水用毫升，睡眠用秒，體重用公斤。存成 health.txt，位置選「我的 iPhone › Nivo」，也就是「檔案」App 裡 Nivo 自己的資料夾。"
+          }
+        }
+      }
+    },
+    "Copy the Template" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝模板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製範本"
+          }
+        }
+      }
+    },
+    "Template Copied" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝模板"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已複製範本"
+          }
+        }
+      }
+    },
+    "Open Health" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开健康"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟健康"
+          }
+        }
+      }
+    },
+    "Open Shortcuts, tap + and name the shortcut Nivo Health." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开「快捷指令」，点 + 新建，命名为 Nivo Health。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟「捷徑」，點 + 新增，命名為 Nivo Health。"
+          }
+        }
+      }
+    },
+    "Add Find Health Samples and choose one type: Steps, Water, Sleep, Heart Rate or Weight. Set it to today's samples, then start a line for it in the next step. Add it once per number you want." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加「查找健康样本」，类型选一项：步数、饮水、睡眠、心率或体重，范围设为今天。你想要几个数字就添加几个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增「尋找健康樣本」，類型選一項：步數、飲水、睡眠、心率或體重，範圍設為今天。你想要幾個數字就加入幾個。"
+          }
+        }
+      }
+    },
+    "Add a Text action, paste the template from below, and replace each example number with the matching variable from Find Health Samples." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加「文本」动作，粘贴下面的模板，把每个示例数字换成「查找健康样本」里对应的变量。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增「文字」動作，貼上下方的範本，把每個範例數字換成「尋找健康樣本」裡對應的變數。"
+          }
+        }
+      }
+    },
+    "Add Save File, name it health.txt, and choose On My iPhone › Nivo." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加「存储文件」，命名为 health.txt，位置选「我的 iPhone › Nivo」。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增「儲存檔案」，命名為 health.txt，位置選「我的 iPhone › Nivo」。"
+          }
+        }
+      }
+    },
+    "Add an automation that runs it every morning, so the file is fresh when you ask Nivo about today." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加一个自动化，每天早上运行它，这样你问 Nivo 今天的健康数据时文件是新的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入一個自動化，每天早上執行它，這樣你問 Nivo 今天的健康資料時檔案是新的。"
+          }
+        }
+      }
+    },
+    "Cannot Ask Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法请求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法請求"
+          }
+        }
+      }
+    },
+    "Run the Shortcut Automatically" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动运行快捷指令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動執行捷徑"
+          }
+        }
+      }
+    },
+    "This build was signed without the Health capability, so iOS has nothing to ask. Sign it with a profile that includes Health, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个构建的签名没有健康能力，所以 iOS 无从询问。请换用包含健康能力的签名配置重新签名后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個建置的簽名沒有健康能力，所以 iOS 無從詢問。請改用包含健康能力的簽名設定重新簽名後再試。"
+          }
+        }
+      }
+    },
+    "On, Nivo runs the shortcut by itself when Screen History finds the loopback down, which switches to the Shortcuts app for a moment. Off, Screen History never leaves Nivo and offers the shortcut inside Nivo instead; a task that needs the loopback now still opens it. A Shortcuts automation that runs Nivo Loopback when Nivo opens works with either setting and never leaves Nivo." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后，屏幕历史发现回环断开时，Nivo 会自己运行「Nivo Loopback」快捷指令，期间会短暂切到快捷指令 App。关闭时，屏幕历史不会离开 Nivo，而是在 Nivo 内提示你自己运行；需要回环的任务仍会直接打开它。若在快捷指令里建了「打开 Nivo 时运行 Nivo Loopback」的自动化，两种设置下都不会离开 Nivo。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟後，螢幕歷史發現回環中斷時，Nivo 會自行執行「Nivo Loopback」捷徑，期間會短暫切到捷徑 App。關閉時，螢幕歷史不會離開 Nivo，而是在 Nivo 內提示你自己執行；需要回環的任務仍會直接開啟它。若在捷徑裡建立了「打開 Nivo 時執行 Nivo Loopback」的自動化，兩種設定下都不會離開 Nivo。"
+          }
+        }
+      }
+    },
+    "iOS already answered for Health, so it asks no more. Change it in the Health app, under Sharing, Apps, Nivo." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 已经答复过健康授权，不会再询问。要修改请到“健康”App 的“共享 › App › Nivo”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 已經答覆過健康授權，不會再詢問。要修改請到「健康」App 的「共享 › App › Nivo」。"
+          }
+        }
+      }
+    },
+    "This iPhone cannot offer this permission to Nivo: iOS has no such service here, or this build was signed without the capability it needs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 无法向 Nivo 提供这项权限：这里没有对应的系统服务，或这个构建的签名缺少所需能力。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 iPhone 無法向 Nivo 提供這項權限：這裡沒有對應的系統服務，或這個建置的簽名缺少所需能力。"
+          }
+        }
+      }
+    },
+    "iOS asks for a permission the first time Nivo uses it, so the prompts arrive on their own. This page asks in advance. Health and Home never tell Nivo whether reading was allowed; those two show when they were asked, and their own apps show the answer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 会在 Nivo 第一次使用某项权限时询问，所以提示会自己出现。这一页可以提前请求。健康与家庭从不告诉 Nivo 是否允许了读取：这两项只显示何时请求过，实际答案在它们自己的 App 里查看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 會在 Nivo 第一次使用某項權限時詢問，所以提示會自行出現。這一頁可以提前請求。健康與家庭從不告訴 Nivo 是否允許了讀取：這兩項只顯示何時請求過，實際答案在它們自己的 App 裡檢視。"
+          }
+        }
+      }
+    },
+    "System Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统权限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統權限"
+          }
+        }
+      }
+    },
+    "Calendar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日历"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行事曆"
+          }
+        }
+      }
+    },
+    "Reminders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒事项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒事項"
+          }
+        }
+      }
+    },
+    "Contacts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通讯录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聯絡人"
+          }
+        }
+      }
+    },
+    "Health" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        }
+      }
+    },
+    "Home App" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家庭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家庭"
+          }
+        }
+      }
+    },
+    "Bluetooth" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝牙"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍牙"
+          }
+        }
+      }
+    },
+    "Apple Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        }
+      }
+    },
+    "Not Asked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未请求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未請求"
+          }
+        }
+      }
+    },
+    "Asked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已请求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已請求"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用"
+          }
+        }
+      }
+    },
+    "Asking…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在请求…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在請求…"
+          }
+        }
+      }
+    },
+    "Calendar, reminders, contacts, health, home, Bluetooth and music." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日历、提醒事项、通讯录、健康、家庭、蓝牙和音乐。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行事曆、提醒事項、聯絡人、健康、家庭、藍牙和音樂。"
+          }
+        }
+      }
+    },
+    "Events and schedules: list, add, change and delete." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程与安排：查看、添加、修改和删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行程與安排：檢視、新增、修改和刪除。"
+          }
+        }
+      }
+    },
+    "Reminders and memos: list, add, complete and delete." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒与备忘：查看、添加、完成和删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒與備忘：檢視、新增、完成和刪除。"
+          }
+        }
+      }
+    },
+    "People: search, read and add." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系人：查找、读取和添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聯絡人：尋找、讀取和新增。"
+          }
+        }
+      }
+    },
+    "Steps, heart rate, sleep, water and weight." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步数、心率、睡眠、饮水和体重。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "步數、心率、睡眠、飲水和體重。"
+          }
+        }
+      }
+    },
+    "Homes, accessories and scenes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家庭、配件和场景。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家庭、配件和情境。"
+          }
+        }
+      }
+    },
+    "Scan for nearby devices; never connects or pairs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描附近的设备；不连接、不配对。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描附近的裝置；不連線、不配對。"
+          }
+        }
+      }
+    },
+    "The music library on this iPhone and playback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 上的音乐资料库和播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 iPhone 上的音樂資料庫和播放。"
+          }
+        }
+      }
+    },
     "Tap Nivo" : {
       "localizations" : {
         "zh-Hans" : {
@@ -817,6 +1473,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此配對連結不完整。請在 Nivo Setup 中重新產生配對碼。"
+          }
+        }
+      }
+    },
+    "This page changed while you were editing. Copy your edits before closing and reopening the page." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此页面在编辑期间已更新。请先复制你的修改，再关闭并重新打开页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此頁面在編輯期間已更新。請先複製你的修改，再關閉並重新開啟頁面。"
           }
         }
       }
@@ -23320,6 +23992,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "記憶庫"
+          }
+        }
+      }
+    },
+    "Memory Page Changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记忆页面已更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶頁面已更新"
           }
         }
       }
@@ -58037,6 +58725,22 @@
         }
       }
     },
+    "Finding more sources" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在寻找更多来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在尋找更多來源"
+          }
+        }
+      }
+    },
     "Writing your feed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -59073,6 +59777,664 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法加入該資料夾"
+          }
+        }
+      }
+    },
+    "%1$lld of %2$lld sources could be read." : {
+      "comment" : "The feed's page-stage failure: how many of the pages the search found were actually read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld 个来源读取成功。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld 個來源讀取成功。"
+          }
+        }
+      }
+    },
+    "If Shortcuts does not open, open Files › On My iPhone › Nivo and tap Nivo Loopback.shortcut." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果「快捷指令」没有打开，请打开「文件 › 我的 iPhone › Nivo」，轻点 Nivo Loopback.shortcut。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果「捷徑」沒有開啟，請開啟「檔案 › 在我的 iPhone 上 › Nivo」，點一下 Nivo Loopback.shortcut。"
+          }
+        }
+      }
+    },
+    "Nivo is opening the voice connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivo 正在建立语音连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nivo 正在建立語音連線。"
+          }
+        }
+      }
+    },
+    "Tap Shortcuts, then Add Shortcut." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点「快捷指令」，再轻点“添加快捷指令”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「捷徑」，再點一下「加入捷徑」。"
+          }
+        }
+      }
+    },
+    "The search address is not valid." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索地址无效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋地址無效。"
+          }
+        }
+      }
+    },
+    "The search service answered %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索服务返回了 %lld。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋服務回傳了 %lld。"
+          }
+        }
+      }
+    },
+    "The search service sent a page Nivo could not read." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索服务返回了 Nivo 无法读取的页面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋服務回傳了 Nivo 無法讀取的頁面。"
+          }
+        }
+      }
+    },
+    "This version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本版本"
+          }
+        }
+      }
+    },
+    "Assistant Hub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant Hub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手中心"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手中心"
+          }
+        }
+      }
+    },
+    "Customize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customize"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂"
+          }
+        }
+      }
+    },
+    "Use Default" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认形象"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用預設形象"
+          }
+        }
+      }
+    },
+    "Upload Photo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload Photo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上传图片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上傳圖片"
+          }
+        }
+      }
+    },
+    "Persona & Memory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persona & Memory"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人设与记忆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人設與記憶"
+          }
+        }
+      }
+    },
+    "Scheduled & Goals" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled & Goals"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预定任务与目标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排程任務與目標"
+          }
+        }
+      }
+    },
+    "No active tasks yet. Ask Nivo to plan a routine or add one in Tasks." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active tasks yet. Ask Nivo to plan a routine or add one in Tasks."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无进行中的任务。让 Nivo 规划例行任务，或在「任务」中添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無進行中的任務。請 Nivo 規劃例行任務，或在「任務」中新增。"
+          }
+        }
+      }
+    },
+    "Recent Activity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Activity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近期动态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近期動態"
+          }
+        }
+      }
+    },
+    "Completed runs and actions will appear here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed runs and actions will appear here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成的运行与操作会显示在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成的執行與操作會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Approvals History" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approvals History"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "核准紀錄"
+          }
+        }
+      }
+    },
+    "No approval records yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No approval records yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无批准记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無核准紀錄"
+          }
+        }
+      }
+    },
+    "Every sensitive action you allow or deny is recorded on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every sensitive action you allow or deny is recorded on this iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你允许或拒绝的敏感操作都会记录在这台 iPhone 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你允許或拒絕的敏感操作都會記錄在這台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "On-Device Automation & Web" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-Device Automation & Web"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机自动化与网页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機自動化與網頁"
+          }
+        }
+      }
+    },
+    "Device Connection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Connection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置連線"
+          }
+        }
+      }
+    },
+    "Local automation is ready on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local automation is ready on this iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机自动化已就绪。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機自動化已就緒。"
+          }
+        }
+      }
+    },
+    "Finish Setup to enable on-device automation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish Setup to enable on-device automation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成设置以启用本机自动化。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成設定以啟用本機自動化。"
+          }
+        }
+      }
+    },
+    "Persona" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persona"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人設"
+          }
+        }
+      }
+    },
+    "Tap to edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to edit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕點編輯"
+          }
+        }
+      }
+    },
+    "Assistant Inbox" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assistant Inbox"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手收件箱"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手收件匣"
+          }
+        }
+      }
+    },
+    "Dedicated email forwarding needs an external mail relay. Connect Gmail or another mail service in Settings › Connectors to read messages here." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dedicated email forwarding needs an external mail relay. Connect Gmail or another mail service in Settings › Connectors to read messages here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "独立邮箱收件需要外部邮件中继。请在「设置 › 连接器」中连接 Gmail 等邮箱服务后在此查看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "獨立信箱收件需要外部郵件中繼。請在「設定 › 連接器」中連接 Gmail 等信箱服務後在此檢視。"
+          }
+        }
+      }
+    },
+    "Open Connectors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Connectors"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开连接器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟連接器"
+          }
+        }
+      }
+    },
+    "Edit Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯名稱"
+          }
+        }
+      }
+    },
+    "Browser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浏览器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "瀏覽器"
+          }
+        }
+      }
+    },
+    "Inbox" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbox"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件箱"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收件匣"
           }
         }
       }

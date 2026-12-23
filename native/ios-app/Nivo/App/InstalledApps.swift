@@ -157,7 +157,7 @@ final class InstalledApps {
     /// a fresh list lacks it, nil when nothing can say.
     func installed(_ id: String, in inventory: Inventory?) -> Bool? {
         if inventory?.apps.contains(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) == true { return true }
-        if inventory?.fresh == true { return false }
+        if isFresh(inventory) { return false }
         return hasIcon(id) == true ? true : nil
     }
 
@@ -216,7 +216,7 @@ final class InstalledApps {
     /// Same lookup as `find(name:purpose:)`, plus the matched bundle IDs returned to the model.
     func findResult(name: String?, purpose: String?) async -> FindResult {
         let inventory = await list()
-        let source = describe(inventory)
+        var source = describe(inventory)
         if let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             if let inventory {
                 let hits = Self.ranked(name, in: inventory.apps)
@@ -237,13 +237,15 @@ final class InstalledApps {
                     return FindResult(text: "no installed app is named exactly \"\(name)\"; these hold the name (from \(source)). Launch one only when it is clearly the app the owner means; when more than one could be, ask the owner which.\n" + lines.joined(separator: "\n"), isError: false, bundleIDs: ids)
                 }
             }
-            if inventory?.fresh != true, let known = KnownApps.find(name),
+            if !isFresh(inventory), let known = KnownApps.find(name),
                let id = known.ids.first(where: { hasIcon($0) == true }) {
                 return FindResult(text: "the installed app named \"\(name)\" is below (from its icon on this iPhone; \(source)); launch it.\n" + Self.line(Match(id: id, name: known.name(in: .current), installed: true)), isError: false, bundleIDs: [id])
             }
             // The App Store's names, kept to the ones on this phone: its own list may name an app in
             // another language than the owner did.
             let store = await search(name)
+            // The list can expire while the App Store lookup is suspended.
+            source = describe(inventory)
             // Every result is checked before any is dropped: the installed one may be the store's fourth.
             let all = (store ?? []).map { Match(id: $0.id, name: $0.name, installed: installed($0.id, in: inventory), url: $0.url) }
             let present = Array(all.filter { $0.installed == true }.prefix(3))
@@ -252,7 +254,7 @@ final class InstalledApps {
                 return FindResult(text: "installed apps the App Store calls \"\(name)\" (installed checked with \(source)). Launch one only when it is clearly the app the owner means; when more than one could be, ask the owner which.\n" + present.map(Self.line).joined(separator: "\n"), isError: false, bundleIDs: present.map(\.id))
             }
             // Missing only on a fresh list: an old list, the icons and the store can only say yes.
-            guard inventory?.fresh == true else {
+            guard isFresh(inventory) else {
                 return FindResult(text: Self.answer(unknown: name, offers: marked, storeFailed: store == nil, source: source), isError: false, bundleIDs: marked.map(\.id))
             }
             return FindResult(text: Self.answer(missing: name, offers: marked, storeFailed: store == nil, source: source), isError: false, bundleIDs: marked.map(\.id))
@@ -271,9 +273,15 @@ final class InstalledApps {
         return FindResult(text: "find_app takes name (an app's name) or purpose (what the app is for).", isError: true, bundleIDs: [])
     }
 
+    /// A snapshot can expire while an App Store lookup is suspended.
+    private func isFresh(_ inventory: Inventory?) -> Bool {
+        guard let inventory, inventory.fresh else { return false }
+        return now().timeIntervalSince(inventory.readAt) < Self.maxAge
+    }
+
     private func describe(_ inventory: Inventory?) -> String {
         guard let inventory else { return "the app icons on this iPhone (its app list could not be read: \(lastProblem ?? "no answer"))" }
-        if inventory.fresh { return "this iPhone's app list (\(inventory.apps.count) apps)" }
+        if isFresh(inventory) { return "this iPhone's app list (\(inventory.apps.count) apps)" }
         let minutes = max(1, Int(now().timeIntervalSince(inventory.readAt) / 60))
         return "this iPhone's app list from \(minutes) min ago (\(inventory.apps.count) apps; reading it again failed: \(lastProblem ?? "no answer"))"
     }

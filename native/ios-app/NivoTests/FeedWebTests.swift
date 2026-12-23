@@ -8,29 +8,33 @@ final class FeedWebTests: XCTestCase {
     // MARK: Searching by language
 
     func testSearchAddressesFollowTheAppsLanguage() throws {
-        try checkSearch(query: "agents", language: "zh-Hans", bingHost: "cn.bing.com",
+        // Simplified Chinese tries Bing's mainland host and then the world host, so a mobile network
+        // that drops one of them still gets a search; DuckDuckGo is the last turn.
+        try checkSearch(query: "agents", language: "zh-Hans", bingHosts: ["cn.bing.com", "www.bing.com"],
                         setlang: "zh-hans", cc: "cn", region: "cn-zh")
-        try checkSearch(query: "agents", language: "zh-Hant", bingHost: "www.bing.com",
+        try checkSearch(query: "agents", language: "zh-Hant", bingHosts: ["www.bing.com"],
                         setlang: "zh-hant", cc: "tw", region: "tw-zh")
-        try checkSearch(query: "agents", language: "en", bingHost: "www.bing.com",
+        try checkSearch(query: "agents", language: "en", bingHosts: ["www.bing.com"],
                         setlang: "en", cc: nil, region: "us-en")
     }
 
-    private func checkSearch(query: String, language: String, bingHost: String,
+    private func checkSearch(query: String, language: String, bingHosts: [String],
                              setlang: String, cc: String?, region: String,
                              file: StaticString = #filePath, line: UInt = #line) throws {
         let urls = FeedSearchURL.urls(query: query, language: language)
-        XCTAssertEqual(urls.count, 2, file: file, line: line)
+        XCTAssertEqual(urls.count, bingHosts.count + 1, file: file, line: line)
 
-        let bing = try XCTUnwrap(URLComponents(url: urls[0], resolvingAgainstBaseURL: false), file: file, line: line)
-        XCTAssertEqual(bing.host, bingHost, file: file, line: line)
-        XCTAssertEqual(bing.path, "/search", file: file, line: line)
-        let bingItems = Dictionary(uniqueKeysWithValues: (bing.queryItems ?? []).map { ($0.name, $0.value) })
-        XCTAssertEqual(bingItems["q"], query, file: file, line: line)
-        XCTAssertEqual(bingItems["setlang"], setlang, file: file, line: line)
-        XCTAssertEqual(bingItems["cc"] ?? nil, cc, file: file, line: line)
+        for (index, host) in bingHosts.enumerated() {
+            let bing = try XCTUnwrap(URLComponents(url: urls[index], resolvingAgainstBaseURL: false), file: file, line: line)
+            XCTAssertEqual(bing.host, host, file: file, line: line)
+            XCTAssertEqual(bing.path, "/search", file: file, line: line)
+            let bingItems = Dictionary(uniqueKeysWithValues: (bing.queryItems ?? []).map { ($0.name, $0.value) })
+            XCTAssertEqual(bingItems["q"], query, file: file, line: line)
+            XCTAssertEqual(bingItems["setlang"], setlang, file: file, line: line)
+            XCTAssertEqual(bingItems["cc"] ?? nil, cc, file: file, line: line)
+        }
 
-        let duck = try XCTUnwrap(URLComponents(url: urls[1], resolvingAgainstBaseURL: false), file: file, line: line)
+        let duck = try XCTUnwrap(URLComponents(url: urls[urls.count - 1], resolvingAgainstBaseURL: false), file: file, line: line)
         XCTAssertEqual(duck.host, "html.duckduckgo.com", file: file, line: line)
         XCTAssertEqual(duck.path, "/html/", file: file, line: line)
         let duckItems = Dictionary(uniqueKeysWithValues: (duck.queryItems ?? []).map { ($0.name, $0.value) })

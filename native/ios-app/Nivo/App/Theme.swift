@@ -15,14 +15,14 @@ struct CompactControlMetrics: DynamicProperty {
 /// turn, green is done, red is a problem. Surfaces, text and separators are the system's own semantic
 /// colours, so they follow Increase Contrast and elevated sheets as the system's apps do.
 enum Tint {
-    /// Nivo's blue, the bear images' own background: the same in light and dark, never the system blue.
-    static let blue = Color(hex: 0x0177FD)
-    /// The asleep image's background.
-    static let night = Color(hex: 0x0F2172)
-    static let blueSoft = Color(light: 0xE6F1FF, dark: 0x0C2748)
-    /// Blue words on the page: the brand blue in light, a lighter one in dark, for contrast.
-    static let blueText = Color(light: 0x0177FD, dark: 0x4C9DFF)
-    static let blueLine = Color(light: 0xB9D8FF, dark: 0x1D4F8F)
+    /// Nivo's primary brand colour: deep indigo #303456 (0.5.3 palette).
+    static let blue = Color(hex: 0x303456)
+    /// The asleep image's background: deep indigo black.
+    static let night = Color(hex: 0x14162A)
+    static let blueSoft = Color(light: 0xECEDF4, dark: 0x24273F)
+    /// Brand words on the page: indigo in light, pale indigo in dark, for contrast.
+    static let blueText = Color(light: 0x303456, dark: 0xC8CAE6)
+    static let blueLine = Color(light: 0xD2D4E4, dark: 0x3E4266)
 
     static let amber = Color(hex: 0xFFB020)
     static let amberSoft = Color(light: 0xFFF4DC, dark: 0x33270A)
@@ -44,21 +44,20 @@ enum Tint {
     static let fill = Color(.secondarySystemBackground)
     /// A hairline around a blue block in dark, where a shadow would read as a glow; nothing in light.
     static let ring = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.18) : .clear })
-    /// The soft shadow under a blue block in light (the prototype's 0 6 18, blue at 22 %); none in dark.
-    static let blueShadow = Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(hex: 0x0177FD).withAlphaComponent(0.22) })
-    /// The conversation's page (ESP-376): a cool paper white in light, a blue-black in dark.
-    static let page = Color(light: 0xF5F8FC, dark: 0x05070D)
-    /// The conversations drawer, in the home light's own colours and still: a pale blue white in light,
-    /// the deep blue of the home page's dark middle in dark.
-    static let sidebar = Color(light: 0xEFF4FC, dark: 0x081329)
-    /// The drawer's selected row, a breath of Nivo's blue.
-    static let sidebarSelected = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x3A8CFE).withAlphaComponent(0.18) : UIColor(hex: 0x0177FD).withAlphaComponent(0.08) })
-    /// The drawer's faint day headings, a blue grey.
-    static let sidebarHeading = Color(light: 0x7D8BA6, dark: 0x6F82AA)
-    /// The Settings gear in the drawer: a deep navy in light, a pale blue in dark.
-    static let sidebarInk = Color(light: 0x1B2F57, dark: 0xC9D7F2)
+    /// The soft shadow under a brand block in light (indigo at 18 %); none in dark.
+    static let blueShadow = Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(hex: 0x303456).withAlphaComponent(0.18) })
+    /// The conversation's page: warm white in light, deep indigo black in dark.
+    static let page = Color(light: 0xFFF9F2, dark: 0x14162A)
+    /// The conversations drawer: warm off-white in light, deep indigo in dark.
+    static let sidebar = Color(light: 0xF6F2EB, dark: 0x181A2E)
+    /// The drawer's selected row, a breath of Nivo's indigo.
+    static let sidebarSelected = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xC8CAE6).withAlphaComponent(0.14) : UIColor(hex: 0x303456).withAlphaComponent(0.08) })
+    /// The drawer's faint day headings, an indigo grey.
+    static let sidebarHeading = Color(light: 0x6E7185, dark: 0x8F94AD)
+    /// The Settings gear in the drawer: deep indigo in light, pale indigo in dark.
+    static let sidebarInk = Color(light: 0x303456, dark: 0xC8CAE6)
     /// The round ground of Nivo's picture in the top bar.
-    static let portrait = Color(light: 0xE3EEFF, dark: 0x0C2748)
+    static let portrait = Color(light: 0xECEDF4, dark: 0x24273F)
     /// The shadow under Nivo's white bubble (0 2 12, ink at 5 %); none in dark.
     static let bubbleShadow = Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(hex: 0x11191C).withAlphaComponent(0.05) })
     /// Words on the home page's gradient, each measured there for contrast (ESP-376's table, 5.3 to 7.8
@@ -70,6 +69,38 @@ enum Tint {
     /// The hairline around a card and around a picture on it: the prototype's line (#EEEEF0, #25282D),
     /// which is the system's lightest grey but one.
     static let line = Color(.systemGray5)
+
+    // MARK: 0.5.3 brand
+
+    // The internal visual direction for 0.5.3 (Nivo iOS 内部 UI 视觉方向): one palette inherited from
+    // the new app icon. The deep indigo carries titles, navigation and primary buttons; the warm
+    // white carries pages and the companion; the ink draws the companion's eyes and smile. Neutral
+    // greys stay for secondary words, borders and quiet areas.
+
+    /// The app icon's ground: deep indigo #303456.
+    static let brandIndigo = Color(hex: 0x303456)
+    /// The app icon's face: warm white #FFF9F2, for pages and the companion.
+    static let brandCream = Color(hex: 0xFFF9F2)
+    /// The app icon's features: ink #353044, for the companion's eyes and smile.
+    static let brandInk = Color(hex: 0x353044)
+    /// Words and symbols on the indigo ground.
+    static let brandOnIndigo = Color(hex: 0xFFF9F2)
+    /// A page ground that carries the brand: warm white in light, a deep indigo black in dark.
+    static let brandPage = Color(light: 0xFFF9F2, dark: 0x14162A)
+    /// A card or block that carries the brand's indigo, a touch lighter in dark so it separates
+    /// from the page.
+    static let brandCard = Color(light: 0x303456, dark: 0x272A47)
+    /// Secondary words on the warm page, kept above 4.5 to 1 against it in both schemes.
+    static let brandSecondary = Color(light: 0x5A5E72, dark: 0xB9BDD0)
+    /// The hairline around a brand card: indigo at low strength in light, warm white in dark.
+    static let brandLine = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(hex: 0xFFF9F2).withAlphaComponent(0.16)
+        : UIColor(hex: 0x303456).withAlphaComponent(0.12) })
+    /// A quiet indigo fill for chips and secondary buttons on the warm page.
+    static let brandSoft = Color(light: 0xECEDF4, dark: 0x24273F)
+    /// Link words and small accents: the indigo in light, a pale indigo that keeps its contrast on
+    /// the dark page. Indigo itself is too dark to read on the dark ground.
+    static let brandLinkText = Color(light: 0x303456, dark: 0xC8CAE6)
 }
 
 extension Color {

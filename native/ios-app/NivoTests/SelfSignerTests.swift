@@ -177,7 +177,7 @@ final class SelfSignerTests: XCTestCase {
         var alerts = 0
         let recovery = LoopbackRecovery(
             timeout: .milliseconds(25), interval: .milliseconds(2), active: { true },
-            canRun: { true }, canInterrupt: { _ in true }, stillNeeded: { _ in true },
+            canRun: { _ in true }, canInterrupt: { _ in true }, stillNeeded: { _ in true },
             status: { (false, startedAt) }, check: { startedAt = Date() },
             launch: { launches += 1; return {} }, onFailure: { alerts += 1 }
         )

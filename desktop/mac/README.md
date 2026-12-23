@@ -19,7 +19,7 @@ uploads an installer, it mounts the DMG and checks that every Mach-O file contai
 Open **Nivo Setup → Settings… → Language** (⌘,) to choose **Follow System**, **English**, or
 **简体中文**. The selection takes effect in the open app and is remembered on the next launch.
 
-![Language picker in Nivo Setup for Mac](../../docs/images/nivo-setup-mac-language.png)
+The language picker is in Nivo Setup → Settings → Language.
 
 ## Developer ID signing and notarization
 

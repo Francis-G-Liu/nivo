@@ -284,8 +284,7 @@ final class AppModelTests: XCTestCase {
         model.loopback.simulate(.working(ms: 7))
         XCTAssertTrue(model.isDone(.loopback))
         XCTAssertEqual(model.setup.loopback, .proxy)
-        XCTAssertEqual(SetupView.firstOpen(model), SetupStep.shown.firstIndex { !model.isDone($0) }, "setup opens past the loopback")
-        XCTAssertNotEqual(SetupStep.shown[SetupView.firstOpen(model)], .loopback)
+        XCTAssertNotEqual(SetupItem.firstOpen(model), .step(.loopback), "setup opens past the loopback")
         model.loopback.simulate(.off)
         XCTAssertFalse(model.isDone(.loopback))
         XCTAssertEqual(model.setup.loopback, .proxy, "a drop does not unchoose the connection")
@@ -2486,14 +2485,24 @@ final class FrontendSubtractionTests: XCTestCase {
         XCTAssertFalse(model.servicesSilent)
 
         for answer in [LoopbackMonitor.State.off, .noAnswer] {
+            // The app probes 10.7.0.1 by itself, and this Mac may answer there, which records a
+            // proxy answer the screens report instead of "Loopback is off". A working answer is the
+            // one thing that clears that record, so each case starts from a fresh check.
+            model.loopback.simulate(.working(ms: 1))
             model.loopback.simulate(.checking)
             model.loopback.simulate(answer)
             XCTAssertFalse(model.canStartTasks, "\(answer)")
             XCTAssertEqual(SetupIssueHint.first(model: model)?.target, .step(.loopback), "the chat, \(answer)")
             XCTAssertEqual(SetupIssueHint.homeLine(model: model)?.target, .step(.loopback), "Home, \(answer)")
-            XCTAssertTrue(Issue.current(model).contains { $0.id == "loopback" }, "Settings issues, \(answer)")
+            XCTAssertTrue(Issue.current(model).contains { $0.id == "loopback" }, "Settings issues, \(answer) ids=\(Issue.current(model).map(\.id))")
             XCTAssertFalse(model.setupReadyForUse, "the Settings entry, \(answer)")
-            let connection = try await renderedLabels(of: NavigationStack { SetupSettingsPage(path: .constant(NavigationPath())) }, model: model)
+            // A check still in flight reads as done by design (looksDone); the prompt is what the
+            // page shows once this answer is the one it has.
+            let connection = try await renderedLabels(
+                of: NavigationStack { SetupSettingsPage(path: .constant(NavigationPath())) },
+                model: model,
+                settled: { model.loopback.state != .checking }
+            )
             XCTAssertTrue(connection.contains { $0 == "Next" || $0.hasSuffix(", Next") }, "Connection, \(answer): \(connection)")
             XCTAssertTrue(connection.contains { $0.contains("Guide Me") }, "Setup, \(answer): \(connection)")
         }
@@ -2622,7 +2631,7 @@ final class FrontendSubtractionTests: XCTestCase {
 
 @MainActor
 private extension XCTestCase {
-    func renderedLabels<Content: View>(of view: Content, model: AppModel, scanForm: Bool = false) async throws -> [String] {
+    func renderedLabels<Content: View>(of view: Content, model: AppModel, scanForm: Bool = false, settled: (() -> Bool)? = nil) async throws -> [String] {
         let chat = ChatModel(app: model)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -2634,6 +2643,15 @@ private extension XCTestCase {
         defer { window.isHidden = true }
         window.layoutIfNeeded()
         await waitForRenderedFrame()
+        if let settled {
+            // The first frame runs the app's own work: a page's onAppear resumes the loopback, and a
+            // network answer the app already had queued is delivered here, which puts a chosen
+            // connection back into "checking" for the seconds its probe takes. Sample once that has
+            // settled, the way a person reads the page after the check, not mid-check.
+            let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in settled() }, object: nil)
+            await fulfillment(of: [done], timeout: 10)
+            await waitForRenderedFrame()
+        }
         guard scanForm else { return Self.collectLoopbackTestLabels(in: window) }
 
         // Wait for the simulator's forced probe result before sampling the lazy form sections.

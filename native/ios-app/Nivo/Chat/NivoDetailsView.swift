@@ -28,6 +28,7 @@ struct NivoDetailsView: View {
     /// Bumped when the chosen model changes, so the Models row's value redraws (ModelKeys is not observable).
     @State private var modelVersion = 0
     @State private var localFileIndex = LocalFileIndex.shared
+    @State private var showingHub = false
 
     private var isSample: Bool { UserDefaults.standard.bool(forKey: "nivoDetailsSample") }
     private static let lastRow = "details.lastRow"
@@ -44,6 +45,13 @@ struct NivoDetailsView: View {
                     NivoNameRow(mood: status.mood, status: NivoStatusCopy.word(status))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("details.status")
+                    Button {
+                        showingHub = true
+                    } label: {
+                        SettingsRow(title: "Assistant Hub", symbol: "sparkles.rectangle.stack")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("details.hub")
                     // Senses and Memory, one plain row each (the owner, Nov 20 2026: each showed twice
                     // while f1a436ae's cards sat under these rows). Senses holds every sense, its
                     // history and its ask bar; Memory holds the library and its ask bar.
@@ -205,6 +213,9 @@ struct NivoDetailsView: View {
                     Button("Close", systemImage: "xmark") { dismiss() }
                         .accessibilityIdentifier("details.done")
                 }
+            }
+            .sheet(isPresented: $showingHub) {
+                AssistantHubView(openSetup: openSetup, openSession: openSession)
             }
             // Every page under Settings takes the same ground and the same round icons.
             .navigationDestination(for: DetailsRoute.self) { route in
@@ -772,6 +783,11 @@ struct SetupSettingsPage: View {
 struct AdvancedSettingsView: View {
     @Environment(AppModel.self) private var model
 
+    /// How long the Runner idles before it stops, offered with the picker above.
+    static let idleStopChoices: [(Int, LocalizedStringKey)] = [
+        (30, "30 seconds"), (60, "1 minute"), (120, "2 minutes"), (300, "5 minutes"), (0, "Never"),
+    ]
+
     var body: some View {
         @Bindable var model = model
         let voice = model.voice
@@ -781,7 +797,7 @@ struct AdvancedSettingsView: View {
                 Section {
                     LabeledContent("Runner", value: Health.runner(model).word)
                     Picker("Stop When Idle For", selection: $model.idleStopSeconds) {
-                        ForEach(SettingsHome.idleChoices, id: \.0) { Text($0.1).tag($0.0) }
+                        ForEach(AdvancedSettingsView.idleStopChoices, id: \.0) { Text($0.1).tag($0.0) }
                     }
                     if model.runnerPaused {
                         Button("Start Now") { model.wakeRunner() }

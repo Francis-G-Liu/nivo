@@ -109,13 +109,13 @@ extension EnvironmentValues {
     @Entry var inDuoSplitView = false
 }
 
-/// A dock page, a conversation or child pushed over it, or the legacy Home dashboard.
+/// A dock page, a conversation or child pushed over it.
 /// The six dock pages are peers — chat, feed, library, ideas, tasks and spaces — one tab each.
-/// Everything else (an outside agent's session, the voice page, a setup step, the feed's reader) is a
-/// genuine child and pushes over the page it belongs to.
+/// Everything else (an outside agent's session, a setup step, the feed's reader) is a genuine child
+/// and pushes over the page it belongs to.
 enum HomeRoute: Hashable {
-    case chat, session(String), voice, setup
-    case home, tasks, ideas, library, spaces, feed
+    case chat, session(String), setup
+    case tasks, ideas, library, spaces, feed
     case feedStory(String)
 
     /// The six pages on the dock, in the dock's order. One tab each.
@@ -124,11 +124,11 @@ enum HomeRoute: Hashable {
     var isDockPage: Bool { Self.dockPages.contains(self) }
 
     /// The tab a route lives in: a dock page itself, or the page a pushed child belongs to. A
-    /// conversation, the voice page and a setup step open over the chat; a story opens over the feed.
+    /// conversation and a setup step open over the chat; a story opens over the feed.
     static func tab(owning route: HomeRoute) -> HomeRoute {
         switch route {
         case .feedStory: return .feed
-        case .session, .voice, .setup, .home: return .chat
+        case .session, .setup: return .chat
         default: return route.isDockPage ? route : .chat
         }
     }
@@ -136,7 +136,6 @@ enum HomeRoute: Hashable {
     /// The page a `nivo://` link names, when it names one of Home's.
     init?(link host: String?) {
         switch host {
-        case "home": self = .home
         case "tasks": self = .tasks
         case "ideas": self = .ideas
         case "library": self = .library
@@ -346,15 +345,6 @@ struct RootView: View {
         switch route {
         case .chat:
             chatPage(split: split)
-        case .voice:
-            // The voice page keeps its own header and blue ground (not redrawn in ESP-340's first batch).
-            VoicePage(
-                back: split ? nil : { show(.chat) },
-                openModel: { openDetails([DetailsRoute.model]) },
-                select: { target in if target == .chat { show(.chat) } }
-            )
-            .background(Site.blue.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
         case .session(let id):
             SessionView(id: id, back: { show(.chat) },
                         searchJump: searchJump?.sessionID == id ? searchJump : nil,
@@ -362,14 +352,6 @@ struct RootView: View {
                         sessionStore: sessionStore)
         case .setup:
             SetupChecklist().toolbar(.visible, for: .navigationBar)
-        case .home:
-            HomeDashboardView(
-                run: runFromHome,
-                openSession: { openConversation($0) },
-                openSessions: split ? nil : { withAnimation(ThreadsDrawerMotion.settle) { threadsOpen = true } },
-                openSettings: { openSettings(toMemory: $0) }
-            )
-            .homeDock(selected: .home, select: dockSelect)
         case .tasks:
             TasksPage(canRun: homeCanRun, run: runFromHome, isActive: page == .tasks)
                 .homeDock(selected: .tasks, select: dockSelect)
@@ -739,8 +721,8 @@ struct RootView: View {
                 narrowPaths[.chat] = NavigationPath([step])
             }
         } else if let route = HomeRoute(link: url.host()) {
-            // nivo://home, and its pages: the dock pages come to the front; the legacy Home dashboard
-            // pushes over the chat, since it no longer has a button of its own.
+            // nivo://tasks, nivo://feed and the other dock pages: the page comes to the front. A link
+            // that names no page leaves the app where it is.
             detailsOpen = false
             show(route)
         } else if url.host() == "setup", !url.absoluteString.contains("relay=") {
@@ -863,8 +845,6 @@ struct RootView: View {
             show(.chat)
         case "home", "threads":
             threadsOpen = true
-        case "homePage":
-            show(.home)
         case "tasks":
             show(.tasks)
         case "ideas":
@@ -880,8 +860,6 @@ struct RootView: View {
                 narrowPaths[.feed, default: NavigationPath()].append(HomeRoute.feedStory(first.id))
                 widePaths[.feed, default: NavigationPath()].append(HomeRoute.feedStory(first.id))
             }
-        case "voice":
-            show(.voice)
         case "session":
             if let first = SessionStore.shared.ordered.first(where: { $0.kind == .agent || $0.kind == .handoff }) {
                 show(.session(first.id))

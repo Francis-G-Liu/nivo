@@ -3,7 +3,6 @@ import copy
 import importlib.util
 import json
 import struct
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -14,9 +13,6 @@ MOD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MOD)
 
 LEGACY_ID = "cef403d76ef04d0586d03dd69476b96e"
-EXPECTED_LIVE_URL = (
-    "https://www.icloud.com/shortcuts/f8ff9cd906194fbf8a58ed51137f6c0a"
-)
 EXPECTED_NEUTRAL_WFVPN = {
     "serverAddress": "",
     "title": "VPN",
@@ -65,7 +61,7 @@ def make_legacy_workflow() -> dict:
             {
                 "WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
                 "WFWorkflowActionParameters": {
-                    "WFURL": "http://127.0.0.1:47684/ready",
+                    "WFURL": MOD.READY_URL,
                     "UUID": "CCCC5657-AF72-4EBE-B251-DDB0143A2843",
                     "ShowHeaders": False,
                 },
@@ -92,7 +88,7 @@ def make_legacy_workflow() -> dict:
             {
                 "WFWorkflowActionIdentifier": "is.workflow.actions.downloadurl",
                 "WFWorkflowActionParameters": {
-                    "WFURL": "http://127.0.0.1:47684/reconnect",
+                    "WFURL": MOD.RECONNECT_URL,
                     "UUID": "7E68DD0A-61FD-4726-B781-6B4AC8A18AED",
                     "ShowHeaders": False,
                 },
@@ -231,23 +227,41 @@ class LoopbackShortcutTests(unittest.TestCase):
             ):
                 MOD.fetch_icloud_record("0123456789abcdef0123456789abcdef")
 
-    def test_update_loopback_swift_rejects_legacy_id_and_replaces_valid_id(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            swift = Path(tmp) / "LoopbackShortcut.swift"
-            swift.write_text(
-                f'private static let shortcut = URL(string: "https://www.icloud.com/shortcuts/{LEGACY_ID}")!\n',
-                encoding="utf-8",
-            )
-            with self.assertRaisesRegex(ValueError, "legacy"):
-                MOD.update_loopback_swift(swift, LEGACY_ID)
+    def test_app_link_check_accepts_the_bundled_shortcut_and_rejects_a_mismatch(self):
+        good = "\n".join(
+            [
+                f"static let port: UInt16 = {MOD.LOOPBACK_PORT}",
+                f'Bundle.main.url(forResource: "{MOD.SHORTCUT_NAME}", withExtension: "shortcut")',
+                f'Documents.appendingPathComponent("{MOD.SHORTCUT_FILE_NAME}")',
+                f'URLQueryItem(name: "name", value: "{MOD.SHORTCUT_NAME}")',
+            ]
+        )
+        self.assertEqual(MOD.app_link_errors(good), [])
 
-            new_id = "0123456789abcdef0123456789abcdef"
-            updated_url = MOD.update_loopback_swift(
-                swift, f"https://www.icloud.com/shortcuts/{new_id}"
-            )
-            self.assertEqual(updated_url, f"https://www.icloud.com/shortcuts/{new_id}")
-            self.assertIn(updated_url, swift.read_text(encoding="utf-8"))
-            self.assertNotIn(LEGACY_ID, swift.read_text(encoding="utf-8"))
+        stale_port = good.replace(
+            f"static let port: UInt16 = {MOD.LOOPBACK_PORT}",
+            "static let port: UInt16 = 47684",
+        )
+        self.assertTrue(
+            any("listener port" in e for e in MOD.app_link_errors(stale_port)),
+            MOD.app_link_errors(stale_port),
+        )
+
+        icloud = good + (
+            '\nstatic let shortcut = URL(string: "https://www.icloud.com/shortcuts/'
+            + LEGACY_ID
+            + '")!'
+        )
+        self.assertTrue(
+            any("iCloud link" in e for e in MOD.app_link_errors(icloud)),
+            MOD.app_link_errors(icloud),
+        )
+
+        import_scheme = good + '\nURL(string: "shortcuts://import-shortcut")!'
+        self.assertTrue(
+            any("import-shortcut" in e for e in MOD.app_link_errors(import_scheme)),
+            MOD.app_link_errors(import_scheme),
+        )
 
     def test_committed_signed_shortcut_and_app_url_pass_verification(self):
         self.assertTrue(
@@ -265,7 +279,7 @@ class LoopbackShortcutTests(unittest.TestCase):
 
         swift_text = MOD.DEFAULT_SWIFT.read_text(encoding="utf-8")
         self.assertNotIn(LEGACY_ID, swift_text)
-        self.assertIn(EXPECTED_LIVE_URL, swift_text)
+        self.assertEqual(MOD.app_link_errors(swift_text), [])
 
 
 if __name__ == "__main__":

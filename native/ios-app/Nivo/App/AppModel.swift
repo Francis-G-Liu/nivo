@@ -33,7 +33,7 @@ final class AppModel {
     let loopback = LoopbackMonitor()
     @ObservationIgnored lazy var loopbackRecovery = LoopbackRecovery(
         active: { UIApplication.shared.applicationState == .active },
-        canRun: { [weak self] in self?.canAutoRecoverLoopback == true },
+        canRun: { [weak self] demand in self?.canAutoRecoverLoopback(for: demand) == true },
         canInterrupt: { [weak self] in self?.canInterruptForLoopback($0) == true },
         stillNeeded: { [weak self] in self?.needsLoopbackRecovery($0) == true },
         status: { [weak self] in (self?.loopback.isWorking == true, self?.loopback.probeStartedAt) },
@@ -334,8 +334,37 @@ final class AppModel {
         return .proxy
     }
 
-    var canAutoRecoverLoopback: Bool {
-        !Self.onSimulator && setup.loopback == .proxy && LoopbackShortcut.shared.canRun && LoopbackShortcut.shared.isSetUp
+    /// Whether Nivo may open the Nivo Loopback shortcut by itself when the loopback is down. Off by
+    /// default: opening it switches to the Shortcuts app, and the owner asked that starting Nivo never
+    /// take over the screen. Off, the shortcut runs when they ask for it (the loopback sheet, Setup) or
+    /// from their own Shortcuts automation, which the shortcut's own `/ready` call makes visible here.
+    static let shortcutAutoRunKey = "loopback.shortcut.autoRun"
+
+    var runsShortcutByItself: Bool {
+        UserDefaults.standard.bool(forKey: Self.shortcutAutoRunKey)
+    }
+
+    func setRunsShortcutByItself(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: Self.shortcutAutoRunKey)
+        log.add("loopback", on ? "the shortcut may run by itself" : "the shortcut runs only when asked")
+    }
+
+    /// Whether Nivo may open the shortcut for this demand. Screen History is the one that runs while
+    /// nobody asked: it may only switch to Shortcuts when the owner turned that on in Setup, so
+    /// starting Nivo never leaves it. A task that needs the loopback now (automation, pairing,
+    /// signing) is the owner's own request and keeps its recovery.
+    func canAutoRecoverLoopback(for demand: LoopbackRecovery.Demand) -> Bool {
+        guard !Self.onSimulator, setup.loopback == .proxy, LoopbackShortcut.shared.canRun,
+              LoopbackShortcut.shared.isSetUp else { return false }
+        return Self.mayAutoRunShortcut(for: demand, byItself: runsShortcutByItself)
+    }
+
+    /// The demand rule alone, apart from this iPhone's state, so a test can hold it still.
+    static func mayAutoRunShortcut(for demand: LoopbackRecovery.Demand, byItself: Bool) -> Bool {
+        switch demand {
+        case .screenHistory: return byItself
+        case .automation, .pairing, .automaticSigning, .signing: return true
+        }
     }
 
     private func canInterruptForLoopback(_ demand: LoopbackRecovery.Demand) -> Bool {
@@ -609,11 +638,20 @@ final class AppModel {
         // Installed over the local-VPN build (both use one bundle ID): this build has only external
         // connections, so a saved built-in choice becomes the external one. Otherwise Setup showed the
         // step done while Turn on said this build has no local VPN.
-        if setup.loopback == .builtIn, !isLocalVPNAvailable {
-            setup.loopback = .proxy
-            setup.save(storage: resolvedStorage)
-            log.add("loopback", "this build has no built-in connection: the saved choice is now an external one")
-        }
+        moveBuiltInChoiceToProxyIfUnavailable()
+    }
+
+    /// A build with no usable built-in connection (no extension, or a signing that cannot read a VPN
+    /// configuration) takes an iPhone that saved the built-in choice to the external one, so Setup and
+    /// Turn on agree instead of offering a connection that cannot open. Checked again after the
+    /// tunnel's first read, which is what discovers a signing without Network Extensions.
+    @discardableResult
+    private func moveBuiltInChoiceToProxyIfUnavailable() -> Bool {
+        guard setup.loopback == .builtIn, !isLocalVPNAvailable else { return false }
+        setup.loopback = .proxy
+        setup.save(storage: storage)
+        log.add("loopback", "this build has no built-in connection: the saved choice is now an external one")
+        return true
     }
 
     isolated deinit {
@@ -777,7 +815,8 @@ final class AppModel {
     func cellularPreparation(imageMounted: Bool) -> CellularPreparation {
         if imageMounted { return .mounted }
         guard sessionOn, !ownerPaused else { return .automationOff }
-        guard setup.loopback != .none, loopback.isWorking || canAutoRecoverLoopback else { return .needsLocalConnection }
+        guard setup.loopback != .none,
+              loopback.isWorking || canAutoRecoverLoopback(for: .automation) else { return .needsLocalConnection }
         guard automationPath == .inProcess, !probeDriven, inProcessSession == .idle,
               !chatTaskActive, stepUnderWay == nil, approvals.isEmpty, handoffText == nil,
               outsideAgentsAtWork.isEmpty, endingTasks == 0 else { return .busy }
@@ -1000,6 +1039,7 @@ final class AppModel {
     private func turnOnIfWanted() {
         Task {
             await tunnel.refresh()
+            if moveBuiltInChoiceToProxyIfUnavailable() { loopback.check() }
             await diskImage.ensureChecked()
             if wantsOn, !sessionOn, pairingPath != nil, diskImage.hasFiles { startSession(reconnectLocal: false) }
         }
@@ -2948,7 +2988,7 @@ final class AppModel {
         log.add("pairing", "staying on with location (\(background.allowed ? "allowed" : "not allowed yet")) and silent audio")
         do { try pairingKeepAlive.start() }
         catch { log.add("pairing", "keep-alive did not start (\(error.localizedDescription)); iOS may stop the pairing while Settings is open") }
-        if !activity.isRunning {
+        if !activity.isRunning, !ApprovalNotice.underTest {
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined, pairingAttempt == attempt {
                 _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])

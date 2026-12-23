@@ -209,7 +209,7 @@ private struct IdeaGridCard: View {
             Button(action: toggle) {
                 Image(systemName: saved ? "bookmark.fill" : "bookmark")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(saved ? Tint.blueText : Color(.secondaryLabel))
+                    .foregroundStyle(saved ? Tint.brandLinkText : Color(.secondaryLabel))
                     .frame(width: 30, height: 30)
                     .contentShape(.rect)
             }
@@ -288,7 +288,7 @@ struct IdeaDetailSheet: View {
                 .padding(.leading, 15)
                 .overlay(alignment: .leading) {
                     Capsule()
-                        .fill(Tint.blue.opacity(0.5))
+                        .fill(Tint.brandLinkText.opacity(0.5))
                         .frame(width: 3)
                 }
         }

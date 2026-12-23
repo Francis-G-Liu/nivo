@@ -17,9 +17,9 @@ enum WebSearch {
 
         var errorDescription: String? {
             switch self {
-            case .address: "The search address is not valid."
-            case .status(let code): "The search service answered \(code)."
-            case .unreadable: "The search service sent a page Nivo could not read."
+            case .address: AppLocalization.text(LocalizedStringResource("The search address is not valid."))
+            case .status(let code): AppLocalization.text(LocalizedStringResource("The search service answered \(code)."))
+            case .unreadable: AppLocalization.text(LocalizedStringResource("The search service sent a page Nivo could not read."))
             }
         }
     }

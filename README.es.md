@@ -1,7 +1,3 @@
-<p align="center">
-  <a href="https://nivo.bot"><img src="docs/images/nivo-hero.gif" width="100%" alt="Nivo usa tu iPhone igual que tú. Un agente que toca, escribe y desliza en tu iPhone real."></a>
-</p>
-
 <h1 align="center">Nivo usa tu iPhone como lo harías tú</h1>
 
 <h3 align="center">Copia este prompt y envíaselo a tu agente de código</h3>
@@ -34,17 +30,7 @@ Install Nivo on my iPhone from https://github.com/Francis-G-Liu/nivo
 
 Nivo es un agente de código abierto para iPhone que opera todo tu iPhone por ti. La app Nivo funciona directamente en el propio iPhone, lee la pantalla y toca, escribe y desplaza contenido en apps reales usando tu propia cuenta de modelo. Tú eliges cómo pide permiso; los pagos, las eliminaciones y las acciones en Wallet siempre piden confirmación.
 
-<p align="center">
-  <img src="docs/images/nivo-order-demo.gif" width="280" alt="Nivo hace un pedido en Uber Eats por sí solo">
-</p>
-
 ## Por qué Nivo
-
-<p align="center">
-  <img src="docs/images/why-1-errands.png" width="32%" alt="Plan paso a paso de Nivo para pedir sopa de fideos con carne, mostrado en el chat">
-  <img src="docs/images/why-2-routines.png" width="32%" alt="Nivo en la Dynamic Island mientras trabaja en otra app">
-  <img src="docs/images/why-3-standalone.png" width="32%" alt="Nivo pidiendo aprobación antes de un pago: ¿Permitir pago?">
-</p>
 
 - **Evita saltar entre apps para tareas cotidianas.** Pide ayuda a Nivo en el chat, mantén pulsado el botón de Acción o usa Siri para buscar en el navegador integrado, consultar el tiempo o crear una nota. En iPhone Duo, Nivo trabaja en dos apps a la vez en Vista dividida.
 - **Ejecuta tareas repetidas con un toque o con la voz.** En lugar de repetir los mismos pasos cada día, abre una habilidad guardada desde la pantalla de inicio o inicia una charla por voz mientras la Dynamic Island muestra cada paso.
@@ -97,9 +83,5 @@ Nivo es un agente de código abierto para iPhone que opera todo tu iPhone por ti
 - **Contribuir:** Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Consulta la lista de colaboradores en [CONTRIBUTING.md](CONTRIBUTING.md#contributors).
-
-<br>
-
-<p align="center"><img src="docs/images/nivo-icon.png" width="40" height="40" alt="Nivo"></p>
 
 <p align="center"><sub>Copyright (c) 2026 Joseph Zhou (周瑟夫) and contributors. Código abierto bajo <a href="LICENSE">AGPL-3.0-only</a>. Los recursos de marca se rigen por <a href="BRAND.md">BRAND.md</a>. Consulta <a href="docs/iphone-guide.es.md">Guía de Nivo para iPhone</a>, <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a> y el <a href="docs/iphone-guide.es.md#descargo-de-responsabilidad">Descargo de responsabilidad</a>.</sub></p>

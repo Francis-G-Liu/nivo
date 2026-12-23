@@ -50,6 +50,10 @@ targets:
         # would collide with the app icon of the same name in Nivo/AppIcons.
         excludes: [LaunchArt/**, ConnectorIcons/**]
       - path: Shared
+      # The signed Nivo Loopback shortcut, served by HistoryReconnect on 127.0.0.1/shortcut and
+      # imported by Setup. Build from scripts/fixtures/Nivo Loopback.shortcut, one source of truth.
+      - path: scripts/fixtures/Nivo Loopback.shortcut
+        buildPhase: resources
       # The gym scorecard (native/ios-gym/check), run in-process by the Debug probe's `gym` mode.
       - path: ../ios-gym/check/GymScorecard.swift
         group: Nivo/Debug
@@ -91,6 +95,8 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: ["$(NIVO_BUNDLE_ID).refresh"]
         # Documents/AgentBackup holds the agent's memory backup, which Nivo Setup copies off and puts back.
         UIFileSharingEnabled: true
+        # Documents also carries the signed Nivo Loopback shortcut, which Files opens into Shortcuts.
+        LSSupportsOpeningDocumentsInPlace: true
         NSLocationWhenInUseUsageDescription: Nivo keeps running in the background while it is on, so agents can reach this iPhone. Nivo does not record or send your location.
         NSLocationAlwaysAndWhenInUseUsageDescription: Nivo keeps running in the background while it is on, so agents can reach this iPhone. Nivo does not record or send your location.
         CFBundleURLTypes:
@@ -103,6 +109,16 @@ targets:
         NSMicrophoneUsageDescription: Nivo listens while you talk to it in Voice, and sends that audio to OpenAI to understand what you ask.
         NSSpeechRecognitionUsageDescription: Nivo uses speech recognition for dictation, to transcribe app audio on this iPhone, and to turn your recording into a text task if live voice can’t connect.
         NSScreenCaptureUsageDescription: Nivo listens to app audio you choose to share so it can answer questions about it.
+        # The owner's own data through its framework instead of through the app's screens. Each is asked
+        # for on the first tool call that needs it, never at launch.
+        NSCalendarsFullAccessUsageDescription: Nivo adds the events you ask for to your calendar and reads what is on when you ask it to.
+        NSRemindersFullAccessUsageDescription: Nivo adds the reminders and memos you ask for, and completes them when you say they are done.
+        NSContactsUsageDescription: Nivo looks up a contact or saves a new one when you ask it to.
+        NSHealthShareUsageDescription: Nivo reads your steps, heart rate, sleep, water and weight when you ask for a summary.
+        NSHealthUpdateUsageDescription: Nivo adds the water or weight you ask it to log.
+        NSHomeKitUsageDescription: Nivo turns the lights, thermostats and scenes in your home on when you ask it to.
+        NSBluetoothAlwaysUsageDescription: Nivo scans for nearby Bluetooth devices when you ask it to; it never connects to or pairs with one.
+        NSAppleMusicUsageDescription: Nivo looks through your music library and plays music when you ask it to.
         # The voice bridge runs on the person's Mac on the local network, over plain HTTP.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -125,6 +141,10 @@ targets:
       path: Nivo/Nivo.entitlements
       properties:
         com.apple.security.application-groups: [$(NIVO_APP_GROUP)]
+        # HealthKit and HomeKit are capabilities a profile must carry: Nivo Setup's signer keeps them
+        # only when the owner's profile has them, and the health and home tools say so when it does not.
+        com.apple.developer.healthkit: true
+        com.apple.developer.homekit: true
     dependencies:
       - target: NivoWidgets
       - package: NivoCore

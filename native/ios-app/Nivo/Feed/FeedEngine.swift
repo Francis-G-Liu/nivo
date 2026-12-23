@@ -1,4 +1,5 @@
 import Foundation
+import NivoCore
 import Observation
 
 /// Builds the feed: the owner's interests, a web search for them, a few real pages read in the hidden
@@ -59,7 +60,10 @@ final class FeedEngine {
         guard !isRunning, !store.isSample, canRun else { return }
         let moment = now()
         guard store.needsRefresh(now: moment, language: language, autoRefresh: store.autoRefresh) else { return }
-        if let last = store.lastAttemptAt, moment.timeIntervalSince(last) < Self.autoRefreshFloor { return }
+        if let last = store.lastAttemptAt, moment.timeIntervalSince(last) < Self.autoRefreshFloor {
+            AppLog.shared.add("feed", "auto refresh waits: last attempt \(Int(moment.timeIntervalSince(last)))s ago")
+            return
+        }
         // With no profile and nothing to learn one from, a first attempt would only fail and spend the
         // hour; the owner can still add an interest or build from the header.
         if profiles.profile == nil, signals().isEmpty { return }
@@ -82,12 +86,22 @@ final class FeedEngine {
         await task?.value
     }
 
+    #if DEBUG
+    /// A test seam for checking the feed page's status and problem cards deterministically.
+    func setPreviewState(isRunning: Bool, stage: FeedStage? = nil, problem: FeedProblem? = nil) {
+        self.isRunning = isRunning
+        self.stage = stage
+        self.problem = problem
+    }
+    #endif
+
     private func start(force: Bool, rebuildProfile: Bool, language: String) {
         guard !isRunning else { return }
         guard canRun else { problem = .noModel; return }
         problem = nil
         isRunning = true
         stage = .interests
+        AppLog.shared.add("feed", "build started (force: \(force), profile rebuild: \(rebuildProfile), \(language))")
         let run = UUID()
         runID = run
         let startedAt = now()
@@ -111,8 +125,9 @@ final class FeedEngine {
             let collected = signals()
             let profile = try await interestProfile(run: run, signals: collected, language: language,
                                                     startedAt: startedAt, rebuildProfile: rebuildProfile)
-            let pages = try await readSources(run: run, profile: profile, language: language)
-            let result = try await writeStories(run: run, profile: profile, pages: pages, language: language)
+            let sources = try await readSources(run: run, profile: profile, language: language)
+            let result = try await writeStories(run: run, profile: profile, pages: sources.pages,
+                                                attempted: sources.attempted, language: language)
 
             setStage(.pictures, run: run)
             let prepared = await images.prepare(stories: result.stories, cache: FeedPaths.images)
@@ -122,12 +137,16 @@ final class FeedEngine {
             guard runID == run else { return }
             let brief = result.brief.isEmpty ? profile.brief : result.brief
             store.replace(stories: stories, brief: brief, language: language, now: now())
+            AppLog.shared.add("feed", "build saved: \(stories.count) stories")
         } catch let problem as FeedProblem {
             if runID == run, !problem.isQuiet { self.problem = problem }
+            if runID == run { AppLog.shared.add("feed", "build stopped: \(problem)") }
         } catch is CancellationError {
             // Stopped from the page: no message, the saved feed stays.
+            AppLog.shared.add("feed", "build cancelled")
         } catch {
             if runID == run { problem = .model }
+            AppLog.shared.add("feed", "build stopped: \(Self.label(error))")
         }
     }
 
@@ -168,33 +187,39 @@ final class FeedEngine {
 
     // MARK: Searching and reading
 
-    private func readSources(run: UUID, profile: InterestProfile, language: String) async throws -> [FeedPageContent] {
+    private func readSources(run: UUID, profile: InterestProfile,
+                             language: String) async throws -> (pages: [FeedPageContent], attempted: Int) {
         try check(run)
         let queries = FeedQueries.build(profile: profile, now: now())
         guard !queries.isEmpty else { throw FeedProblem.interests }
+        AppLog.shared.add("feed", "searching \(queries.count) queries in \(language)")
         var hits: [FeedSearchHit] = []
         var blocked = false
-        var sawNetwork = false
+        var searchFailures = 0
         for (index, query) in queries.enumerated() {
             try check(run)
             setStage(.searching(done: index, total: queries.count), run: run)
             do {
                 let found = try await web.search(query.text, language: language)
                 hits += found.map { $0.withTopic(query.topicID) }
+                AppLog.shared.add("feed", "search \(index + 1)/\(queries.count): \(found.count) results")
             } catch FeedWebError.humanCheck {
                 blocked = true
+                AppLog.shared.add("feed", "search \(index + 1)/\(queries.count): asked for a human check")
             } catch {
                 // One search that failed — including a navigation WebKit dropped — leaves the other
                 // queries their turn. The owner's own stop is caught by `check(run)` above.
-                sawNetwork = true
+                searchFailures += 1
+                AppLog.shared.add("feed", "search \(index + 1)/\(queries.count): failed (\(Self.label(error)))")
             }
             if hits.count >= 12 { break }
         }
         try check(run)
         if hits.isEmpty {
             if blocked { throw FeedProblem.humanCheck }
-            throw sawNetwork ? FeedProblem.network : FeedProblem.noResults
+            throw searchFailures > 0 ? FeedProblem.network : FeedProblem.noResults
         }
+        AppLog.shared.add("feed", "search done: \(hits.count) results, \(searchFailures) queries failed")
 
         let chosen = FeedSearchFilter.choose(hits, profile: profile,
                                              hidden: Set(store.hiddenURLs.keys), limit: 8, perHost: 2)
@@ -202,6 +227,7 @@ final class FeedEngine {
 
         var contents: [FeedPageContent] = []
         var readHumanCheck = false
+        var readFailures = 0
         let readStarted = now()
         for (index, hit) in chosen.enumerated() {
             if contents.count >= 6 { break }
@@ -211,30 +237,76 @@ final class FeedEngine {
             do {
                 let page = try await web.fetch(hit.url, topicID: hit.topicID)
                 if !contents.contains(where: { $0.url == page.url }) { contents.append(page) }
+                AppLog.shared.add("feed", "read \(index + 1)/\(chosen.count) \(Self.host(page.url)): ok")
             } catch FeedWebError.humanCheck {
                 readHumanCheck = true
+                AppLog.shared.add("feed", "read \(index + 1)/\(chosen.count) \(Self.host(hit.url)): human check")
             } catch {
                 // One page that could not be read leaves the next pages their turn, and the sources
                 // check below decides with what was actually read. A stop by the owner is caught by
                 // `check(run)`, not here.
-                sawNetwork = true
+                readFailures += 1
+                AppLog.shared.add("feed", "read \(index + 1)/\(chosen.count) \(Self.host(hit.url)): failed (\(Self.label(error)))")
             }
         }
         try check(run)
-        guard contents.count >= 3 else {
-            if readHumanCheck || blocked { throw FeedProblem.humanCheck }
-            throw sawNetwork ? FeedProblem.network : FeedProblem.sources
+        AppLog.shared.add("feed", "read done: \(contents.count) pages, \(readFailures) failed")
+        if contents.isEmpty, readHumanCheck || blocked {
+            // Every page led to a check: the model's own reading would land on the same wall, so say
+            // what happened instead of spending another call.
+            throw FeedProblem.humanCheck
         }
-        return contents
+        // Too few pages is no longer the end of the build: the author model gets the gathering tools
+        // and reads for itself. What was read here is where it starts.
+        return (contents, chosen.count)
+    }
+
+    /// A host for the log: the site, never the address's path, which can carry a search term.
+    private static func host(_ url: String) -> String {
+        URL(string: url)?.host() ?? "?"
+    }
+
+    /// What went wrong, short enough for a log line, and never the error's own text: it can carry a
+    /// URL with a search term in it.
+    private static func label(_ error: Error) -> String {
+        guard let web = error as? FeedWebError else { return "failed" }
+        switch web {
+        case .refusedURL: return "refused URL"
+        case .notHTTPS: return "not https"
+        case .httpStatus(let code): return "HTTP \(code)"
+        case .timeout: return "timeout"
+        case .emptyPage: return "empty page"
+        case .humanCheck: return "human check"
+        case .noResults: return "no results"
+        case .navigation: return "navigation"
+        case .cancelled: return "cancelled"
+        }
     }
 
     // MARK: Writing
 
     private func writeStories(run: UUID, profile: InterestProfile, pages: [FeedPageContent],
-                              language: String) async throws -> FeedValidation.AuthorResult {
+                              attempted: Int, language: String) async throws -> FeedValidation.AuthorResult {
         try check(run)
-        let evidence = FeedEvidence.pack(pages: pages, profile: profile, now: now(), maxPages: 6)
-        guard evidence.pages.count >= 3 else { throw FeedProblem.sources }
+        let desk = FeedDesk(pages: pages, profile: profile, now: now())
+        let initial = FeedEvidence.pack(pages: pages, profile: profile, now: now(), maxPages: 6)
+        if initial.pages.count >= 3 {
+            return try await authorOnce(run: run, profile: profile, evidence: initial,
+                                        attempted: attempted, language: language)
+        }
+        // The fixed pipeline's searches answered but too few of their pages could be read. The same
+        // author is called with the gathering tools instead of the build stopping on "not enough
+        // sources could be read": it searches again with its own words, opens what it finds, and
+        // writes from the pages it actually read.
+        return try await gatherAndAuthor(run: run, desk: desk, attempted: attempted, language: language)
+    }
+
+    private func authorOnce(run: UUID, profile: InterestProfile, evidence: FeedEvidence,
+                            attempted: Int, language: String) async throws -> FeedValidation.AuthorResult {
+        try check(run)
+        guard evidence.pages.count >= 3 else {
+            throw FeedProblem.sources(read: evidence.pages.count, of: max(attempted, evidence.pages.count))
+        }
 
         setStage(.writing, run: run)
         let hidden = Set(store.hiddenURLs.keys)
@@ -253,6 +325,158 @@ final class FeedEngine {
         guard result.stories.count >= 3 else { throw FeedProblem.unverified }
         return result
     }
+
+    /// The gathering call: the author searches and reads pages itself, then writes in the same shape,
+    /// and the evidence it filled is what the validator checks every story against.
+    private func gatherAndAuthor(run: UUID, desk: FeedDesk, attempted: Int,
+                                 language: String) async throws -> FeedValidation.AuthorResult {
+        try check(run)
+        setStage(.gathering, run: run)
+        AppLog.shared.add("feed", "gathering: \(desk.evidence.pages.count) usable pages of \(attempted) read; the model searches for more")
+
+        let profile = desk.profile
+        let prompt = FeedPrompts.agentAuthor(profile: profile, evidence: desk.evidence,
+                                             language: language, now: now())
+        let hidden = Set(store.hiddenURLs.keys)
+        let first: String
+        do {
+            first = try await model.complete(prompt.prompt, instructions: prompt.instructions,
+                                             timeout: 240, maxTurns: 12,
+                                             tools: FeedAgentTools.specs,
+                                             perform: { [weak self] call in
+                                                 guard let self else {
+                                                     return NivoCore.ToolAnswer(text: "The build stopped.", jpeg: nil, isError: true)
+                                                 }
+                                                 return await self.answer(call, desk: desk, run: run,
+                                                                          language: language, hidden: hidden)
+                                             })
+        } catch let failure as FeedModelClient.Failure {
+            if case .cancelled = failure { throw FeedProblem.cancelled }
+            // A model that spent its turns reading and never wrote is not a dead end when the pages
+            // are now here: the ordinary authoring call writes from them.
+            if desk.evidence.pages.count >= 3 {
+                AppLog.shared.add("feed", "gathering stopped before writing; authoring from \(desk.evidence.pages.count) pages")
+                return try await authorOnce(run: run, profile: profile, evidence: desk.evidence,
+                                            attempted: attempted, language: language)
+            }
+            throw problem(for: failure)
+        }
+        try check(run)
+
+        let evidence = desk.evidence
+        AppLog.shared.add("feed", "gathering done: \(evidence.pages.count) pages from \(desk.searches) searches")
+        guard evidence.pages.count >= 3 else {
+            throw FeedProblem.sources(read: evidence.pages.count, of: max(attempted, evidence.pages.count))
+        }
+
+        setStage(.writing, run: run)
+        var result = FeedValidation.author(from: first, evidence: evidence, profile: profile,
+                                           language: language, hidden: hidden, now: now())
+        if result.stories.count < 3, !result.problems.isEmpty {
+            let repair = FeedPrompts.repair(previous: first, problems: result.problems, evidence: evidence,
+                                            profile: profile, language: language, now: now())
+            let second = try await complete(repair.prompt, instructions: repair.instructions, timeout: 90, run: run)
+            result = FeedValidation.author(from: second, evidence: evidence, profile: profile,
+                                           language: language, hidden: hidden, now: now())
+        }
+        try check(run)
+        guard result.stories.count >= 3 else { throw FeedProblem.unverified }
+        return result
+    }
+
+    /// One tool call from the gathering author, answered from the real web: a search, or one page read
+    /// and added to the evidence. Nothing here can invent a source: a page is citable only once it was
+    /// actually fetched, and its token comes from the same pack the validator uses.
+    private func answer(_ call: ToolCall, desk: FeedDesk, run: UUID,
+                        language: String, hidden: Set<String>) async -> NivoCore.ToolAnswer {
+        do {
+            try check(run)
+            let arguments = Self.arguments(call.arguments)
+            switch call.name {
+            case FeedAgentTools.searchName:
+                let query = ((arguments["query"] as? String) ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !query.isEmpty else { return Self.toolAnswer("feed_search needs a query.", error: true) }
+                guard desk.countSearch() else {
+                    return Self.toolAnswer("All \(desk.searchLimit) searches are used. Open a result you already have, or write with the pages you read.", error: true)
+                }
+                let found = try await web.search(query, language: language)
+                try check(run)
+                AppLog.shared.add("feed", "gathering search \(desk.searches): \(found.count) results")
+                guard !found.isEmpty else {
+                    return Self.toolAnswer("No results for that search. Try other words.", error: false)
+                }
+                let limit = min(max((arguments["limit"] as? Int) ?? 8, 1), 10)
+                let lines = found.prefix(limit).enumerated().map { index, hit -> String in
+                    var line = "\(index + 1). \(hit.title)\n   url: \(hit.url)"
+                    let snippet = FeedText.truncated(FeedText.clean(hit.snippet), limit: 240)
+                    if !snippet.isEmpty { line += "\n   snippet: \(snippet)" }
+                    return line
+                }
+                return Self.toolAnswer("Results (open one with feed_open to read it):\n" + lines.joined(separator: "\n"),
+                                       error: false)
+            case FeedAgentTools.openName:
+                let raw = ((arguments["url"] as? String) ?? "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !raw.isEmpty else { return Self.toolAnswer("feed_open needs a url.", error: true) }
+                guard let request = FeedURL.normalized(raw) else {
+                    return Self.toolAnswer("feed_open needs a full https address from a feed_search answer.", error: true)
+                }
+                guard !hidden.contains(request) else {
+                    return Self.toolAnswer("The reader hid that page. Try another result.", error: true)
+                }
+                guard desk.pages.count < desk.maxPages else {
+                    return Self.toolAnswer("The desk is full. Write with the pages you already read.", error: true)
+                }
+                if desk.hasURL(request), let token = desk.token(for: request) {
+                    return Self.toolAnswer("\(token) is already open. Use the text you already read.", error: false)
+                }
+                let page = try await web.fetch(request, topicID: nil)
+                try check(run)
+                guard FeedDesk.usable(page) else {
+                    return Self.toolAnswer("That page had too little text to be a source. Try another result.", error: true)
+                }
+                guard desk.add(page) else {
+                    return Self.toolAnswer("That page could not be added. Try another result.", error: true)
+                }
+                let pageURL = FeedURL.normalized(page.url) ?? page.url
+                guard let packed = desk.evidence.pages.first(where: {
+                    (FeedURL.normalized($0.url) ?? $0.url) == pageURL
+                }) else {
+                    return Self.toolAnswer("That page had too little text to be a source. Try another result.", error: true)
+                }
+                AppLog.shared.add("feed", "gathering read \(Self.host(page.url)): \(packed.id)")
+                var text = "[\(packed.id)] site: \(packed.siteName) | title: \(packed.title)\n"
+                if !packed.images.isEmpty {
+                    text += "images: " + packed.images.map { image in
+                        image.alt.map { "\(image.id) (\(FeedText.truncated($0, limit: 80)))" } ?? image.id
+                    }.joined(separator: ", ") + "\n"
+                }
+                text += "text:\n\(packed.text)"
+                return Self.toolAnswer(text, error: false)
+            default:
+                return Self.toolAnswer("There is no tool named \(call.name).", error: true)
+            }
+        } catch is FeedProblem {
+            return Self.toolAnswer("The build was stopped.", error: true)
+        } catch {
+            if Task.isCancelled { return Self.toolAnswer("The build was stopped.", error: true) }
+            AppLog.shared.add("feed", "gathering \(call.name) failed: \(Self.label(error))")
+            return Self.toolAnswer("That page could not be read (\(Self.label(error))). Try another result.",
+                                   error: true)
+        }
+    }
+
+    private static func arguments(_ raw: String) -> [String: Any] {
+        guard let data = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        return object
+    }
+
+    private static func toolAnswer(_ text: String, error: Bool) -> NivoCore.ToolAnswer {
+        NivoCore.ToolAnswer(text: text, jpeg: nil, isError: error)
+    }
+
 
     private func complete(_ prompt: String, instructions: String, timeout: TimeInterval,
                           run: UUID) async throws -> String {

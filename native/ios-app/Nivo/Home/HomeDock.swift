@@ -12,6 +12,7 @@ struct HomeDock: View {
     var select: (HomeRoute) -> Void
 
     @Namespace private var ground
+    @Environment(\.colorScheme) private var scheme
 
     private struct Item: Identifiable {
         var route: HomeRoute
@@ -41,9 +42,11 @@ struct HomeDock: View {
                 Button { select(item.route) } label: {
                     ZStack {
                         if on {
-                            Circle()
-                                .fill(Color(.tertiarySystemFill))
-                                .frame(width: 42, height: 42)
+                            Capsule()
+                                .fill(scheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.88))
+                                .shadow(color: scheme == .dark ? .clear : Color.black.opacity(0.06), radius: 6, y: 2)
+                                .frame(height: 44)
+                                .padding(.horizontal, 4)
                                 .matchedGeometryEffect(id: "ground", in: ground)
                         }
                         Image(systemName: item.symbol)

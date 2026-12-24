@@ -21,11 +21,21 @@
       "tintColor": "#303456",
       "category": "utilities",
       "version": "0.5.4",
-      "versionDate": "2026-12-23T16:29:38Z",
-      "versionDescription": "测试版构建（未签名），版本 0.5.4，构建号 2963（P1 重新设计首版）。\n本次变更（P1 档）:\n- **Locally 氛围渐变背景**（`HomeBackdrop.swift`）：深色柔紫靛 `#8D7BB8 → #5D4B8A → #3B2E5E → #181326 → #000000` 纯黑 OLED，浅色淡薰衣草 `#DDD8EE → #ECEAF4 → #FFF9F2` 暖白，保留呼吸动画、胶片噪点与降级机制。\n- **Today AI 顶部圆头像与自定义页**（`AvatarProfileStore.swift`、`CustomizeAvatarView.swift`、`HomeView.swift`）：白底圆形头像 + 名称胶囊，支持自定义显示名称与上传照片（存 App Documents），保留 `NivoFlight` 飞行过渡与 `home.nivo` / `chat.header.avatar`。\n- **Muse 5-Tab 助手中心**（`AssistantHubView.swift`、`NivoDetailsView.swift`）：任务与近期动态 / 批准记录（过滤 `ActionLog`）/ 本机自动化与浏览器状态 / 人设与记忆双卡 / 收件箱引导；完整设置列表仍保留在右上角齿轮按钮下。\n- **Today AI 悬浮玻璃底栏**（`HomeDock.swift`）：暖白磨砂选中胶囊；`Localizable.xcstrings` 补齐 24 条英/简中/繁中文案。\n产物:\n- `Nivo-unsigned.ipa`：local 版（含 `NivoTunnel.appex`、`NivoWidgets.appex` 与 `Nivo Loopback.shortcut`）\n- `SHA256SUMS`\n注：源码已同步推送至分支 `dev/0.5.3-web-search`（提交 `744fa739`）。本包为未签名包，需自签安装；请保留手机上的旧版共存应用不要删除。",
-      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2963/Nivo-unsigned.ipa",
-      "size": 137572139,
+      "versionDate": "2026-12-24T15:48:08Z",
+      "versionDescription": "Unsigned local test build from `dev/0.5.3-web-search` (`bab3ee22`).\nChanges since `local-v0.5.4-2963`:\n- **Assistant Hub entry moved to avatar**: Removed the `Assistant Hub` row from Settings (`NivoDetailsView`); tapping the AI avatar on Home or in the chat top bar now opens the 5-tab Assistant Hub directly.\n- **P1 — Memory Source links inside Hub › Settings › Memory**: Added a local `OpenURLAction` on the nested Settings sheet and reused `NivoApp.usesSessionPreview` so links preview immediately in-stack while a task is running (or on wide iPad layouts) instead of waiting for Hub to close. Nested `openSetup` also pushes `DetailsRoute.connection` in-stack.\n- **P2 — Browser `Open Setup`**: Now opens `DetailsRoute.connection` directly instead of stopping at the Settings root.\n- **P3 — Localization & dynamic assistant name**: Fixed `\"Tap to edit\"` lookup (`DualIdentityCard.subtitle` uses `LocalizedStringKey`), added `\"%lld saved\"` and `\"Change\"` translations (`en`, `zh-Hans`, `zh-Hant`), updated `chat.header.details` and search result author labels to use `AvatarProfileStore.shared.effectiveName`, and reverted unrelated Xcode `.xcstrings` formatting churn.\n- **Hub polish**: Loads `ActionLog.shared` on Hub appear, resets `settingsPath` when tapping the Settings gear, and keeps `hubOpen` / `customizationOpen` mutually exclusive.\nVerification:\n- `iPhone 17 Pro` simulator (`iOS 27.0`) unit tests: **22/22 passed** (`HomePageTests` 7/7, `HomePagerTests` 5/5, `NivoMenuTests` 7/7, `SettingsRowLayoutTests` 3/3).\n- Unsigned Release `local` build (`0.5.4 (2964)`, `arm64`) packaged and verified via `package-app.sh` (includes `NivoWidgets.appex` + `NivoTunnel.appex`).\n- Note: External edition remains at `local-v0.5.4-2961` (`source-external.json`). Keep the existing coexisting Nivo install on device.",
+      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2964/Nivo-unsigned.ipa",
+      "size": 137575091,
       "versions": [
+        {
+          "version": "0.5.4",
+          "buildVersion": "2964",
+          "date": "2026-12-24T15:48:08Z",
+          "localizedDescription": "Unsigned local test build from `dev/0.5.3-web-search` (`bab3ee22`).\nChanges since `local-v0.5.4-2963`:\n- **Assistant Hub entry moved to avatar**: Removed the `Assistant Hub` row from Settings (`NivoDetailsView`); tapping the AI avatar on Home or in the chat top bar now opens the 5-tab Assistant Hub directly.\n- **P1 — Memory Source links inside Hub › Settings › Memory**: Added a local `OpenURLAction` on the nested Settings sheet and reused `NivoApp.usesSessionPreview` so links preview immediately in-stack while a task is running (or on wide iPad layouts) instead of waiting for Hub to close. Nested `openSetup` also pushes `DetailsRoute.connection` in-stack.\n- **P2 — Browser `Open Setup`**: Now opens `DetailsRoute.connection` directly instead of stopping at the Settings root.\n- **P3 — Localization & dynamic assistant name**: Fixed `\"Tap to edit\"` lookup (`DualIdentityCard.subtitle` uses `LocalizedStringKey`), added `\"%lld saved\"` and `\"Change\"` translations (`en`, `zh-Hans`, `zh-Hant`), updated `chat.header.details` and search result author labels to use `AvatarProfileStore.shared.effectiveName`, and reverted unrelated Xcode `.xcstrings` formatting churn.\n- **Hub polish**: Loads `ActionLog.shared` on Hub appear, resets `settingsPath` when tapping the Settings gear, and keeps `hubOpen` / `customizationOpen` mutually exclusive.\nVerification:\n- `iPhone 17 Pro` simulator (`iOS 27.0`) unit tests: **22/22 passed** (`HomePageTests` 7/7, `HomePagerTests` 5/5, `NivoMenuTests` 7/7, `SettingsRowLayoutTests` 3/3).\n- Unsigned Release `local` build (`0.5.4 (2964)`, `arm64`) packaged and verified via `package-app.sh` (includes `NivoWidgets.appex` + `NivoTunnel.appex`).\n- Note: External edition remains at `local-v0.5.4-2961` (`source-external.json`). Keep the existing coexisting Nivo install on device.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2964/Nivo-unsigned.ipa",
+          "size": 137575091,
+          "minOSVersion": "18.0",
+          "sha256": "45db9927bc5661ce55148d1bfbdf4ac1e0f1986e5be707142a644ce8fa21bd1e"
+        },
         {
           "version": "0.5.4",
           "buildVersion": "2963",
@@ -165,13 +175,13 @@
   ],
   "news": [
     {
-      "title": "Nivo 0.5.4 (2963)",
-      "identifier": "nivo-local-2963",
+      "title": "Nivo 0.5.4 (2964)",
+      "identifier": "nivo-local-2964",
       "caption": "Unsigned Nivo test builds with local tunnel extension",
-      "date": "2026-12-23T16:29:38Z",
+      "date": "2026-12-24T15:48:08Z",
       "tintColor": "#303456",
       "notify": true,
-      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2963",
+      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2964",
       "appID": "com.francisliu.nivo"
     }
   ]

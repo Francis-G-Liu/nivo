@@ -160,6 +160,8 @@ struct NivoFlight: View {
     var tap: () -> Void
     var openModel: () -> Void = {}
     var openCustomization: (() -> Void)? = nil
+    /// Opens the Muse 5-tab Assistant Hub directly from the home or chat header avatar.
+    var openHub: (() -> Void)? = nil
     /// How far the picture rises from over the greeting to the top bar, for the greeting to rise with it.
     var travel: (CGFloat) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -171,17 +173,39 @@ struct NivoFlight: View {
                 .accessibilityHidden(true)
                 .overlay {
                     if home {
-                        NivoMenu(openModel: openModel, tapped: tap, openCustomization: openCustomization,
-                                 anchor: .below(),
-                                 accessibilityLabel: "Nivo, " + NivoStatusCopy.word(status),
-                                 accessibilityIdentifier: "home.nivo") {
+                        if let openHub {
+                            Button {
+                                tap()
+                                openHub()
+                            } label: {
+                                Color.clear.frame(width: side, height: side).contentShape(.circle)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: "\(AvatarProfileStore.shared.effectiveName), \(NivoStatusCopy.word(status))"))
+                            .accessibilityIdentifier("home.nivo")
+                        } else {
+                            NivoMenu(openModel: openModel, tapped: tap, openCustomization: openCustomization,
+                                     anchor: .below(),
+                                     accessibilityLabel: "Nivo, " + NivoStatusCopy.word(status),
+                                     accessibilityIdentifier: "home.nivo") {
+                                Color.clear.frame(width: side, height: side).contentShape(.circle)
+                            }
+                            // The one-time hint that the picture opens the menu, on a view of its own so the
+                            // picture and its bear are never made again when it comes and goes.
+                            .background {
+                                if !writing { Color.clear.popoverTip(NivoMenuTip(), arrowEdge: .top) }
+                            }
+                        }
+                    } else if let openHub {
+                        Button {
+                            tap()
+                            openHub()
+                        } label: {
                             Color.clear.frame(width: side, height: side).contentShape(.circle)
                         }
-                        // The one-time hint that the picture opens the menu, on a view of its own so the
-                        // picture and its bear are never made again when it comes and goes.
-                        .background {
-                            if !writing { Color.clear.popoverTip(NivoMenuTip(), arrowEdge: .top) }
-                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Assistant Hub"))
+                        .accessibilityIdentifier("chat.header.avatar")
                     } else if let openCustomization {
                         Button {
                             tap()
@@ -238,7 +262,7 @@ struct NivoHead: View {
                     // not, on iOS 27) and opening it here also retires the hint on the home page.
                     NivoMenu(openModel: openModel, tapped: openDetails, openCustomization: openCustomization,
                              anchor: .below(spacing: 6),
-                             accessibilityLabel: "Nivo, " + NivoStatusCopy.word(status),
+                             accessibilityLabel: AvatarProfileStore.shared.effectiveName + ", " + NivoStatusCopy.word(status),
                              accessibilityIdentifier: "chat.header.details") {
                         // The chevron says the name opens a menu, as a title menu does in the system's apps.
                         HStack(spacing: 3) {

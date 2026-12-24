@@ -333,6 +333,8 @@ struct RootView: View {
             openPage: { dockSelect($0) },
             openAgents: { fix(.agents, split: split) },
             openUpdates: { fix(.updates, split: split) },
+            openSession: { id, entryID in openRun(id, entryID: entryID) },
+            usesSessionPreview: { id in Self.usesSessionPreview(id: id, activeID: chat.sessionID, running: chat.running, wide: showsSidebar) },
             sessionStore: sessionStore,
             shortcutStore: shortcutStore
         )

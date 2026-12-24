@@ -38,6 +38,10 @@ struct ChatView: View {
     var openAgents: () -> Void = {}
     /// Opens Updates, from the home page's hint.
     var openUpdates: () -> Void = {}
+    /// Opens a session from the Assistant Hub (for example, a run or approval history row).
+    var openSession: (String, UUID?) -> Void = { _, _ in }
+    /// Matches NivoApp.usesSessionPreview so Hub's nested Settings can preview sessions in-stack.
+    var usesSessionPreview: ((String) -> Bool)? = nil
     var sessionStore: SessionStore = .shared
     var shortcutStore: HomeShortcutStore = .shared
 
@@ -47,6 +51,7 @@ struct ChatView: View {
     /// How far Nivo's picture rises from the home page into the top bar.
     @State private var flightRise: CGFloat = 0
     @State private var customizationOpen = false
+    @State private var hubOpen = false
     @Environment(\.bearCovered) private var bearCovered
 
     private func tapNivo() {
@@ -56,7 +61,15 @@ struct ChatView: View {
     }
 
     private func openCustomization() {
+        hubOpen = false
         customizationOpen = true
+    }
+
+    private func openHub() {
+        writing = false
+        adding = false
+        customizationOpen = false
+        hubOpen = true
     }
 
     /// The message field has the keyboard.
@@ -146,10 +159,21 @@ struct ChatView: View {
 
     var body: some View {
         chatContent
-            .environment(\.bearCovered, bearCovered || customizationOpen)
+            .environment(\.bearCovered, bearCovered || customizationOpen || hubOpen)
             .fullScreenCover(isPresented: $customizationOpen) {
                 BearCustomizationView()
                     .environment(\.bearOutfitPreview, true)
+            }
+            .sheet(isPresented: $hubOpen) {
+                AssistantHubView(
+                    openSetup: openSetup,
+                    openSession: { id, entryID in
+                        hubOpen = false
+                        openSession(id, entryID)
+                    },
+                    sessionStore: sessionStore,
+                    usesSessionPreview: usesSessionPreview
+                )
             }
     }
 
@@ -261,7 +285,7 @@ struct ChatView: View {
             GeometryReader { proxy in
                 if !bare {
                     NivoFlight(status: status, home: home, writing: writing, places: anchors.mapValues { proxy[$0] }, pokes: pokes,
-                               tap: tapNivo, openModel: openModel, openCustomization: openCustomization, travel: { flightRise = $0 })
+                               tap: tapNivo, openModel: openModel, openCustomization: openCustomization, openHub: openHub, travel: { flightRise = $0 })
                 }
             }
         }

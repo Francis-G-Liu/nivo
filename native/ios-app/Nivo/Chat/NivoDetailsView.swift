@@ -28,7 +28,6 @@ struct NivoDetailsView: View {
     /// Bumped when the chosen model changes, so the Models row's value redraws (ModelKeys is not observable).
     @State private var modelVersion = 0
     @State private var localFileIndex = LocalFileIndex.shared
-    @State private var showingHub = false
 
     private var isSample: Bool { UserDefaults.standard.bool(forKey: "nivoDetailsSample") }
     private static let lastRow = "details.lastRow"
@@ -45,13 +44,6 @@ struct NivoDetailsView: View {
                     NivoNameRow(mood: status.mood, status: NivoStatusCopy.word(status))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("details.status")
-                    Button {
-                        showingHub = true
-                    } label: {
-                        SettingsRow(title: "Assistant Hub", symbol: "sparkles.rectangle.stack")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("details.hub")
                     // Senses and Memory, one plain row each (the owner, Nov 20 2026: each showed twice
                     // while f1a436ae's cards sat under these rows). Senses holds every sense, its
                     // history and its ask bar; Memory holds the library and its ask bar.
@@ -213,9 +205,6 @@ struct NivoDetailsView: View {
                     Button("Close", systemImage: "xmark") { dismiss() }
                         .accessibilityIdentifier("details.done")
                 }
-            }
-            .sheet(isPresented: $showingHub) {
-                AssistantHubView(openSetup: openSetup, openSession: openSession)
             }
             // Every page under Settings takes the same ground and the same round icons.
             .navigationDestination(for: DetailsRoute.self) { route in
@@ -586,7 +575,7 @@ private struct ConversationsSettingsView: View {
         switch author {
         case .you: return Text("You", tableName: "ConversationSearch")
         case .task: return Text("Task", tableName: "ConversationSearch")
-        case .nivo: return Text(verbatim: "Nivo")
+        case .nivo: return Text(verbatim: AvatarProfileStore.shared.effectiveName)
         case .browser: return Text("Browser", tableName: "ConversationSearch")
         case .agent(let name): return Text(verbatim: name)
         }

@@ -42,10 +42,35 @@ struct AssistantHubView: View {
     @State private var showingCustomize = false
     @State private var showingSettings = false
     @State private var settingsPath = NavigationPath()
+    @State private var nestedSearchJump: ConversationSearchJump?
+    @State private var nestedRevealedEntryIDs: [String: UUID] = [:]
     @Namespace private var tabHighlight
 
     var openSetup: () -> Void
     var openSession: (String, UUID?) -> Void = { _, _ in }
+    var sessionStore: SessionStore = .shared
+    /// Matches NivoApp.usesSessionPreview (active task running or wide iPad layout).
+    var usesSessionPreview: ((String) -> Bool)? = nil
+
+    private func shouldPreviewSession(_ id: String) -> Bool {
+        usesSessionPreview?(id) ?? (id != chat.sessionID && chat.running)
+    }
+
+    private func openNestedSession(_ id: String, entryID: UUID?) {
+        guard sessionStore.session(id) != nil else { return }
+        if shouldPreviewSession(id) {
+            if let entryID {
+                nestedSearchJump = ConversationSearchJump(sessionID: id, entryID: entryID)
+                nestedRevealedEntryIDs[id] = entryID
+            } else {
+                nestedSearchJump = nil
+            }
+            settingsPath.append(DetailsRoute.sessionPreview(id))
+            return
+        }
+        showingSettings = false
+        openSession(id, entryID)
+    }
 
     var body: some View {
         let power = PowerTile.card(model: model)
@@ -73,20 +98,42 @@ struct AssistantHubView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Settings", systemImage: "gearshape") {
+                        settingsPath = NavigationPath()
                         showingSettings = true
                     }
                     .accessibilityIdentifier("hub.settings")
                 }
             }
+            .onAppear {
+                ActionLog.shared.load()
+            }
             .navigationDestination(isPresented: $showingCustomize) {
                 CustomizeAvatarView()
             }
-            .sheet(isPresented: $showingSettings) {
+            .sheet(isPresented: $showingSettings, onDismiss: {
+                nestedSearchJump = nil
+                nestedRevealedEntryIDs.removeAll()
+            }) {
                 NivoDetailsView(
-                    openSetup: openSetup,
-                    openSession: openSession,
+                    openSetup: {
+                        settingsPath = NavigationPath()
+                        settingsPath.append(DetailsRoute.connection)
+                    },
+                    openSession: { id, entryID in openNestedSession(id, entryID: entryID) },
+                    searchJump: nestedSearchJump,
+                    onSearchJumpApplied: { _ in nestedSearchJump = nil },
+                    revealedSearchEntryID: { id in nestedRevealedEntryIDs[id] },
+                    sessionStore: sessionStore,
                     path: $settingsPath
                 )
+                // Handle Memory source links inside this sheet instead of falling through to the
+                // window-level onOpenURL handler, which cannot present a fullScreenCover behind Hub.
+                .environment(\.openURL, OpenURLAction { url in
+                    guard url.scheme == "nivo", url.host() == "session" else { return .systemAction }
+                    guard let id = url.pathComponents.dropFirst().first, sessionStore.session(id) != nil else { return .handled }
+                    openNestedSession(id, entryID: nil)
+                    return .handled
+                })
             }
         }
     }
@@ -314,6 +361,8 @@ struct AssistantHubView: View {
                     }
 
                 Button {
+                    settingsPath = NavigationPath()
+                    settingsPath.append(DetailsRoute.connection)
                     showingSettings = true
                 } label: {
                     Label("Open Setup", systemImage: "arrow.up.right")
@@ -429,7 +478,7 @@ struct AssistantHubView: View {
 
 private struct DualIdentityCard: View {
     var title: LocalizedStringKey
-    var subtitle: String
+    var subtitle: LocalizedStringKey
     var meta: String
     var symbol: String
     var colors: [Color]
@@ -439,7 +488,7 @@ private struct DualIdentityCard: View {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(.white)
-            Text(verbatim: subtitle)
+            Text(subtitle)
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.75))
             Spacer()

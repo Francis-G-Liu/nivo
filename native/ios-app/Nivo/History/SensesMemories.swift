@@ -212,7 +212,12 @@ final class SensesMemories: ObservableObject {
         store()
         AppLog.shared.add("history", "senses memories: \(found.count) interests")
         if SensesUse.shared.learning {
-            Task { await CloudSyncCoordinator.shared.uploadSensesTopics(found) }
+            Task {
+                await CloudSyncCoordinator.shared.uploadSensesTopics(found)
+                if CloudServerStore.shared.syncStyleSignals {
+                    await CloudSyncCoordinator.shared.uploadStyleSignalsIfNeeded()
+                }
+            }
         }
     }
 

@@ -133,3 +133,63 @@ export function sanitizeSummaryLine(text, maxLen = 240) {
   if (PRIVATE_PATTERNS.some((re) => re.test(clean))) return null;
   return clean.slice(0, maxLen);
 }
+
+const SVG_EXT_RE = /\.svg(?:$|[?#&/])/i;
+const SVG_QUERY_RE = /(?:^|[?&])(?:format|fmt|fm|type|ext)=svg(?:$|[&#])/i;
+const TRACKING_IMAGE_RE = /(?:^|[^a-z0-9])(1x1|pixel|tracker|spacer)(?:$|[^a-z0-9])/i;
+const NOISE_IMAGE_RE = /(?:^|[^a-z0-9])(favicon|icon|logo|avatar)(?:$|[^a-z0-9])/i;
+
+function decodeBasicEntities(str) {
+  return String(str || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/gi, "'");
+}
+
+/**
+ * Resolves a candidate image URL against `baseURL` and enforces public HTTPS only.
+ * Rejects data:/blob:/javascript:/about:, SVG assets (including `.svg?...`),
+ * tracking pixels, and optionally icon/logo/avatar assets for `<img>` fallback.
+ */
+export function resolveSafeImageURL(rawURL, baseURL = "", { skipNoiseTokens = false } = {}) {
+  const decoded = decodeBasicEntities(rawURL).trim();
+  if (!decoded) return null;
+  if (/^(?:data|javascript|blob|about|file):/i.test(decoded)) return null;
+
+  let candidate = decoded;
+  if (!/^https?:\/\//i.test(candidate)) {
+    if (candidate.startsWith("//")) {
+      candidate = `https:${candidate}`;
+    } else if (baseURL) {
+      try {
+        candidate = new URL(candidate, baseURL).toString();
+      } catch {
+        return null;
+      }
+    } else {
+      return null;
+    }
+  }
+
+  let parsed;
+  try {
+    parsed = assertPublicHttpsURL(candidate);
+  } catch {
+    return null;
+  }
+
+  const pathAndQuery = `${parsed.pathname}${parsed.search}${parsed.hash}`.toLowerCase();
+  if (SVG_EXT_RE.test(pathAndQuery) || pathAndQuery.includes("svg+xml") || SVG_QUERY_RE.test(parsed.search)) {
+    return null;
+  }
+  if (TRACKING_IMAGE_RE.test(pathAndQuery)) {
+    return null;
+  }
+  if (skipNoiseTokens && NOISE_IMAGE_RE.test(pathAndQuery)) {
+    return null;
+  }
+
+  return parsed.toString();
+}

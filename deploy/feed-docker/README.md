@@ -1,6 +1,6 @@
 # Nivo Feed & Connector Server (Windows Docker)
 
-Self-hosted backend for Nivo's **50/25 Feed buffer**, **Senses-driven autonomous interest learning**, **server-hosted MCP connectors** (with autonomous read-only patrol and one-time iPhone write approvals), **Main Chat proactive message queue (SSE + pull/ACK)**, and **Bark lock-screen push notifications** (no Apple Developer account required).
+Self-hosted backend for Nivo's **500/25 Feed buffer** (Simplified Chinese authoring with hero images and learned reading style), **Senses-driven autonomous interest & style learning**, **server-hosted MCP connectors** (with autonomous read-only patrol and one-time iPhone write approvals), **Main Chat proactive message queue (SSE + pull/ACK)**, and **Bark lock-screen push notifications** (no Apple Developer account required).
 
 ## One-Line Automated Install (Hosted on GitHub)
 

@@ -45,6 +45,50 @@
         }
       }
     },
+    "Based on %lld samples" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on %lld samples"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 %lld 条脱敏样本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基於 %lld 條去識別化樣本"
+          }
+        }
+      }
+    },
+    "Bearer API Token" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearer API Token"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearer API Token"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearer API Token"
+          }
+        }
+      }
+    },
     "Change" : {
       "localizations" : {
         "en" : {
@@ -89,6 +133,94 @@
         }
       }
     },
+    "Clear Learned Style on Server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Learned Style on Server"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除服务器上的语言风格学习"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除伺服器上的語言風格學習"
+          }
+        }
+      }
+    },
+    "Clear Senses Learning on Server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Senses Learning on Server"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除服务器上的屏幕感知学习数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除伺服器上的螢幕感知學習資料"
+          }
+        }
+      }
+    },
+    "Cleared Senses topics on server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared Senses topics on server."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除服务器上的屏幕感知主题。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除伺服器上的螢幕感知主題。"
+          }
+        }
+      }
+    },
+    "Cleared learned style on server." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared learned style on server."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除服务器上的语言风格画像。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除伺服器上的語言風格畫像。"
+          }
+        }
+      }
+    },
     "Cloud Server" : {
       "localizations" : {
         "en" : {
@@ -111,6 +243,50 @@
         }
       }
     },
+    "Cloud server is not configured." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud server is not configured."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未配置云服务器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未設定雲端伺服器。"
+          }
+        }
+      }
+    },
+    "Connected · Feed pool %lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected · Feed pool %lld/%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接 · 动态缓冲池 %lld/%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已連線 · 動態緩衝池 %lld/%lld"
+          }
+        }
+      }
+    },
     "Create Space" : {
       "localizations" : {
         "en" : {
@@ -129,6 +305,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建立空間"
+          }
+        }
+      }
+    },
+    "Feed pool: %lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed pool: %lld/%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动态缓冲池：%lld/%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動態緩衝池：%lld/%lld"
+          }
+        }
+      }
+    },
+    "Formatting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formatting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排版偏好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排版偏好"
           }
         }
       }
@@ -167,6 +387,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過捷徑讀取健康"
+          }
+        }
+      }
+    },
+    "Invalid server URL." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid server URL."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器地址无效。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器位址無效。"
           }
         }
       }
@@ -237,6 +479,28 @@
         }
       }
     },
+    "No learned style profile yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No learned style profile yet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无已学习的语言风格画像。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫無已學習的語言風格畫像。"
+          }
+        }
+      }
+    },
     "Pin" : {
       "localizations" : {
         "en" : {
@@ -259,6 +523,116 @@
         }
       }
     },
+    "Pull Next 25 Stories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Next 25 Stories"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即拉取 25 条新动态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即拉取 25 則新動態"
+          }
+        }
+      }
+    },
+    "Pulled latest feed batch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulled latest feed batch."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拉取最新动态批次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拉取最新動態批次。"
+          }
+        }
+      }
+    },
+    "Reading Preference" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading Preference"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读偏好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閱讀偏好"
+          }
+        }
+      }
+    },
+    "Same Wi-Fi supports HTTP via local networking. Outside your home network, use Tailscale or Cloudflare Tunnel HTTPS. Token is stored in Keychain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same Wi-Fi supports HTTP via local networking. Outside your home network, use Tailscale or Cloudflare Tunnel HTTPS. Token is stored in Keychain."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一 Wi-Fi 下可直接通过局域网 HTTP 连接；出门在外请使用 Tailscale 或 Cloudflare Tunnel HTTPS。Token 保存在钥匙串中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一 Wi-Fi 下可直接透過區域網路 HTTP 連線；外出時請使用 Tailscale 或 Cloudflare Tunnel HTTPS。Token 儲存在鑰匙圈中。"
+          }
+        }
+      }
+    },
+    "Server Connectors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server Connectors"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器连接器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器連接器"
+          }
+        }
+      }
+    },
     "Side Chats" : {
       "localizations" : {
         "en" : {
@@ -277,6 +651,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "旁聊"
+          }
+        }
+      }
+    },
+    "Style Profile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style Profile"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言风格画像"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言風格畫像"
+          }
+        }
+      }
+    },
+    "Sync Conversation Style for Feed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync Conversation Style for Feed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步对话风格以定制动态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步對話風格以定製動態"
           }
         }
       }
@@ -575,6 +993,28 @@
         }
       }
     },
+    "Tone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语气"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語氣"
+          }
+        }
+      }
+    },
     "Unpin" : {
       "localizations" : {
         "en" : {
@@ -593,6 +1033,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消置頂"
+          }
+        }
+      }
+    },
+    "Uploads up to 30 recent non-private prompts and Senses topics to tailor your feed's Chinese style. Assistant replies, tool outputs, and secrets are never sent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploads up to 30 recent non-private prompts and Senses topics to tailor your feed's Chinese style. Assistant replies, tool outputs, and secrets are never sent."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅上传最近最多 30 条非隐私提问和屏幕感知主题，用于分析你的中文动态语言风格；绝不上传助手回复、工具输出或任何密码/密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅上傳最近最多 30 則非隱私提問與螢幕感知主題，用於分析你的中文動態語言風格；絕不上傳助手回覆、工具輸出或任何密碼/金鑰。"
+          }
+        }
+      }
+    },
+    "Use Cloud Feed & Connectors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Cloud Feed & Connectors"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用云端动态与连接器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用雲端動態與連接器"
+          }
+        }
+      }
+    },
+    "Vocabulary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vocabulary"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用词特征"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用詞特徵"
+          }
+        }
+      }
+    },
+    "Windows Docker Server" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Docker Server"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Docker 服务器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows Docker 伺服器"
           }
         }
       }

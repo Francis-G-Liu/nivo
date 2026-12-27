@@ -67,6 +67,15 @@ export function openStore(dataDir) {
       digest TEXT UNIQUE NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS style_signals (
+      id TEXT PRIMARY KEY,
+      source TEXT NOT NULL CHECK (source IN ('chat', 'senses')),
+      text TEXT NOT NULL,
+      occurred_at INTEGER NOT NULL,
+      digest TEXT UNIQUE NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_style_signals_occurred ON style_signals(occurred_at DESC);
+
     CREATE TABLE IF NOT EXISTS connectors (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -283,7 +292,47 @@ export function openStore(dataDir) {
     clearSensesLearning() {
       const ev = db.prepare("DELETE FROM senses_events").run().changes;
       const topics = db.prepare("DELETE FROM interest_topics WHERE origin = 'senses'").run().changes;
-      return { events_deleted: ev, topics_deleted: topics };
+      const styleSignals = db.prepare("DELETE FROM style_signals WHERE source = 'senses'").run().changes;
+      return { events_deleted: ev, topics_deleted: topics, style_signals_deleted: styleSignals };
+    },
+
+    // --- Language style learning ---
+    insertStyleSignal(signal, nowMs = Date.now()) {
+      const source = signal?.source;
+      if (source !== "chat" && source !== "senses") return false;
+      const text = String(signal?.text || "").trim();
+      if (!text) return false;
+      const digest = crypto.createHash("sha256").update(`${source}|${text.toLowerCase()}`).digest("hex").slice(0, 24);
+      const id = "st-" + digest.slice(0, 12);
+      const res = db.prepare(`
+        INSERT OR IGNORE INTO style_signals(id, source, text, occurred_at, digest)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(id, source, text, signal.occurred_at || nowMs, digest);
+      return res.changes > 0;
+    },
+    countStyleSignals() {
+      return db.prepare("SELECT COUNT(*) AS c FROM style_signals").get().c;
+    },
+    recentStyleSignals(limit = 30) {
+      return db.prepare("SELECT * FROM style_signals ORDER BY occurred_at DESC LIMIT ?").all(limit);
+    },
+    getStyleProfile() {
+      const raw = this.getMeta("style_profile_json");
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    },
+    setStyleProfile(profile) {
+      this.setMeta("style_profile_json", JSON.stringify(profile));
+    },
+    clearStyleLearning() {
+      const signalsDeleted = db.prepare("DELETE FROM style_signals").run().changes;
+      const profileCleared = db.prepare("DELETE FROM meta WHERE key = 'style_profile_json'").run().changes > 0;
+      db.prepare("DELETE FROM meta WHERE key = 'style_signals_pending'").run();
+      return { signals_deleted: signalsDeleted, profile_cleared: profileCleared };
     },
 
     // --- Connectors ---

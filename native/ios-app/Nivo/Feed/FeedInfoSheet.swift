@@ -92,6 +92,9 @@ struct FeedInfoSheet: View {
             Button {
                 profiles.dampen(topicIDs: story.topics.map(\.id))
                 store.hide(story.id)
+                if !store.isSample {
+                    CloudSyncCoordinator.shared.sendFeedback(story: story, kind: "not_interested")
+                }
                 dismiss()
             } label: {
                 Label("Not Interested", systemImage: "hand.thumbsdown")
@@ -106,6 +109,9 @@ struct FeedInfoSheet: View {
 
             Button {
                 store.hide(story.id)
+                if !store.isSample {
+                    CloudSyncCoordinator.shared.sendFeedback(story: story, kind: "hide")
+                }
                 dismiss()
             } label: {
                 Label("Hide This Story", systemImage: "eye.slash")

@@ -47,12 +47,16 @@ final class FeedEngine {
         self.now = now
     }
 
-    var canRun: Bool { model.canRun }
+    var canRun: Bool { model.canRun || CloudServerStore.shared.isConfigured }
 
     // MARK: Starting and stopping
 
     /// The owner's tap: build now, even when the feed is fresh.
     func refresh(language: String = AppLocalization.language, rebuildProfile: Bool = false) {
+        if CloudServerStore.shared.isConfigured && !store.isSample {
+            startCloudPull(reason: "open", language: language)
+            return
+        }
         start(force: true, rebuildProfile: rebuildProfile, language: language)
     }
 
@@ -62,7 +66,7 @@ final class FeedEngine {
         guard !isRunning, !store.isSample else { return }
         if CloudServerStore.shared.isConfigured {
             if store.stories.isEmpty || CloudServerStore.shared.shouldPullFreshOpenBatch(now: now()) {
-                Task { await pullCloudBatch(reason: "open", language: language) }
+                startCloudPull(reason: "open", language: language)
             }
             return
         }
@@ -80,46 +84,105 @@ final class FeedEngine {
     }
 
     /// Pulls 25 unseen stories from the self-hosted Windows Docker server.
-    /// Persists locally FIRST, then sends ACK (which triggers the server's 50-item watermark refill).
+    /// Downloads hero images, persists locally FIRST, then sends ACK (which triggers the server's 500-item watermark refill).
     func pullCloudBatch(reason: String, language: String = AppLocalization.language) async {
-        guard !store.isSample, let client = CloudSyncCoordinator.shared.currentClient() else { return }
+        guard !store.isSample else { return }
         if reason == "paginate" {
-            guard !isLoadingMore, !isRunning else { return }
+            guard !isLoadingMore, !isRunning, let client = CloudSyncCoordinator.shared.currentClient() else { return }
             isLoadingMore = true
-        } else {
-            guard !isRunning else { return }
-            isRunning = true
-            stage = .reading(done: 0, total: 25)
-            problem = nil
+            defer { isLoadingMore = false }
+            await fetchAndStoreCloudBatch(client: client, reason: reason, language: language, run: nil)
+            return
         }
-        defer {
-            if reason == "paginate" { isLoadingMore = false }
-            else { isRunning = false; stage = nil }
+        guard !isRunning else { return }
+        startCloudPull(reason: reason, language: language)
+        await task?.value
+    }
+
+    private func startCloudPull(reason: String, language: String) {
+        guard !store.isSample, !isRunning, CloudServerStore.shared.isConfigured else { return }
+        problem = nil
+        isRunning = true
+        stage = .reading(done: 0, total: 25)
+        let run = UUID()
+        runID = run
+        task = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if self.runID == run {
+                    self.isRunning = false
+                    self.stage = nil
+                    self.task = nil
+                }
+            }
+            guard let client = CloudSyncCoordinator.shared.currentClient() else { return }
+            await self.fetchAndStoreCloudBatch(client: client, reason: reason, language: language, run: run)
         }
+    }
+
+    private func fetchAndStoreCloudBatch(client: CloudSyncClient, reason: String, language: String, run: UUID?) async {
         do {
-            let response = try await client.pullFeed(limit: 25, reason: reason)
+            let response = try await client.pullFeed(limit: 25, reason: reason, language: language)
+            if let run { try check(run) }
+            if Task.isCancelled { return }
             let moment = now()
             let mapped = response.items.compactMap { $0.toFeedStory(now: moment) }
             guard !mapped.isEmpty else {
                 canPaginateCloud = false
                 return
             }
+            if let run { setStage(.pictures, run: run) }
+            let stories = await prepareCloudImages(mapped: mapped, preserveExisting: reason == "paginate")
+            if let run { try check(run) }
+            if Task.isCancelled { return }
             if reason == "paginate" {
-                _ = store.appendStories(mapped, now: moment)
+                _ = store.appendStories(stories, now: moment)
             } else {
-                store.replace(stories: mapped, brief: store.brief, language: language, now: moment)
+                store.replace(stories: stories, brief: store.brief, language: language, now: moment)
                 CloudServerStore.shared.lastOpenPullAt = moment
             }
             canPaginateCloud = true
             // ACK strictly after persisting locally so interrupted pulls never lose stories.
             try? await client.ackFeed(itemIDs: response.items.map(\.id))
             CloudServerStore.shared.lastError = nil
+        } catch is CancellationError {
+            // Stopped from the page: keep saved stories and say nothing.
         } catch {
+            if let run, (Task.isCancelled || runID != run) { return }
+            if Task.isCancelled { return }
             CloudServerStore.shared.lastError = error.localizedDescription
             if reason != "paginate" {
                 problem = .network
             }
         }
+    }
+
+    private func prepareCloudImages(mapped: [FeedStory], preserveExisting: Bool) async -> [FeedStory] {
+        guard preserveExisting && !store.stories.isEmpty else {
+            let prepared = await images.prepare(stories: mapped, cache: FeedPaths.images)
+            return prepared.isEmpty ? mapped : prepared
+        }
+        // FeedImages.prepare prunes files not referenced by its input array. Pass lightweight
+        // placeholders for already-loaded stories so pagination never deletes their cached images
+        // and does not re-request missing site icons.
+        let keepPlaceholders: [FeedStory] = store.stories.map { existing in
+            var copy = existing
+            copy.images = existing.images.filter { $0.localFile != nil }
+            if copy.source.iconFile == nil {
+                copy.source.url = ""
+            }
+            return copy
+        }
+        let combined = keepPlaceholders + mapped
+        let prepared = await images.prepare(stories: combined, cache: FeedPaths.images)
+        let extracted: [FeedStory]
+        if prepared.count == combined.count {
+            extracted = Array(prepared.suffix(mapped.count))
+        } else {
+            let newIDs = Set(mapped.map(\.id))
+            extracted = prepared.filter { newIDs.contains($0.id) }
+        }
+        return extracted.isEmpty ? mapped : extracted
     }
 
     func cancel() {

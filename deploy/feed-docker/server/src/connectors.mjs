@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { assertPublicHttpsURL, decryptSecret, encryptSecret } from "./security.mjs";
-import { completeLLM } from "./feed-worker.mjs";
+import { assertPublicHttpsURL, decryptSecret, encryptSecret, resolveSafeImageURL } from "./security.mjs";
+import { completeLLM, formatStyleGuideForPrompt } from "./feed-worker.mjs";
 
 /**
  * Minimal Streamable HTTP MCP JSON-RPC client.
@@ -179,9 +179,22 @@ export function createConnectorManager({ store, keyBuf, config, notifier, onMess
     }
     if (observations.length === 0) return { feed_items: [], alerts: [], next_cursor: cursor };
 
+    const styleProfile = store.getStyleProfile();
     return completeLLM(config, {
-      system: "Triage new connector updates into: feed_items (nice-to-know summaries) and alerts (important/urgent items to proactively send into the user's Main Chat without asking). Never invent links. Return JSON: {\"feed_items\":[{\"id\":\"...\",\"headline\":\"...\",\"lead\":\"...\",\"summary\":\"...\",\"url\":\"https://...\",\"emoji\":\"🔌\"}],\"alerts\":[{\"dedup_key\":\"...\",\"title\":\"...\",\"text\":\"...\",\"scheduled_task_id\":null,\"summary\":\"...\"}],\"next_cursor\":{}}",
-      prompt: JSON.stringify({ connector: row.name, language: config.feedLanguage || "zh-Hans", observations, previous_cursor: cursor }),
+      system: [
+        "Triage new connector updates into: feed_items (nice-to-know summaries) and alerts (important/urgent items to proactively send into the user's Main Chat without asking).",
+        "MANDATORY LANGUAGE: ALL `headline`, `lead`, `summary`, `title`, and `text` fields MUST be written in natural Simplified Chinese (简体中文), even when tool outputs are in English or another language.",
+        "Never invent links or image URLs; only set `hero_url` if a public HTTPS image URL appears in the tool output.",
+        formatStyleGuideForPrompt(styleProfile),
+        'Return JSON: {"feed_items":[{"id":"...","headline":"简体中文标题","lead":"简体中文导语","summary":"简体中文摘要","url":"https://...","hero_url":"https://...","emoji":"🔌"}],"alerts":[{"dedup_key":"...","title":"简体中文标题","text":"简体中文正文","scheduled_task_id":null,"summary":"简体中文摘要"}],"next_cursor":{}}',
+      ].join("\n\n"),
+      prompt: JSON.stringify({
+        connector: row.name,
+        language: "zh-Hans",
+        style_profile: styleProfile || null,
+        observations,
+        previous_cursor: cursor,
+      }),
     }, fetchImpl);
   }
 
@@ -201,6 +214,10 @@ export function createConnectorManager({ store, keyBuf, config, notifier, onMess
         for (const item of decision.feed_items || []) {
           const fallbackURL = `https://nivo.local/connector/${encodeURIComponent(row.id)}/${encodeURIComponent(item.id || crypto.randomUUID())}`;
           const rawURL = item.url && item.url.startsWith("https://") ? item.url : fallbackURL;
+          const heroURL =
+            resolveSafeImageURL(item.hero_url, rawURL, { skipNoiseTokens: false }) ||
+            resolveSafeImageURL(item.image_url, rawURL, { skipNoiseTokens: false }) ||
+            null;
           const ok = store.insertFeedItem({
             id: item.id ? `conn-${row.id}-${item.id}` : undefined,
             url: rawURL,
@@ -214,6 +231,7 @@ export function createConnectorManager({ store, keyBuf, config, notifier, onMess
             source_type: "connector",
             connector_id: row.id,
             published_at: new Date(nowFn()).toISOString(),
+            hero_url: heroURL,
             topics: [row.name],
             body: [{ id: "b1", kind: "paragraph", text: String(item.summary || item.lead || "") }],
             emoji: item.emoji || "🔌",

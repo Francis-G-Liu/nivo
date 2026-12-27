@@ -398,7 +398,7 @@ private struct FeedStoryRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     FeedSourceCard(source: story.source, date: story.displayDate)
                         .accessibilityIdentifier("feed.source.\(story.id)")
-                    if let hero = story.heroImage {
+                    if let hero = story.heroImage, hero.localFile != nil || hero.remoteURL.hasPrefix("sample://") {
                         FeedPicture(image: hero, aspect: 16 / 9)
                             .padding(.top, 2)
                     }
@@ -441,6 +441,9 @@ private struct FeedStoryRow: View {
                 let liked = store.toggleLike(story.id)
                 let delta = liked ? 0.08 : -0.08
                 profiles.adjustFeedback(topicIDs: story.topics.map(\.id), by: delta)
+                if liked && !store.isSample {
+                    CloudSyncCoordinator.shared.sendFeedback(story: story, kind: "like")
+                }
             } label: {
                 Image(systemName: story.liked ? "heart.fill" : "heart")
                     .font(.system(size: 17, weight: .medium))

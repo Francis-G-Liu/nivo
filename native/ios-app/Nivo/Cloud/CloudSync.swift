@@ -42,8 +42,9 @@ struct CloudFeedItem: Codable, Sendable {
             iconFile: nil
         )
         let imgs: [FeedImage] = hero_url.flatMap { remote in
-            remote.hasPrefix("https://")
-                ? [FeedImage(id: "hero", remoteURL: remote, localFile: nil, alt: nil, isHero: true)]
+            let trimmed = remote.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.hasPrefix("https://")
+                ? [FeedImage(id: "hero", remoteURL: trimmed, localFile: nil, alt: nil, isHero: true)]
                 : nil
         } ?? []
         let blocks: [FeedBlock] = (body ?? []).enumerated().map { idx, b in
@@ -113,6 +114,68 @@ struct CloudProactiveMessage: Codable, Identifiable, Sendable {
 
 struct CloudMessagesPullResponse: Codable, Sendable {
     var messages: [CloudProactiveMessage]
+}
+
+struct CloudStyleProfile: Codable, Sendable, Equatable {
+    var tone: String?
+    var reading_preference: String?
+    var vocabulary_notes: [String]?
+    var formatting_rules: [String]?
+    var summary: String?
+    var updated_at: String?
+    var sample_count: Int?
+
+    var hasContent: Bool {
+        !(summary ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !(tone ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !(reading_preference ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !(vocabulary_notes ?? []).isEmpty
+            || !(formatting_rules ?? []).isEmpty
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case tone, reading_preference, vocabulary_notes, formatting_rules, summary, updated_at, sample_count
+    }
+
+    init(tone: String? = nil,
+         reading_preference: String? = nil,
+         vocabulary_notes: [String]? = nil,
+         formatting_rules: [String]? = nil,
+         summary: String? = nil,
+         updated_at: String? = nil,
+         sample_count: Int? = nil) {
+        self.tone = tone
+        self.reading_preference = reading_preference
+        self.vocabulary_notes = vocabulary_notes
+        self.formatting_rules = formatting_rules
+        self.summary = summary
+        self.updated_at = updated_at
+        self.sample_count = sample_count
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tone = try? c.decodeIfPresent(String.self, forKey: .tone)
+        reading_preference = try? c.decodeIfPresent(String.self, forKey: .reading_preference)
+        summary = try? c.decodeIfPresent(String.self, forKey: .summary)
+        sample_count = try? c.decodeIfPresent(Int.self, forKey: .sample_count)
+        if let list = try? c.decodeIfPresent([String].self, forKey: .vocabulary_notes) {
+            vocabulary_notes = list
+        } else if let single = try? c.decodeIfPresent(String.self, forKey: .vocabulary_notes), !single.isEmpty {
+            vocabulary_notes = [single]
+        }
+        if let list = try? c.decodeIfPresent([String].self, forKey: .formatting_rules) {
+            formatting_rules = list
+        } else if let single = try? c.decodeIfPresent(String.self, forKey: .formatting_rules), !single.isEmpty {
+            formatting_rules = [single]
+        }
+        if let str = try? c.decodeIfPresent(String.self, forKey: .updated_at) {
+            updated_at = str
+        } else if let ms = try? c.decodeIfPresent(Double.self, forKey: .updated_at), ms > 0 {
+            let seconds = ms > 10_000_000_000 ? ms / 1000 : ms
+            updated_at = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: seconds))
+        }
+    }
 }
 
 struct CloudRemoteTool: Codable, Identifiable, Sendable {
@@ -196,7 +259,10 @@ final class CloudServerStore {
     static let urlKey = "cloud.server.url"
     static let tokenKeychainAccount = "cloud.server.apiToken"
     static let lastOpenPullKey = "cloud.server.lastOpenPullAt"
+    static let syncStyleKey = "cloud.server.syncStyleSignals"
+    static let lastStyleUploadKey = "cloud.server.lastStyleUploadAt"
     static let refreshGraceSeconds: TimeInterval = 10 * 60
+    static let styleUploadThrottleSeconds: TimeInterval = 30 * 60
 
     var enabled: Bool {
         didSet { UserDefaults.standard.set(enabled, forKey: Self.enabledKey) }
@@ -223,8 +289,21 @@ final class CloudServerStore {
             }
         }
     }
+    var syncStyleSignals: Bool {
+        didSet { UserDefaults.standard.set(syncStyleSignals, forKey: Self.syncStyleKey) }
+    }
+    var lastStyleUploadAt: Date? {
+        didSet {
+            if let lastStyleUploadAt {
+                UserDefaults.standard.set(lastStyleUploadAt.timeIntervalSince1970, forKey: Self.lastStyleUploadKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: Self.lastStyleUploadKey)
+            }
+        }
+    }
 
     var remoteConnectors: [CloudRemoteConnector] = []
+    var styleProfile: CloudStyleProfile?
     var lastHealth: CloudHealthResponse?
     var lastError: String?
 
@@ -239,6 +318,9 @@ final class CloudServerStore {
         }
         let ts = UserDefaults.standard.double(forKey: Self.lastOpenPullKey)
         lastOpenPullAt = ts > 0 ? Date(timeIntervalSince1970: ts) : nil
+        syncStyleSignals = UserDefaults.standard.object(forKey: Self.syncStyleKey) as? Bool ?? true
+        let styleTS = UserDefaults.standard.double(forKey: Self.lastStyleUploadKey)
+        lastStyleUploadAt = styleTS > 0 ? Date(timeIntervalSince1970: styleTS) : nil
     }
 
     var normalizedBaseURL: URL? {
@@ -320,8 +402,12 @@ struct CloudSyncClient: Sendable {
         try await send(request("/health", timeout: 10), as: CloudHealthResponse.self)
     }
 
-    func pullFeed(limit: Int = 25, reason: String = "open") async throws -> CloudFeedPullResponse {
-        let body = try JSONSerialization.data(withJSONObject: ["limit": limit, "reason": reason])
+    func pullFeed(limit: Int = 25, reason: String = "open", language: String = AppLocalization.language) async throws -> CloudFeedPullResponse {
+        let body = try JSONSerialization.data(withJSONObject: [
+            "limit": limit,
+            "reason": reason,
+            "language": language,
+        ])
         return try await send(request("/feed/pull", method: "POST", body: body), as: CloudFeedPullResponse.self)
     }
 
@@ -329,6 +415,54 @@ struct CloudSyncClient: Sendable {
         guard !itemIDs.isEmpty else { return }
         let body = try JSONSerialization.data(withJSONObject: ["item_ids": itemIDs])
         _ = try await send(request("/feed/ack", method: "POST", body: body), as: AckResponse.self)
+    }
+
+    func sendFeedback(topicID: String?, kind: String, url: String?) async throws {
+        var payload: [String: Any] = ["kind": kind]
+        if let topicID, !topicID.isEmpty { payload["topic_id"] = topicID }
+        if let url, !url.isEmpty { payload["url"] = url }
+        let body = try JSONSerialization.data(withJSONObject: payload)
+        let req = request("/feed/feedback", method: "POST", body: body)
+        let (_, response) = try await session.data(for: req)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw CloudSyncError.badStatus(http.statusCode, "Feedback failed")
+        }
+    }
+
+    func uploadStyleSignals(_ signals: [[String: Any]]) async throws {
+        guard !signals.isEmpty else { return }
+        let body = try JSONSerialization.data(withJSONObject: ["signals": signals])
+        let req = request("/style/signals", method: "POST", body: body)
+        let (_, response) = try await session.data(for: req)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw CloudSyncError.badStatus(http.statusCode, "Style signals upload failed")
+        }
+    }
+
+    func fetchStyleProfile() async throws -> CloudStyleProfile? {
+        let req = request("/style/profile", timeout: 15)
+        let (data, response) = try await session.data(for: req)
+        guard let http = response as? HTTPURLResponse else {
+            throw CloudSyncError.badStatus(0, "Invalid response")
+        }
+        guard (200...299).contains(http.statusCode) else {
+            if http.statusCode == 404 { return nil }
+            let msg = String(data: data, encoding: .utf8)?.prefix(200) ?? ""
+            throw CloudSyncError.badStatus(http.statusCode, String(msg))
+        }
+        if let wrapped = try? JSONDecoder().decode(StyleProfileEnvelope.self, from: data),
+           let profile = wrapped.profile {
+            return profile
+        }
+        return try JSONDecoder().decode(CloudStyleProfile.self, from: data)
+    }
+
+    func clearStyleProfile() async throws {
+        let req = request("/style/profile", method: "DELETE")
+        let (_, response) = try await session.data(for: req)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw CloudSyncError.badStatus(http.statusCode, "Clear style profile failed")
+        }
     }
 
     func uploadSensesEvents(_ events: [[String: Any]]) async throws {
@@ -378,6 +512,7 @@ struct CloudSyncClient: Sendable {
     }
 
     private struct AckResponse: Codable { var acked: Int? }
+    private struct StyleProfileEnvelope: Codable { var profile: CloudStyleProfile? }
 }
 
 // MARK: - Coordinator (Rule B Main Chat Queue + SSE + Senses Sync)
@@ -410,6 +545,9 @@ final class CloudSyncCoordinator {
             }
             if CloudServerStore.shared.shouldPullFreshOpenBatch() {
                 await FeedEngine.shared.pullCloudBatch(reason: "open")
+            }
+            if CloudServerStore.shared.syncStyleSignals {
+                await uploadStyleSignalsIfNeeded(sessionStore: sessionStore, force: false)
             }
         }
     }
@@ -562,6 +700,96 @@ final class CloudSyncCoordinator {
         guard let client = currentClient() else { return }
         try? await client.clearSensesLearning()
     }
+
+    func sendFeedback(story: FeedStory, kind: String) {
+        guard CloudServerStore.shared.isConfigured, !FeedStore.shared.isSample, let client = currentClient() else { return }
+        let normalizedURL = FeedURL.normalized(story.source.url) ?? story.source.url
+        let topicID = story.topics.first?.id
+        Task {
+            try? await client.sendFeedback(topicID: topicID, kind: kind, url: normalizedURL)
+        }
+    }
+
+    private static let styleSecretMarkers = [
+        #"(?i)(sk-[a-z0-9]{10,}|ghp_[a-z0-9]{10,}|gho_[a-z0-9]{10,}|xox[baprs]-[a-z0-9\-]{10,}|bearer\s+[a-z0-9._\-]{12,}|api[_\s-]?key|secret[_\s-]?key|access[_\s-]?token|private[_\s-]?key)"#,
+        #"(?i)(密码|口令|密钥|私钥|令牌|password|passcode|otp|2fa|verification\s+code|验证码|校验码)"#,
+    ]
+
+    private static func isSafeForStyleUpload(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 2 else { return false }
+        guard !HomeShortcuts.isPrivate(trimmed) else { return false }
+        return !styleSecretMarkers.contains { trimmed.range(of: $0, options: .regularExpression) != nil }
+    }
+
+    /// Collects sanitized owner prompts (never assistant text, tool outputs, or secrets) and
+    /// abstract Senses topics to learn the owner's Chinese reading/writing style on the server.
+    func uploadStyleSignalsIfNeeded(sessionStore: SessionStore = .shared, force: Bool = false) async {
+        let store = CloudServerStore.shared
+        guard store.isConfigured, store.syncStyleSignals, let client = currentClient() else { return }
+        let now = Date()
+        if !force, let last = store.lastStyleUploadAt,
+           now.timeIntervalSince(last) < CloudServerStore.styleUploadThrottleSeconds {
+            return
+        }
+
+        let iso = ISO8601DateFormatter()
+        var signals: [[String: Any]] = []
+
+        let eligibleSessions = sessionStore.sessions
+            .filter { $0.kind == .nivo && $0.archived == nil }
+            .sorted { $0.updated > $1.updated }
+        var chatCount = 0
+        outer: for session in eligibleSessions {
+            for entry in session.entries.reversed() {
+                guard case .you(let text, _) = entry.kind else { continue }
+                let cleaned = text
+                    .replacingOccurrences(of: "\n", with: " ")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard Self.isSafeForStyleUpload(cleaned) else { continue }
+                signals.append([
+                    "source": "chat",
+                    "text": String(cleaned.prefix(240)),
+                    "occurred_at": iso.string(from: entry.at),
+                ])
+                chatCount += 1
+                if chatCount >= 30 { break outer }
+            }
+        }
+
+        if SensesUse.shared.learning {
+            let sensesTopics = SensesMemories.shared.topics
+                .sorted { $0.learnedAt > $1.learnedAt }
+                .prefix(12)
+            for topic in sensesTopics {
+                let cleaned = topic.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard Self.isSafeForStyleUpload(cleaned) else { continue }
+                signals.append([
+                    "source": "senses",
+                    "text": String(cleaned.prefix(240)),
+                    "occurred_at": iso.string(from: topic.learnedAt),
+                ])
+            }
+        }
+
+        guard !signals.isEmpty else { return }
+        do {
+            try await client.uploadStyleSignals(signals)
+            store.lastStyleUploadAt = now
+            if let profile = try? await client.fetchStyleProfile() {
+                store.styleProfile = profile
+            }
+        } catch {
+            store.lastError = error.localizedDescription
+        }
+    }
+
+    func clearStyleProfileOnServer() async throws {
+        guard let client = currentClient() else { throw CloudSyncError.notConfigured }
+        try await client.clearStyleProfile()
+        CloudServerStore.shared.styleProfile = nil
+        CloudServerStore.shared.lastStyleUploadAt = nil
+    }
 }
 
 // MARK: - Remote Connector Tools Adapter
@@ -651,6 +879,47 @@ struct CloudServerSettingsView: View {
             }
 
             Section {
+                Toggle("Sync Conversation Style for Feed", isOn: $store.syncStyleSignals)
+                    .accessibilityIdentifier("cloud.syncStyle")
+                if let profile = store.styleProfile, profile.hasContent {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let summary = profile.summary, !summary.isEmpty {
+                            Text(verbatim: summary)
+                                .font(.subheadline)
+                                .foregroundStyle(Color(.label))
+                        }
+                        if let tone = profile.tone, !tone.isEmpty {
+                            styleRow(label: "Tone", value: tone)
+                        }
+                        if let pref = profile.reading_preference, !pref.isEmpty {
+                            styleRow(label: "Reading Preference", value: pref)
+                        }
+                        if let notes = profile.vocabulary_notes, !notes.isEmpty {
+                            styleRow(label: "Vocabulary", value: notes.joined(separator: "、"))
+                        }
+                        if let rules = profile.formatting_rules, !rules.isEmpty {
+                            styleRow(label: "Formatting", value: rules.joined(separator: "、"))
+                        }
+                        if let count = profile.sample_count {
+                            Text(verbatim: AppLocalization.text(LocalizedStringResource("Based on \(count) samples")))
+                                .font(.caption2)
+                                .foregroundStyle(Color(.tertiaryLabel))
+                        }
+                    }
+                    .padding(.vertical, 2)
+                } else {
+                    Text("No learned style profile yet.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(.secondaryLabel))
+                }
+            } header: {
+                Text("Style Profile").settingsHeader()
+            } footer: {
+                Text("Uploads up to 30 recent non-private prompts and Senses topics to tailor your feed's Chinese style. Assistant replies, tool outputs, and secrets are never sent.")
+                    .settingsFooter()
+            }
+
+            Section {
                 Button {
                     Task { await testConnection() }
                 } label: {
@@ -662,10 +931,14 @@ struct CloudServerSettingsView: View {
                 }
                 .disabled(store.normalizedBaseURL == nil || checking)
 
-                Button("Pull 25 Fresh Feed Stories Now") {
+                Button("Pull Next 25 Stories") {
                     Task {
                         await FeedEngine.shared.pullCloudBatch(reason: "open")
-                        statusMessage = AppLocalization.text("Pulled latest feed batch.")
+                        if let err = store.lastError {
+                            statusMessage = err
+                        } else {
+                            statusMessage = AppLocalization.text("Pulled latest feed batch.")
+                        }
                     }
                 }
                 .disabled(!store.isConfigured)
@@ -677,11 +950,29 @@ struct CloudServerSettingsView: View {
                     }
                 }
                 .disabled(!store.isConfigured)
+
+                Button("Clear Learned Style on Server", role: .destructive) {
+                    Task {
+                        do {
+                            try await CloudSyncCoordinator.shared.clearStyleProfileOnServer()
+                            statusMessage = AppLocalization.text("Cleared learned style on server.")
+                        } catch {
+                            store.lastError = error.localizedDescription
+                            statusMessage = error.localizedDescription
+                        }
+                    }
+                }
+                .disabled(!store.isConfigured)
             } header: {
                 Text("Actions").settingsHeader()
             } footer: {
                 if let msg = statusMessage ?? store.lastError {
                     Text(verbatim: msg).settingsFooter()
+                } else if let feed = store.lastHealth?.feed {
+                    let queued = feed.queued ?? 0
+                    let high = feed.high_water ?? 500
+                    Text(verbatim: AppLocalization.text(LocalizedStringResource("Feed pool: \(queued)/\(high)")))
+                        .settingsFooter()
                 }
             }
 
@@ -693,7 +984,7 @@ struct CloudServerSettingsView: View {
                                 .foregroundStyle(conn.status == "auth_expired" ? Tint.amber : Tint.brandLinkText)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: conn.name).font(.body)
-                                Text(verbatim: "\(conn.status) · \(conn.tools?.count ?? 0) tools")
+                                Text(verbatim: AppLocalization.text(LocalizedStringResource("\(conn.status) · \(conn.tools?.count ?? 0) tools")))
                                     .font(.caption)
                                     .foregroundStyle(Color(.secondaryLabel))
                             }
@@ -706,6 +997,29 @@ struct CloudServerSettingsView: View {
         }
         .navigationTitle(AppLocalization.text("Cloud Server"))
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await refreshStyleProfile()
+        }
+    }
+
+    private func styleRow(label: LocalizedStringResource, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: AppLocalization.text(label))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color(.secondaryLabel))
+            Text(verbatim: value)
+                .font(.caption)
+                .foregroundStyle(Color(.label))
+        }
+    }
+
+    private func refreshStyleProfile() async {
+        guard let client = CloudSyncCoordinator.shared.currentClient() else { return }
+        do {
+            store.styleProfile = try await client.fetchStyleProfile()
+        } catch {
+            // Leave any previously cached readout intact when unreachable.
+        }
     }
 
     private func testConnection() async {
@@ -721,11 +1035,16 @@ struct CloudServerSettingsView: View {
             store.lastHealth = health
             store.lastError = nil
             let queued = health.feed?.queued ?? 0
-            let high = health.feed?.high_water ?? 50
+            let high = health.feed?.high_water ?? 500
             if let conns = try? await client.listRemoteConnectors() {
                 store.remoteConnectors = conns
             }
-            statusMessage = "Connected · Feed pool \(queued)/\(high)"
+            do {
+                store.styleProfile = try await client.fetchStyleProfile()
+            } catch {
+                // Optional endpoint on older servers; keep existing readout if any.
+            }
+            statusMessage = AppLocalization.text(LocalizedStringResource("Connected · Feed pool \(queued)/\(high)"))
         } catch {
             store.lastError = error.localizedDescription
             statusMessage = error.localizedDescription

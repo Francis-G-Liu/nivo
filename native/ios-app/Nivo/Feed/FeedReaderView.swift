@@ -32,7 +32,7 @@ struct FeedReaderView: View {
     private func reader(_ story: FeedStory) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if let hero = story.heroImage {
+                if let hero = story.heroImage, hero.localFile != nil || hero.remoteURL.hasPrefix("sample://") {
                     FeedPicture(image: hero, aspect: 3 / 2)
                 }
                 HStack(alignment: .top, spacing: 12) {
@@ -179,6 +179,9 @@ struct FeedReaderView: View {
             Button {
                 let liked = store.toggleLike(story.id)
                 profiles.adjustFeedback(topicIDs: story.topics.map(\.id), by: liked ? 0.08 : -0.08)
+                if liked && !store.isSample {
+                    CloudSyncCoordinator.shared.sendFeedback(story: story, kind: "like")
+                }
             } label: {
                 Image(systemName: story.liked ? "heart.fill" : "heart")
                     .font(.system(size: 18, weight: .medium))

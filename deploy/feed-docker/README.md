@@ -2,7 +2,25 @@
 
 Self-hosted backend for Nivo's **50/25 Feed buffer**, **Senses-driven autonomous interest learning**, **server-hosted MCP connectors** (with autonomous read-only patrol and one-time iPhone write approvals), **Main Chat proactive message queue (SSE + pull/ACK)**, and **Bark lock-screen push notifications** (no Apple Developer account required).
 
-## Quick Start (Windows + Docker Desktop)
+## One-Line Automated Install (Hosted on GitHub)
+
+**Windows PowerShell** (no `git` or `openssl` required; preserves existing `.env` and `data/` on re-run):
+```powershell
+irm https://raw.githubusercontent.com/Francis-G-Liu/nivo/dev/0.5.3-web-search/deploy/feed-docker/install.ps1 | iex
+```
+
+**Linux / WSL2 / macOS / Git Bash (`wget` or `curl`)**:
+```sh
+wget -qO- https://raw.githubusercontent.com/Francis-G-Liu/nivo/dev/0.5.3-web-search/deploy/feed-docker/install.sh | bash
+```
+Or with `curl`:
+```sh
+curl -fsSL https://raw.githubusercontent.com/Francis-G-Liu/nivo/dev/0.5.3-web-search/deploy/feed-docker/install.sh | bash
+```
+
+Both installers automatically generate random `NIVO_API_TOKEN` and `NIVO_ENCRYPTION_KEY`, prompt for your LLM/proxy/Bark settings (or accept env vars with `NIVO_NONINTERACTIVE=1`), start Docker Compose, wait for `/health`, and print the URL + Token to paste into **Nivo › Settings › Cloud Server**.
+
+## Quick Start (Manual — Windows + Docker Desktop)
 
 1. Copy `.env.example` to `.env` and fill in:
    - `NIVO_API_TOKEN` (any long random string)

@@ -10,7 +10,25 @@ REPO_OWNER="Francis-G-Liu"
 REPO_NAME="nivo"
 NIVO_REF="${NIVO_REF:-dev/0.5.3-web-search}"
 INSTALL_DIR="${NIVO_DIR:-$HOME/nivo-feed}"
-TARBALL_URL="https://codeload.github.com/${REPO_OWNER}/${REPO_NAME}/tar.gz/refs/heads/${NIVO_REF}"
+RAW_BASE="https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${NIVO_REF}/deploy/feed-docker"
+
+FILES=(
+  "docker-compose.yml"
+  ".env.example"
+  "README.md"
+  "searxng/settings.yml"
+  "server/Dockerfile"
+  "server/package.json"
+  "server/src/security.mjs"
+  "server/src/db.mjs"
+  "server/src/notifier.mjs"
+  "server/src/feed-worker.mjs"
+  "server/src/connectors.mjs"
+  "server/src/server.mjs"
+  "server/test/server.test.mjs"
+  "install.sh"
+  "install.ps1"
+)
 
 say() { printf '\033[1;34m[nivo-feed]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[nivo-feed]\033[0m %s\n' "$*" >&2; }
@@ -88,30 +106,18 @@ detect_lan_ip() {
 main() {
   has_cmd docker || die "Docker is not installed. Install Docker Desktop (Windows) or Docker Engine first."
   docker compose version >/dev/null 2>&1 || die "'docker compose' plugin is missing. Please update Docker Desktop / Engine."
-  has_cmd tar || die "'tar' is required."
 
   if [ "${NIVO_SKIP_UP:-0}" != "1" ]; then
     docker info >/dev/null 2>&1 || die "Docker daemon is not running. Start Docker Desktop first and retry."
   fi
 
-  say "Downloading deploy/feed-docker from ${REPO_OWNER}/${REPO_NAME} (${NIVO_REF})..."
-  TMP_DIR="$(mktemp -d)"
-  trap 'rm -rf "$TMP_DIR"' EXIT
-  download_file "$TARBALL_URL" "$TMP_DIR/repo.tar.gz"
-  tar -xzf "$TMP_DIR/repo.tar.gz" -C "$TMP_DIR"
-
-  SRC_DIR="$(find "$TMP_DIR" -maxdepth 3 -type d -path '*/deploy/feed-docker' | head -n 1)"
-  [ -n "$SRC_DIR" ] || die "Could not locate deploy/feed-docker in downloaded archive."
-
-  mkdir -p "$INSTALL_DIR"
-  # Copy updated compose/config/server code while preserving existing .env and data/
-  for item in docker-compose.yml .env.example README.md searxng server install.sh install.ps1; do
-    if [ -e "$SRC_DIR/$item" ]; then
-      rm -rf "${INSTALL_DIR:?}/$item"
-      cp -R "$SRC_DIR/$item" "$INSTALL_DIR/$item"
-    fi
+  say "Downloading deploy/feed-docker files from ${REPO_OWNER}/${REPO_NAME} (${NIVO_REF})..."
+  mkdir -p "$INSTALL_DIR" "$INSTALL_DIR/data/nivo" "$INSTALL_DIR/data/bark"
+  # Fetch only deploy/feed-docker (~40 KB) instead of the whole repository archive; preserves .env and data/
+  for rel in "${FILES[@]}"; do
+    mkdir -p "$INSTALL_DIR/$(dirname "$rel")"
+    download_file "${RAW_BASE}/${rel}" "$INSTALL_DIR/${rel}"
   done
-  mkdir -p "$INSTALL_DIR/data/nivo" "$INSTALL_DIR/data/bark"
   chmod +x "$INSTALL_DIR/install.sh" 2>/dev/null || true
 
   ENV_FILE="$INSTALL_DIR/.env"

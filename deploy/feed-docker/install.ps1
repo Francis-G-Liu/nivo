@@ -11,7 +11,25 @@ $RepoOwner  = "Francis-G-Liu"
 $RepoName   = "nivo"
 $Ref        = if ($env:NIVO_REF) { $env:NIVO_REF } else { "dev/0.5.3-web-search" }
 $InstallDir = if ($env:NIVO_DIR) { $env:NIVO_DIR } else { Join-Path $HOME "nivo-feed" }
-$ZipUrl     = "https://codeload.github.com/$RepoOwner/$RepoName/zip/refs/heads/$Ref"
+$RawBase    = "https://raw.githubusercontent.com/$RepoOwner/$RepoName/$Ref/deploy/feed-docker"
+
+$Files = @(
+    "docker-compose.yml",
+    ".env.example",
+    "README.md",
+    "searxng/settings.yml",
+    "server/Dockerfile",
+    "server/package.json",
+    "server/src/security.mjs",
+    "server/src/db.mjs",
+    "server/src/notifier.mjs",
+    "server/src/feed-worker.mjs",
+    "server/src/connectors.mjs",
+    "server/src/server.mjs",
+    "server/test/server.test.mjs",
+    "install.sh",
+    "install.ps1"
+)
 
 function Write-Info($msg) { Write-Host "[nivo-feed] $msg" -ForegroundColor Cyan }
 function Write-Warn($msg) { Write-Host "[nivo-feed] $msg" -ForegroundColor Yellow }
@@ -72,38 +90,17 @@ if ($env:NIVO_SKIP_UP -ne "1") {
     }
 }
 
-# 2. Download repository archive from GitHub (no git required)
-Write-Info "Downloading deploy/feed-docker from $RepoOwner/$RepoName ($Ref)..."
-$TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("nivo-feed-" + [guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $TmpDir | Out-Null
-try {
-    $ZipPath = Join-Path $TmpDir "repo.zip"
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Invoke-WebRequest -Uri $ZipUrl -OutFile $ZipPath -UseBasicParsing
-
-    $ExtractDir = Join-Path $TmpDir "src"
-    Expand-Archive -Path $ZipPath -DestinationPath $ExtractDir -Force
-
-    $SrcFeedDir = Get-ChildItem -Path $ExtractDir -Directory | Select-Object -First 1 |
-        ForEach-Object { Join-Path $_.FullName "deploy\feed-docker" }
-    if (-not (Test-Path $SrcFeedDir)) {
-        throw "Could not find deploy\feed-docker inside the downloaded archive."
-    }
-
-    # Preserve existing .env and data/ across upgrades
-    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    foreach ($item in @("docker-compose.yml", ".env.example", "README.md", "searxng", "server", "install.sh", "install.ps1")) {
-        $from = Join-Path $SrcFeedDir $item
-        $to   = Join-Path $InstallDir $item
-        if (Test-Path $from) {
-            if (Test-Path $to) { Remove-Item -Path $to -Recurse -Force }
-            Copy-Item -Path $from -Destination $to -Recurse -Force
-        }
-    }
-    New-Item -ItemType Directory -Path (Join-Path $InstallDir "data\nivo") -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $InstallDir "data\bark") -Force | Out-Null
-} finally {
-    if (Test-Path $TmpDir) { Remove-Item -Path $TmpDir -Recurse -Force -ErrorAction SilentlyContinue }
+# 2. Download only deploy/feed-docker files (~40 KB) from GitHub (no git or huge zip required)
+Write-Info "Downloading deploy/feed-docker files from $RepoOwner/$RepoName ($Ref)..."
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $InstallDir "data\nivo") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $InstallDir "data\bark") -Force | Out-Null
+foreach ($rel in $Files) {
+    $dest = Join-Path $InstallDir ($rel -replace "/", "\")
+    $parent = Split-Path -Parent $dest
+    if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    Invoke-WebRequest -Uri "$RawBase/$rel" -OutFile $dest -UseBasicParsing
 }
 
 # 3. Generate .env on first install

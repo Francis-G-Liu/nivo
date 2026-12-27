@@ -21,11 +21,21 @@
       "tintColor": "#303456",
       "category": "utilities",
       "version": "0.5.4",
-      "versionDate": "2026-12-24T15:48:08Z",
-      "versionDescription": "Unsigned local test build from `dev/0.5.3-web-search` (`bab3ee22`).\nChanges since `local-v0.5.4-2963`:\n- **Assistant Hub entry moved to avatar**: Removed the `Assistant Hub` row from Settings (`NivoDetailsView`); tapping the AI avatar on Home or in the chat top bar now opens the 5-tab Assistant Hub directly.\n- **P1 — Memory Source links inside Hub › Settings › Memory**: Added a local `OpenURLAction` on the nested Settings sheet and reused `NivoApp.usesSessionPreview` so links preview immediately in-stack while a task is running (or on wide iPad layouts) instead of waiting for Hub to close. Nested `openSetup` also pushes `DetailsRoute.connection` in-stack.\n- **P2 — Browser `Open Setup`**: Now opens `DetailsRoute.connection` directly instead of stopping at the Settings root.\n- **P3 — Localization & dynamic assistant name**: Fixed `\"Tap to edit\"` lookup (`DualIdentityCard.subtitle` uses `LocalizedStringKey`), added `\"%lld saved\"` and `\"Change\"` translations (`en`, `zh-Hans`, `zh-Hant`), updated `chat.header.details` and search result author labels to use `AvatarProfileStore.shared.effectiveName`, and reverted unrelated Xcode `.xcstrings` formatting churn.\n- **Hub polish**: Loads `ActionLog.shared` on Hub appear, resets `settingsPath` when tapping the Settings gear, and keeps `hubOpen` / `customizationOpen` mutually exclusive.\nVerification:\n- `iPhone 17 Pro` simulator (`iOS 27.0`) unit tests: **22/22 passed** (`HomePageTests` 7/7, `HomePagerTests` 5/5, `NivoMenuTests` 7/7, `SettingsRowLayoutTests` 3/3).\n- Unsigned Release `local` build (`0.5.4 (2964)`, `arm64`) packaged and verified via `package-app.sh` (includes `NivoWidgets.appex` + `NivoTunnel.appex`).\n- Note: External edition remains at `local-v0.5.4-2961` (`source-external.json`). Keep the existing coexisting Nivo install on device.",
-      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2964/Nivo-unsigned.ipa",
-      "size": 137575091,
+      "versionDate": "2026-12-27T07:06:59Z",
+      "versionDescription": "Unsigned **Local** and **External** test builds from `dev/0.5.3-web-search` (`45ebc109`).\nChanges since `local-v0.5.4-2964`:\n- **Self-hosted Windows Docker backend (`deploy/feed-docker/`)**: `searxng` + `nivo-feed-server` (Node 22 + `node:sqlite`) + `bark-server` + optional `cloudflared` tunnel, implementing the 50/25 Feed watermark pool, Senses-driven interest learning, server-hosted MCP connectors with autonomous read-only patrol & one-time iPhone write approvals, and layered Bark/SSE/queue push notifications (no Apple Developer cert required).\n- **Main Chat & Muse-style left sidebar**: Added pinned `Main Chat` (`id=\"main\"`, non-deletable/non-archivable), structured `ProactiveContext` injected into `modelContext`, and rebuilt the 4-section drawer (`Tabs` / `More` / `Channels` / `Side Chats` + bottom floating glass bar). Bottom 6-tab Dock is preserved.\n- **iOS Cloud Sync (`Nivo/Cloud/CloudSync.swift`)**: `Settings › Cloud Server` (Token in Keychain), fresh 25-story open pull (10-min grace window) + infinite scroll pagination (+25) + local-first ACK, sanitized Senses topic upload, proxied server-hosted connector tools with local approval confirmation, foreground SSE + Rule B `pendingMainMessages` queue, and `nivo://chat?session=main&msg=<id>` deep link routing.\nVerification:\n- Server tests (`node --test`): **8/8 passed**.\n- `iPhone 17 Pro` simulator (`iOS 27.0`) tests: **112/112 passed** across 10 suites (`ConnectorTests`, `FeedEngineTests`, `FeedLocalizationTests`, `FeedPageTests`, `FeedStoreTests`, `HomePageTests`, `HomePagerTests`, `NivoMenuTests`, `SessionArchiveTests`, `SettingsRowLayoutTests`).\n- Both Release editions (`0.5.4 (2965)`, `arm64`) packaged and verified via `package-app.sh`.\n- Keep the existing coexisting Nivo install on device.",
+      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2965/Nivo-unsigned.ipa",
+      "size": 137744226,
       "versions": [
+        {
+          "version": "0.5.4",
+          "buildVersion": "2965",
+          "date": "2026-12-27T07:06:59Z",
+          "localizedDescription": "Unsigned **Local** and **External** test builds from `dev/0.5.3-web-search` (`45ebc109`).\nChanges since `local-v0.5.4-2964`:\n- **Self-hosted Windows Docker backend (`deploy/feed-docker/`)**: `searxng` + `nivo-feed-server` (Node 22 + `node:sqlite`) + `bark-server` + optional `cloudflared` tunnel, implementing the 50/25 Feed watermark pool, Senses-driven interest learning, server-hosted MCP connectors with autonomous read-only patrol & one-time iPhone write approvals, and layered Bark/SSE/queue push notifications (no Apple Developer cert required).\n- **Main Chat & Muse-style left sidebar**: Added pinned `Main Chat` (`id=\"main\"`, non-deletable/non-archivable), structured `ProactiveContext` injected into `modelContext`, and rebuilt the 4-section drawer (`Tabs` / `More` / `Channels` / `Side Chats` + bottom floating glass bar). Bottom 6-tab Dock is preserved.\n- **iOS Cloud Sync (`Nivo/Cloud/CloudSync.swift`)**: `Settings › Cloud Server` (Token in Keychain), fresh 25-story open pull (10-min grace window) + infinite scroll pagination (+25) + local-first ACK, sanitized Senses topic upload, proxied server-hosted connector tools with local approval confirmation, foreground SSE + Rule B `pendingMainMessages` queue, and `nivo://chat?session=main&msg=<id>` deep link routing.\nVerification:\n- Server tests (`node --test`): **8/8 passed**.\n- `iPhone 17 Pro` simulator (`iOS 27.0`) tests: **112/112 passed** across 10 suites (`ConnectorTests`, `FeedEngineTests`, `FeedLocalizationTests`, `FeedPageTests`, `FeedStoreTests`, `HomePageTests`, `HomePagerTests`, `NivoMenuTests`, `SessionArchiveTests`, `SettingsRowLayoutTests`).\n- Both Release editions (`0.5.4 (2965)`, `arm64`) packaged and verified via `package-app.sh`.\n- Keep the existing coexisting Nivo install on device.",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2965/Nivo-unsigned.ipa",
+          "size": 137744226,
+          "minOSVersion": "18.0",
+          "sha256": "422f461618680bff02edb5a18ed12389fd0181674a64585847b259ca5b75e385"
+        },
         {
           "version": "0.5.4",
           "buildVersion": "2964",
@@ -175,13 +185,13 @@
   ],
   "news": [
     {
-      "title": "Nivo 0.5.4 (2964)",
-      "identifier": "nivo-local-2964",
+      "title": "Nivo 0.5.4 (2965)",
+      "identifier": "nivo-local-2965",
       "caption": "Unsigned Nivo test builds with local tunnel extension",
-      "date": "2026-12-24T15:48:08Z",
+      "date": "2026-12-27T07:06:59Z",
       "tintColor": "#303456",
       "notify": true,
-      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2964",
+      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2965",
       "appID": "com.francisliu.nivo"
     }
   ]

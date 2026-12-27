@@ -21,11 +21,21 @@
       "tintColor": "#303456",
       "category": "utilities",
       "version": "0.5.4",
-      "versionDate": "2026-12-27T07:06:59Z",
-      "versionDescription": "Unsigned **Local** and **External** test builds from `dev/0.5.3-web-search` (`45ebc109`).\nChanges since `local-v0.5.4-2964`:\n- **Self-hosted Windows Docker backend (`deploy/feed-docker/`)**: `searxng` + `nivo-feed-server` (Node 22 + `node:sqlite`) + `bark-server` + optional `cloudflared` tunnel, implementing the 50/25 Feed watermark pool, Senses-driven interest learning, server-hosted MCP connectors with autonomous read-only patrol & one-time iPhone write approvals, and layered Bark/SSE/queue push notifications (no Apple Developer cert required).\n- **Main Chat & Muse-style left sidebar**: Added pinned `Main Chat` (`id=\"main\"`, non-deletable/non-archivable), structured `ProactiveContext` injected into `modelContext`, and rebuilt the 4-section drawer (`Tabs` / `More` / `Channels` / `Side Chats` + bottom floating glass bar). Bottom 6-tab Dock is preserved.\n- **iOS Cloud Sync (`Nivo/Cloud/CloudSync.swift`)**: `Settings › Cloud Server` (Token in Keychain), fresh 25-story open pull (10-min grace window) + infinite scroll pagination (+25) + local-first ACK, sanitized Senses topic upload, proxied server-hosted connector tools with local approval confirmation, foreground SSE + Rule B `pendingMainMessages` queue, and `nivo://chat?session=main&msg=<id>` deep link routing.\nVerification:\n- Server tests (`node --test`): **8/8 passed**.\n- `iPhone 17 Pro` simulator (`iOS 27.0`) tests: **112/112 passed** across 10 suites (`ConnectorTests`, `FeedEngineTests`, `FeedLocalizationTests`, `FeedPageTests`, `FeedStoreTests`, `HomePageTests`, `HomePagerTests`, `NivoMenuTests`, `SessionArchiveTests`, `SettingsRowLayoutTests`).\n- Both Release editions (`0.5.4 (2965)`, `arm64`) packaged and verified via `package-app.sh`.\n- Keep the existing coexisting Nivo install on device.",
-      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2965/Nivo-external-unsigned.ipa",
-      "size": 137728124,
+      "versionDate": "2026-12-27T16:32:43Z",
+      "versionDescription": "Unsigned **Local** and **External** test builds from `dev/0.5.3-web-search` (`8f2a3183`).\nChanges since `local-v0.5.4-2965`:\n- **500-item cloud Feed watermark cache**: Raised `FEED_HIGH_WATER` default from `50` to `500` (`FEED_REFILL_CHUNK=10`, `FEED_MAX_DAILY_ITEMS=1000`) across server, `.env.example`, installers, and iOS UI.\n- **Hero images for cloud Feed stories**:\n- Server extracts validated public HTTPS `hero_url` (`og:image`, `og:image:secure_url`, `twitter:image`, relative `<img>`, SearXNG `img_src`/`thumbnail`), rejecting SVG (including `.svg?`), `http://`, private IPs, and tracking pixels.\n- iOS `FeedEngine.pullCloudBatch` downloads & caches images via `FeedImages.prepare` and prevents pagination from pruning earlier stories' cached images.\n- **Always Simplified Chinese (`简体中文`)**: Enforced in both Feed authoring and connector patrol LLM prompts.\n- **Language style learning from conversations + Senses**: Added `POST /style/signals`, `GET /style/profile`, `DELETE /style/profile` with privacy redaction, automatic style guide injection into Feed & connector prompts, and `Settings › Cloud Server` style profile controls & readout.\n- **Closed remaining gaps**:\n- `FeedEngine.refresh()` (pull-to-refresh / header refresh / Build My Feed / Try Again) now pulls from the cloud server when configured.\n- Like, Not Interested, and Hide actions sync back to `POST /feed/feedback`.\n- Added 24 `zh-Hans`/`zh-Hant` localization entries for `CloudServerSettingsView`.\nVerification:\n- Backend `node --test`: **12/12 passed**.\n- iOS `iPhone 17 Pro` simulator (`iOS 27.0`): **111/112 passed** (9/9 relevant suites 100% green; `SessionArchiveTests.testTheLimitNeverTakesAnArchivedConversation:298` hit a pre-existing `trim()` `writeQueue.async` delete race).\n- Both Release editions (`0.5.4 (2966)`, `arm64`) packaged and verified via `package-app.sh`.\n- On Windows Docker, re-run `install.ps1` (preserves `.env` and `data/`) to upgrade the server. Keep the existing coexisting Nivo install...",
+      "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2966/Nivo-external-unsigned.ipa",
+      "size": 137770099,
       "versions": [
+        {
+          "version": "0.5.4",
+          "buildVersion": "2966",
+          "date": "2026-12-27T16:32:43Z",
+          "localizedDescription": "Unsigned **Local** and **External** test builds from `dev/0.5.3-web-search` (`8f2a3183`).\nChanges since `local-v0.5.4-2965`:\n- **500-item cloud Feed watermark cache**: Raised `FEED_HIGH_WATER` default from `50` to `500` (`FEED_REFILL_CHUNK=10`, `FEED_MAX_DAILY_ITEMS=1000`) across server, `.env.example`, installers, and iOS UI.\n- **Hero images for cloud Feed stories**:\n- Server extracts validated public HTTPS `hero_url` (`og:image`, `og:image:secure_url`, `twitter:image`, relative `<img>`, SearXNG `img_src`/`thumbnail`), rejecting SVG (including `.svg?`), `http://`, private IPs, and tracking pixels.\n- iOS `FeedEngine.pullCloudBatch` downloads & caches images via `FeedImages.prepare` and prevents pagination from pruning earlier stories' cached images.\n- **Always Simplified Chinese (`简体中文`)**: Enforced in both Feed authoring and connector patrol LLM prompts.\n- **Language style learning from conversations + Senses**: Added `POST /style/signals`, `GET /style/profile`, `DELETE /style/profile` with privacy redaction, automatic style guide injection into Feed & connector prompts, and `Settings › Cloud Server` style profile controls & readout.\n- **Closed remaining gaps**:\n- `FeedEngine.refresh()` (pull-to-refresh / header refresh / Build My Feed / Try Again) now pulls from the cloud server when configured.\n- Like, Not Interested, and Hide actions sync back to `POST /feed/feedback`.\n- Added 24 `zh-Hans`/`zh-Hant` localization entries for `CloudServerSettingsView`.\nVerification:\n- Backend `node --test`: **12/12 passed**.\n- iOS `iPhone 17 Pro` simulator (`iOS 27.0`): **111/112 passed** (9/9 relevant suites 100% green; `SessionArchiveTests.testTheLimitNeverTakesAnArchivedConversation:298` hit a pre-existing `trim()` `writeQueue.async` delete race).\n- Both Release editions (`0.5.4 (2966)`, `arm64`) packaged and verified via `package-app.sh`.\n- On Windows Docker, re-run `install.ps1` (preserves `.env` and `data/`) to upgrade the server. Keep the existing coexisting Nivo install...",
+          "downloadURL": "https://github.com/Francis-G-Liu/nivo/releases/download/local-v0.5.4-2966/Nivo-external-unsigned.ipa",
+          "size": 137770099,
+          "minOSVersion": "18.0",
+          "sha256": "7d31b6b7fcae9ca80ef84a77c7f6d9e2ca248f418c576c6c585c6985602b5a00"
+        },
         {
           "version": "0.5.4",
           "buildVersion": "2965",
@@ -155,13 +165,13 @@
   ],
   "news": [
     {
-      "title": "Nivo 0.5.4 (2965)",
-      "identifier": "nivo-external-2965",
+      "title": "Nivo 0.5.4 (2966)",
+      "identifier": "nivo-external-2966",
       "caption": "Unsigned Nivo test builds without packet-tunnel extension",
-      "date": "2026-12-27T07:06:59Z",
+      "date": "2026-12-27T16:32:43Z",
       "tintColor": "#303456",
       "notify": true,
-      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2965",
+      "url": "https://github.com/Francis-G-Liu/nivo/releases/tag/local-v0.5.4-2966",
       "appID": "com.francisliu.nivo"
     }
   ]

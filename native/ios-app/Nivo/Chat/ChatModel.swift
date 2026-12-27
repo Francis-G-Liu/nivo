@@ -3,6 +3,23 @@ import PiSwiftAI
 import NivoCore
 import SwiftUI
 
+struct ProactiveContext: Equatable, Codable, Sendable {
+    var messageID: String
+    var connectorID: String?
+    var connectorName: String?
+    var eventKind: String?
+    var summary: String?
+    var title: String?
+    var relatedTaskID: String?
+    var createdAt: Date = Date()
+
+    var modelSummaryLine: String {
+        let origin = connectorName ?? "Cloud Agent"
+        let detail = summary ?? title ?? ""
+        return "[Proactive alert from \(origin) · id=\(messageID)] \(detail)"
+    }
+}
+
 struct TaskMemoryUse: Equatable, Codable {
     struct Note: Equatable, Codable {
         var id: String
@@ -68,6 +85,8 @@ struct ChatEntry: Identifiable, Equatable, Codable {
     var countedScrollRequestID: UUID?
     /// The item you selected on a result card; nil while it is the one Nivo suggested.
     var chosen: String?
+    /// Context attached to proactive messages pushed from the cloud server into Main Chat / task threads.
+    var proactiveContext: ProactiveContext? = nil
     init(_ kind: Kind) { id = UUID(); self.kind = kind }
 
     /// The same delimited owner request for the model, consent evidence and task routing.
@@ -528,6 +547,15 @@ final class ChatModel {
     func restore(_ session: SavedSession) {
         guard session.kind == .nivo, !running else { return }
         applyRestoredSession(session)
+    }
+
+    /// Appends a proactive cloud alert/message to the active conversation with full context metadata.
+    func appendProactive(text: String, context: ProactiveContext) {
+        if entries.contains(where: { $0.proactiveContext?.messageID == context.messageID }) { return }
+        var entry = ChatEntry(.nivo(text))
+        entry.at = context.createdAt
+        entry.proactiveContext = context
+        entries.append(entry)
     }
 
     /// The conversation as the Sessions list keeps it. Greeting-only conversations are not saved.

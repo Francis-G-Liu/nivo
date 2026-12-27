@@ -1,0 +1,75 @@
+services:
+  searxng:
+    image: searxng/searxng:latest
+    container_name: nivo-searxng
+    restart: unless-stopped
+    environment:
+      - SEARXNG_BASE_URL=http://searxng:8080/
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,searxng,bark-server,nivo-feed-server,host.docker.internal}
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    networks:
+      - nivo-internal
+
+  bark-server:
+    image: finab/bark-server:latest
+    container_name: nivo-bark
+    restart: unless-stopped
+    environment:
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,searxng,bark-server,nivo-feed-server,host.docker.internal}
+    volumes:
+      - ./data/bark:/data
+    ports:
+      # Optional: expose locally so the Bark iOS app can register against your self-hosted server.
+      - "${BARK_BIND:-0.0.0.0}:${BARK_PORT:-8085}:8080"
+    networks:
+      - nivo-internal
+
+  nivo-feed-server:
+    build:
+      context: ./server
+    container_name: nivo-feed-server
+    restart: unless-stopped
+    depends_on:
+      - searxng
+      - bark-server
+    env_file:
+      - .env
+    environment:
+      - PORT=8787
+      - DATA_DIR=/data
+      - SEARXNG_URL=http://searxng:8080
+      - BARK_SERVER_URL=http://bark-server:8080
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,searxng,bark-server,nivo-feed-server,host.docker.internal}
+    volumes:
+      - ./data/nivo:/data
+    ports:
+      - "${NIVO_BIND:-0.0.0.0}:${NIVO_PORT:-8787}:8787"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - nivo-internal
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: nivo-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - nivo-feed-server
+    networks:
+      - nivo-internal
+
+networks:
+  nivo-internal:
+    driver: bridge

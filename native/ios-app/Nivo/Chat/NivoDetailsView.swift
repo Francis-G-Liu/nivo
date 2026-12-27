@@ -87,6 +87,11 @@ struct NivoDetailsView: View {
                         SettingsRow(title: "Connectors", symbol: "puzzlepiece.extension", value: connectorsValue)
                     }
                     .accessibilityIdentifier("details.connectors")
+                    NavigationLink(value: DetailsRoute.cloudServer) {
+                        SettingsRow(title: "Cloud Server", symbol: "server.rack",
+                                    value: CloudServerStore.shared.isConfigured ? AppLocalization.text("On") : nil)
+                    }
+                    .accessibilityIdentifier("details.cloudServer")
                     NavigationLink(value: DetailsRoute.localFiles) {
                         SettingsRow(title: "Local Files", symbol: "folder.badge.magnifyingglass", value: localFilesValue)
                     }
@@ -215,6 +220,8 @@ struct NivoDetailsView: View {
                     ModelSettingsView(opensVoiceKey: true)
                 case .connectors:
                     ConnectorsView()
+                case .cloudServer:
+                    CloudServerSettingsView()
                 case .localFiles:
                     LocalFilesView()
                 case .history:
@@ -327,7 +334,7 @@ struct NivoDetailsView: View {
 }
 
 enum DetailsRoute: Hashable {
-    case model, connectors, localFiles, history, conversations, screenHistory, voice, connection, advanced, agents, updates, approvals, appearance, language, interfaceSize, composer, about
+    case model, connectors, cloudServer, localFiles, history, conversations, screenHistory, voice, connection, advanced, agents, updates, approvals, appearance, language, interfaceSize, composer, about
     case sessionPreview(String)
     /// Screen History's settings (the page the Senses gear opens too) and Face ID & Passcode.
     case screenHistorySettings, lockSettings

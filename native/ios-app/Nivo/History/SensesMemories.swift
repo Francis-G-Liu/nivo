@@ -211,6 +211,9 @@ final class SensesMemories: ObservableObject {
         saved.topics = found
         store()
         AppLog.shared.add("history", "senses memories: \(found.count) interests")
+        if SensesUse.shared.learning {
+            Task { await CloudSyncCoordinator.shared.uploadSensesTopics(found) }
+        }
     }
 
     // MARK: The owner's controls
@@ -238,6 +241,7 @@ final class SensesMemories: ObservableObject {
         saved = Saved(floor: Date())
         countedAt = .distantPast
         store()
+        Task { await CloudSyncCoordinator.shared.clearSensesOnServer() }
     }
 
     /// History was deleted: interests go (they may rest on it), and habits are counted again from

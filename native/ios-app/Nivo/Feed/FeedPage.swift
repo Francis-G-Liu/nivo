@@ -319,7 +319,8 @@ struct FeedPage: View {
     /// One glass block per story: the owner's design for the feed, each message a pane of Liquid Glass
     /// so the stream reads as separate cards over the page's ground rather than one sheet of text.
     private var feedList: some View {
-        VStack(spacing: 12) {
+        let lastID = store.stories.last?.id
+        return VStack(spacing: 12) {
             ForEach(store.stories) { story in
                 FeedStoryRow(story: story, store: store, profiles: profiles,
                              onInfo: { infoStory = story },
@@ -328,6 +329,24 @@ struct FeedPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .glassSurface(in: RoundedRectangle(cornerRadius: 26, style: .continuous), fallback: .card)
                     .id(story.id)
+                    .onAppear {
+                        if story.id == lastID,
+                           CloudServerStore.shared.isConfigured,
+                           engine.canPaginateCloud,
+                           !engine.isLoadingMore {
+                            Task { await engine.pullCloudBatch(reason: "paginate") }
+                        }
+                    }
+            }
+            if engine.isLoadingMore {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Loading more stories…")
+                        .font(.caption)
+                        .foregroundStyle(Color(.secondaryLabel))
+                }
+                .padding(.vertical, 12)
+                .accessibilityIdentifier("feed.loadingMore")
             }
         }
     }

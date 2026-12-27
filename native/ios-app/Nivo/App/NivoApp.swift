@@ -176,6 +176,7 @@ struct RootView: View {
     @State private var widePaths: [HomeRoute: NavigationPath] = [:]
     @State private var threadsOpen = false
     @State private var detailsOpen = false
+    @State private var hubFromSidebar = false
     @State private var signingInForVoice = false
     @State private var resumeVoiceAfterSignIn = false
     @State private var detailsPath = NavigationPath()
@@ -293,6 +294,12 @@ struct RootView: View {
         SessionsView(
             openChat: { show(.chat) },
             openSession: { show(.session($0)) },
+            openPage: { dockSelect($0) },
+            openConnectors: { threadsOpen = false; openDetails([DetailsRoute.connectors]) },
+            openHub: { threadsOpen = false; hubFromSidebar = true },
+            createSpace: { threadsOpen = false; dockSelect(.spaces) },
+            openSearch: { threadsOpen = false; openDetails([DetailsRoute.conversations]) },
+            activePage: page,
             sessionStore: sessionStore
         )
     }
@@ -502,6 +509,14 @@ struct RootView: View {
             }) {
                 ChatGPTSignIn { resumeVoiceAfterSignIn = true }
             }
+            .sheet(isPresented: $hubFromSidebar) {
+                AssistantHubView(
+                    openSetup: { hubFromSidebar = false; openDetails([DetailsRoute.connection]) },
+                    openSession: { id, entryID in hubFromSidebar = false; openRun(id, entryID: entryID) },
+                    sessionStore: sessionStore,
+                    usesSessionPreview: { id in Self.usesSessionPreview(id: id, activeID: chat.sessionID, running: chat.running, wide: showsSidebar) }
+                )
+            }
             .onChange(of: NivoEntry.shared.pending, initial: true) { takeEntry() }
             .onChange(of: scenePhase) { takeEntry() }
     }
@@ -633,9 +648,16 @@ struct RootView: View {
                 model.startSigner()
                 model.signer.maintain()
                 Task { await model.verifyPairing() }
+                CloudSyncCoordinator.shared.onAppBecameActive(chat: chat, sessionStore: sessionStore)
             } else if phase == .background {
+                CloudSyncCoordinator.shared.stopSSE()
                 model.wentToBackground()
                 if model.background.isOn { BackgroundRefresh.schedule() } else { BackgroundRefresh.cancel() }
+            }
+        }
+        .onChange(of: chat.running) { _, running in
+            if !running {
+                CloudSyncCoordinator.shared.drainPendingMainIfIdle(chat: chat, sessionStore: sessionStore)
             }
         }
         // A tap on the Live Activity opens the screen its state is about (ActivityFace.link): `nivo://activity`
@@ -755,11 +777,24 @@ struct RootView: View {
             // field's button starts a talk, and says what Talk with Nivo is missing when it has no key.
             if !model.voice.isOn, !model.voice.canTalkLive { model.voice.keyAsked = true }
         } else {
-            // nivo://chat?text=…: the Memory page's Tell Nivo in Chat starts the message for the owner,
-            // who finishes and sends it. Nothing is sent by the link.
-            if url.host() == "chat", let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "text" })?.value,
-               !text.isEmpty {
-                draft = text
+            // nivo://chat?text=… or nivo://chat?session=main&msg=<id> (from Bark lock-screen push).
+            if url.host() == "chat" {
+                let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+                if let text = comps?.queryItems?.first(where: { $0.name == "text" })?.value, !text.isEmpty {
+                    draft = text
+                }
+                if let sid = comps?.queryItems?.first(where: { $0.name == "session" })?.value, !sid.isEmpty {
+                    if sid == SessionStore.mainID {
+                        let main = sessionStore.mainSession()
+                        if !chat.running, chat.sessionID != main.id { chat.restore(main) }
+                    } else if let target = sessionStore.session(sid), target.kind == .nivo, !chat.running {
+                        chat.restore(target)
+                    } else if sessionStore.session(sid) != nil {
+                        detailsOpen = false
+                        show(.session(sid))
+                        return
+                    }
+                }
             }
             detailsOpen = false
             show(.chat)

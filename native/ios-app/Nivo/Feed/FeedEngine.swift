@@ -15,6 +15,8 @@ final class FeedEngine {
     static let autoRefreshFloor: TimeInterval = 60 * 60
 
     private(set) var isRunning = false
+    private(set) var isLoadingMore = false
+    private(set) var canPaginateCloud = false
     private(set) var stage: FeedStage?
     private(set) var problem: FeedProblem?
 
@@ -54,10 +56,17 @@ final class FeedEngine {
         start(force: true, rebuildProfile: rebuildProfile, language: language)
     }
 
-    /// Called when the page opens: the first feed builds itself once a model is ready, and later
-    /// rebuilds only with the switch on, when stale, and at most once an hour.
+    /// Called when the page opens: if a cloud server is configured, pulls a fresh batch of 25
+    /// unseen stories (respecting the 10-minute grace window so quick app switches keep scroll state).
     func autoRefreshIfNeeded(language: String = AppLocalization.language) {
-        guard !isRunning, !store.isSample, canRun else { return }
+        guard !isRunning, !store.isSample else { return }
+        if CloudServerStore.shared.isConfigured {
+            if store.stories.isEmpty || CloudServerStore.shared.shouldPullFreshOpenBatch(now: now()) {
+                Task { await pullCloudBatch(reason: "open", language: language) }
+            }
+            return
+        }
+        guard canRun else { return }
         let moment = now()
         guard store.needsRefresh(now: moment, language: language, autoRefresh: store.autoRefresh) else { return }
         if let last = store.lastAttemptAt, moment.timeIntervalSince(last) < Self.autoRefreshFloor {
@@ -68,6 +77,49 @@ final class FeedEngine {
         // hour; the owner can still add an interest or build from the header.
         if profiles.profile == nil, signals().isEmpty { return }
         start(force: false, rebuildProfile: false, language: language)
+    }
+
+    /// Pulls 25 unseen stories from the self-hosted Windows Docker server.
+    /// Persists locally FIRST, then sends ACK (which triggers the server's 50-item watermark refill).
+    func pullCloudBatch(reason: String, language: String = AppLocalization.language) async {
+        guard !store.isSample, let client = CloudSyncCoordinator.shared.currentClient() else { return }
+        if reason == "paginate" {
+            guard !isLoadingMore, !isRunning else { return }
+            isLoadingMore = true
+        } else {
+            guard !isRunning else { return }
+            isRunning = true
+            stage = .reading(done: 0, total: 25)
+            problem = nil
+        }
+        defer {
+            if reason == "paginate" { isLoadingMore = false }
+            else { isRunning = false; stage = nil }
+        }
+        do {
+            let response = try await client.pullFeed(limit: 25, reason: reason)
+            let moment = now()
+            let mapped = response.items.compactMap { $0.toFeedStory(now: moment) }
+            guard !mapped.isEmpty else {
+                canPaginateCloud = false
+                return
+            }
+            if reason == "paginate" {
+                _ = store.appendStories(mapped, now: moment)
+            } else {
+                store.replace(stories: mapped, brief: store.brief, language: language, now: moment)
+                CloudServerStore.shared.lastOpenPullAt = moment
+            }
+            canPaginateCloud = true
+            // ACK strictly after persisting locally so interrupted pulls never lose stories.
+            try? await client.ackFeed(itemIDs: response.items.map(\.id))
+            CloudServerStore.shared.lastError = nil
+        } catch {
+            CloudServerStore.shared.lastError = error.localizedDescription
+            if reason != "paginate" {
+                problem = .network
+            }
+        }
     }
 
     func cancel() {

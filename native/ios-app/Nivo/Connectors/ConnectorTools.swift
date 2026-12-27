@@ -29,6 +29,7 @@ enum ConnectorTools {
                 }
             }
         }
+        out.append(contentsOf: remoteTools(clear: clear))
         return out
     }
 

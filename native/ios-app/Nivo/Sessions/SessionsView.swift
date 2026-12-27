@@ -18,7 +18,14 @@ struct SessionsView: View {
     @Environment(ChatModel.self) private var chat
     var openChat: () -> Void
     var openSession: (String) -> Void
+    var openPage: (HomeRoute) -> Void = { _ in }
+    var openConnectors: () -> Void = {}
+    var openHub: () -> Void = {}
+    var createSpace: () -> Void = {}
+    var openSearch: () -> Void = {}
+    var activePage: HomeRoute = .chat
     var favorites: FavoriteSessions = .shared
+    var spaceStore: SpaceStore = .shared
     @State private var renaming: SavedSession?
     @State private var newName = ""
     @Environment(\.inThreadsDrawer) private var inDrawer
@@ -32,18 +39,123 @@ struct SessionsView: View {
     private var sampleHome: String? { UserDefaults.standard.string(forKey: "nivoHome") }
 
     var body: some View {
-        let groups = grouped
+        let channels = shown.filter { $0.role == .channel }
+        let sideChats = shown
+            .filter { !$0.isMain && $0.role != .channel }
+            .sorted { a, b in
+                if a.isPinned != b.isPinned { return a.isPinned }
+                if a.live != b.live { return a.live }
+                return a.updated > b.updated
+            }
         List {
-            ForEach(groups, id: \.day) { group in
-                if groups.count > 1 { heading(group.day) }
-                ForEach(group.sessions) { session in
-                    row(session)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            // Section 1: 选项卡 (Muse-style primary navigation tabs)
+            sectionHeading("Tabs")
+            navRow("Main Chat", symbol: "bubble.left", active: activePage == .chat && chat.sessionID == SessionStore.mainID) {
+                guard !sliding else { return }
+                let main = store.mainSession()
+                if !chat.running, chat.sessionID != main.id, sampleHome == nil { chat.restore(main) }
+                openChat()
+            }
+            .accessibilityIdentifier("sidebar.mainChat")
+            navRow("Feed", symbol: "newspaper", active: activePage == .feed) {
+                guard !sliding else { return }
+                openPage(.feed)
+            }
+            .accessibilityIdentifier("sidebar.feed")
+            navRow("Ideas", symbol: "lightbulb", active: activePage == .ideas) {
+                guard !sliding else { return }
+                openPage(.ideas)
+            }
+            .accessibilityIdentifier("sidebar.ideas")
+            navRow("Goals", symbol: "checkmark.square", active: activePage == .tasks) {
+                guard !sliding else { return }
+                openPage(.tasks)
+            }
+            .accessibilityIdentifier("sidebar.tasks")
+            navRow("\(AvatarProfileStore.shared.effectiveName) Connected", symbol: "person.2.wave.2", active: false) {
+                guard !sliding else { return }
+                openHub()
+            }
+            .accessibilityIdentifier("sidebar.hub")
+
+            sidebarDivider
+
+            // Section 2: 更多 (Library, Connectors, user Spaces, Create Space)
+            sectionHeading("More")
+            navRow("Library", symbol: "square.grid.2x2", active: activePage == .library) {
+                guard !sliding else { return }
+                openPage(.library)
+            }
+            .accessibilityIdentifier("sidebar.library")
+            navRow("Connectors", symbol: "powerplug", active: false) {
+                guard !sliding else { return }
+                openConnectors()
+            }
+            .accessibilityIdentifier("sidebar.connectors")
+            ForEach(spaceStore.ordered) { space in
+                Button {
+                    guard !sliding else { return }
+                    openPage(.spaces)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: space.kind.symbol)
+                            .font(.body.weight(.medium))
+                            .frame(width: 24)
+                            .foregroundStyle(space.kind.colors.first ?? Tint.brandLinkText)
+                        Text(verbatim: space.title)
+                            .font(.body)
+                            .foregroundStyle(Color(.label))
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets(top: 1, leading: 12, bottom: 1, trailing: 12))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+            navRow("Create Space", symbol: "plus.square", active: false) {
+                guard !sliding else { return }
+                createSpace()
+            }
+            .accessibilityIdentifier("sidebar.createSpace")
+
+            sidebarDivider
+
+            // Section 3: 频道 (External messaging channels)
+            sectionHeading("Channels")
+            if channels.isEmpty {
+                Text("No channels connected")
+                    .font(.caption)
+                    .foregroundStyle(Color(.tertiaryLabel))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            } else {
+                ForEach(channels) { channel in
+                    row(channel)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
             }
-            if groups.isEmpty { empty }
+
+            sidebarDivider
+
+            // Section 4: 旁聊 (Side chats, pinned first)
+            sectionHeading("Side Chats")
+            ForEach(sideChats) { session in
+                row(session)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+            if sideChats.isEmpty { empty }
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
@@ -66,47 +178,106 @@ struct SessionsView: View {
         }
     }
 
+    private func sectionHeading(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.allo(.footnote, .medium))
+            .foregroundStyle(Tint.sidebarHeading)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var sidebarDivider: some View {
+        Divider()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+
+    private func navRow(_ title: LocalizedStringKey, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.body.weight(active ? .semibold : .regular))
+                    .frame(width: 24)
+                    .foregroundStyle(Color(.label))
+                Text(title)
+                    .font(.body.weight(active ? .semibold : .regular))
+                    .foregroundStyle(Color(.label))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(active ? Tint.sidebarSelected : Color.clear)
+            )
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .listRowInsets(EdgeInsets(top: 1, leading: 12, bottom: 1, trailing: 12))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
     private var header: some View {
-        let iconSide = min(44, headerIcon)
-        return HStack(spacing: 10) {
-            // The app's icon, small, rounded in the system's proportion for app icons.
-            Image("NivoIcon").resizable().scaledToFit().frame(width: iconSide, height: iconSide)
-                .clipShape(RoundedRectangle(cornerRadius: iconSide * 0.225, style: .continuous))
-                .accessibilityHidden(true)
-            Text(verbatim: "Nivo").font(Prominent.font(size: 28, relativeTo: .title, .bold)).foregroundStyle(Color(.label))
+        HStack(spacing: 10) {
+            Text(verbatim: AvatarProfileStore.shared.effectiveName)
+                .font(Prominent.font(size: 30, relativeTo: .title, .bold))
+                .foregroundStyle(Color(.label))
                 .accessibilityAddTraits(.isHeader)
             Spacer()
         }
-        .padding(.horizontal, 32).padding(.top, 8).padding(.bottom, 12)
+        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
         .background(Tint.sidebar)
     }
 
-    /// A new conversation in the leading corner, and Settings in the trailing one.
+    /// Muse-style floating bottom bar: Settings circle (left), Search pill (center), Compose circle (right).
     private var controls: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
+            SettingsEntryButton()
+                .fixedSize()
+            Button {
+                guard !sliding else { return }
+                openSearch()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.subheadline.weight(.medium))
+                    Text("Search")
+                        .font(.allo(.body, .medium))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Color(.secondaryLabel))
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, minHeight: controlSize.side)
+                .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .glassSurface(in: Capsule(), interactive: true)
+            .accessibilityLabel(Text("Search"))
+            .accessibilityIdentifier("threads.search")
             Button {
                 guard !sliding else { return }
                 if !chat.running { chat.newConversation() }
                 openChat()
             } label: {
-                ViewThatFits(in: .horizontal) {
-                    Label("New Conversation", systemImage: "square.and.pencil")
-                        .labelStyle(PillLabelStyle())
-                        .fixedSize()
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: controlSize.side)
-                    Image(systemName: "square.and.pencil")
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .frame(width: controlSize.side, height: controlSize.side)
-                }
-                .font(.allo(.body, .semibold))
-                .foregroundStyle(.white)
-                .contentShape(.capsule)
+                Image(systemName: "square.and.pencil")
+                    .font(.body.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(width: controlSize.side, height: controlSize.side)
+                    .foregroundStyle(Color(.label))
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            // Nivo's blue, the send button's own.
-            .glassSurface(in: Capsule(), tint: Tint.blue, interactive: true)
+            .glassSurface(in: Circle(), interactive: true)
             .opacity(chat.running ? 0.5 : 1)
             .disabled(chat.running)
             .accessibilityLabel(Text("New Conversation"))
@@ -114,9 +285,6 @@ struct SessionsView: View {
             .accessibilityShowsLargeContentViewer {
                 Label("New Conversation", systemImage: "square.and.pencil")
             }
-            Spacer(minLength: 0)
-            SettingsEntryButton()
-                .fixedSize()
         }
         .glassGroup(spacing: 8)
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
@@ -178,6 +346,11 @@ struct SessionsView: View {
                         .font(.allo(.subheadline)).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .foregroundStyle(trouble == .failed ? Tint.red : Color.secondary)
                         .accessibilityHidden(true)
+                } else if session.isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.caption)
+                        .foregroundStyle(Color(.tertiaryLabel))
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 48)
@@ -224,6 +397,11 @@ struct SessionsView: View {
         }
         .contextMenu {
             let saved = favorites.isFavorite(session.id)
+            if !session.isMain {
+                Button(session.isPinned ? "Unpin" : "Pin", systemImage: session.isPinned ? "pin.slash" : "pin") {
+                    store.togglePin(session.id)
+                }
+            }
             Button(saved ? "Remove from Saved" : "Save", systemImage: saved ? "star.slash" : "star") {
                 favorites.toggle(session.id)
             }

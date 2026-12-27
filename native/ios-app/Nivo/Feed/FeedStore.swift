@@ -91,6 +91,28 @@ final class FeedStore {
         save()
     }
 
+    /// Appends unseen stories for continuous cloud pagination (25 -> 50 -> 75...).
+    func appendStories(_ newStories: [FeedStory], now: Date = Date()) -> Int {
+        guard !isSample, !newStories.isEmpty else { return 0 }
+        var seen = Set(stories.map(\.source.url))
+        var added = 0
+        for var story in newStories {
+            let url = story.source.url
+            if hiddenURLs[url] != nil { continue }
+            if !seen.insert(url).inserted { continue }
+            story.liked = likedURLs[url] != nil
+            story.read = readURLs[url] != nil
+            story.generatedAt = now
+            stories.append(story)
+            added += 1
+        }
+        if added > 0 {
+            lastRefreshAt = now
+            save()
+        }
+        return added
+    }
+
     // MARK: The owner's marks
 
     @discardableResult

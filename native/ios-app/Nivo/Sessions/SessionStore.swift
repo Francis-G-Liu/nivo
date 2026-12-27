@@ -7,6 +7,7 @@ import SwiftUI
 struct SavedSession: Codable, Identifiable, Equatable {
     enum Kind: String, Codable { case nivo, agent, handoff, voice }
     enum Outcome: String, Codable { case done, failed, stopped, interrupted }
+    enum Role: String, Codable, Equatable { case main, side, channel }
 
     var id: String
     var kind: Kind
@@ -32,6 +33,17 @@ struct SavedSession: Codable, Identifiable, Equatable {
     /// When it was last brought back from the archive. The list keeps its own time and place; the limit
     /// counts it as new from this moment, so a full list does not drop it at once for its old date.
     var unarchived: Date? = nil
+    /// Sidebar role (`main`, `side`, or `channel`). Optional for backward compatibility with older JSON.
+    var role: Role? = nil
+    /// Pinned in the sidebar's Side Chats section.
+    var pinned: Bool? = nil
+    /// Optional scheduled task identifier bound to this chat for cloud message routing.
+    var activeScheduledTaskID: String? = nil
+    /// Optional external messaging channel identifier (e.g. "whatsapp").
+    var channelID: String? = nil
+
+    var isMain: Bool { role == .main || id == SessionStore.mainID }
+    var isPinned: Bool { pinned == true }
 
     /// Its age for the limit: the later of its last change and its return from the archive.
     var keptSince: Date { max(updated, unarchived ?? .distantPast) }
@@ -98,7 +110,11 @@ struct SavedSession: Codable, Identifiable, Equatable {
             switch entry.kind {
             case .you(let text, _): return "Owner: \(text)"
             case .request(let text, let from): return "Request from \(from): \(text)"
-            case .nivo(let text): return "Assistant: \(text)"
+            case .nivo(let text):
+                if let ctx = entry.proactiveContext {
+                    return "\(ctx.modelSummaryLine)\nAssistant: \(text)"
+                }
+                return "Assistant: \(text)"
             case .plan(let steps): return "Plan: " + steps.map { "\($0.state.rawValue): \($0.text)" }.joined(separator: "; ")
             case .step(let text, let ok): return "Step (\(ok.map { $0 ? "succeeded" : "failed" } ?? "unconfirmed")): \(text)"
             case .note(.problem(let text)): return "Problem: \(text)"
@@ -239,6 +255,8 @@ enum ChatContinuation {
 @MainActor
 @Observable
 final class SessionStore {
+    /// Stable ID of the pinned Main Chat session that receives cloud proactive messages by default.
+    static let mainID = "main"
     /// Where the conversations are saved, one file each.
     nonisolated static var defaultFolder: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -747,9 +765,51 @@ final class SessionStore {
         }
     }
 
+    /// Returns the global Main Chat session, creating and persisting it on first access.
+    @discardableResult
+    func mainSession() -> SavedSession {
+        if let existing = session(Self.mainID) { return existing }
+        let now = Date()
+        let created = SavedSession(
+            id: Self.mainID,
+            kind: .nivo,
+            client: nil,
+            title: AppLocalization.text("Main Chat"),
+            started: now,
+            updated: now,
+            live: false,
+            outcome: nil,
+            entries: [],
+            calls: [],
+            role: .main
+        )
+        put(created)
+        return created
+    }
+
+    /// Appends a proactive cloud message directly to a saved session (deduplicated by `messageID`).
+    func appendProactive(to id: String, text: String, context: ProactiveContext) {
+        let target = session(id) ?? (id == Self.mainID ? mainSession() : nil)
+        guard var session = target else { return }
+        if session.entries.contains(where: { $0.proactiveContext?.messageID == context.messageID }) { return }
+        var entry = ChatEntry(.nivo(text))
+        entry.at = context.createdAt
+        entry.proactiveContext = context
+        session.entries.append(entry)
+        session.updated = max(session.updated, context.createdAt)
+        session.archived = nil
+        put(session)
+    }
+
+    func togglePin(_ id: String) {
+        guard var session = session(id), !session.isMain else { return }
+        session.pinned = !(session.pinned ?? false)
+        put(session)
+    }
+
     /// Out of the conversations list and into Settings > Conversations; every line stays. Not while it runs.
     func archive(_ id: String) {
-        guard var session = session(id), !session.live, session.archived == nil else { return }
+        guard id != Self.mainID, var session = session(id), !session.live, session.archived == nil else { return }
         session.archived = Date()
         put(session)
         removed = Removal(id: id, serial: (removed?.serial ?? 0) + 1)
@@ -766,6 +826,7 @@ final class SessionStore {
     }
 
     func delete(_ id: String) {
+        guard id != Self.mainID else { return }
         forgetArchiveCandidate(id)
         deletedIDs.insert(id)
         pendingWrites.remove(id)

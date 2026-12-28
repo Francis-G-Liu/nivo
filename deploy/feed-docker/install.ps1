@@ -100,7 +100,20 @@ foreach ($rel in $Files) {
     $dest = Join-Path $InstallDir ($rel -replace "/", "\")
     $parent = Split-Path -Parent $dest
     if (-not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    Invoke-WebRequest -Uri "$RawBase/$rel" -OutFile $dest -UseBasicParsing
+    $url = "$RawBase/$rel"
+    $proxy = if ($env:HTTPS_PROXY) { $env:HTTPS_PROXY } elseif ($env:HTTP_PROXY) { $env:HTTP_PROXY } else { "" }
+    if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
+        if ($proxy) {
+            curl.exe -x $proxy -fsSL $url -o $dest
+        } else {
+            curl.exe -fsSL $url -o $dest
+        }
+        if ($LASTEXITCODE -ne 0) { throw "Failed to download $url" }
+    } elseif ($proxy) {
+        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing -Proxy $proxy
+    } else {
+        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+    }
 }
 
 # 3. Generate .env on first install

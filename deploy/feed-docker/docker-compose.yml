@@ -44,6 +44,7 @@ services:
       - DATA_DIR=/data
       - SEARXNG_URL=http://searxng:8080
       - BARK_SERVER_URL=http://bark-server:8080
+      - NODE_USE_ENV_PROXY=1
       - HTTP_PROXY=${HTTP_PROXY:-}
       - HTTPS_PROXY=${HTTPS_PROXY:-}
       - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,searxng,bark-server,nivo-feed-server,host.docker.internal}

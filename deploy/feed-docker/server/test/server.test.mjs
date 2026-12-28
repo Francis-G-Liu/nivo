@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createApp, loadConfig } from "../src/server.mjs";
-import { analyzeStyleProfile, createFeedWorker, extractReadablePage, searchSearXNG } from "../src/feed-worker.mjs";
+import { analyzeStyleProfile, completeLLM, createFeedWorker, extractReadablePage, redactErrorMessage, searchSearXNG } from "../src/feed-worker.mjs";
 import { assertPublicHttpsURL, decryptSecret, encryptSecret, normalizeEncryptionKey, sanitizeSummaryLine } from "../src/security.mjs";
 import { createNotifier } from "../src/notifier.mjs";
 
@@ -694,4 +694,181 @@ test("Bark notifier sends minimal privacy body and nivo://chat deep link when en
   assert.equal(captured.url, "http://bark.local:8080/push");
   assert.equal(captured.body.url, "nivo://chat?session=main&msg=m-42");
   assert.ok(!captured.body.body.includes("Sensitive"));
+});
+
+test("completeLLM extracts prose-wrapped JSON, reports reasoning truncation, and retries without response_format", async () => {
+  const cfg = { llmBaseURL: "https://llm.invalid/v1", llmAPIKey: "k-test", llmModel: "reasoning-model" };
+
+  // JSON wrapped in prose
+  const proseParsed = await completeLLM(
+    cfg,
+    { system: "sys", prompt: "hi" },
+    async () => new Response(JSON.stringify({
+      choices: [{ finish_reason: "stop", message: { content: 'Here is the JSON result:\n{"stories":[{"ref":"E1"}]}\nHope that helps.' } }],
+    }), { status: 200 })
+  );
+  assert.deepEqual(proseParsed, { stories: [{ ref: "E1" }] });
+
+  // Truncated empty reasoning output
+  await assert.rejects(
+    () => completeLLM(
+      cfg,
+      { system: "sys", prompt: "hi" },
+      async () => new Response(JSON.stringify({
+        choices: [{ finish_reason: "length", message: { content: "", reasoning_content: "thinking..." } }],
+      }), { status: 200 })
+    ),
+    /truncated by max_tokens/
+  );
+
+  // Fallback retry when model rejects response_format
+  let calls = 0;
+  const fallbackParsed = await completeLLM(
+    cfg,
+    { system: "sys", prompt: "hi" },
+    async (_url, opts) => {
+      calls += 1;
+      const body = JSON.parse(opts.body);
+      if (calls === 1) {
+        assert.ok(body.response_format);
+        return new Response("response_format is not supported", { status: 400 });
+      }
+      assert.equal(body.response_format, undefined);
+      return new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", message: { content: '{"ok":true}' } }],
+      }), { status: 200 });
+    }
+  );
+  assert.equal(calls, 2);
+  assert.deepEqual(fallbackParsed, { ok: true });
+});
+
+test("searchSearXNG forwards pageno and feed worker exposes redacted last_error and gentle empty-candidate wait", async () => {
+  let seenURL = null;
+  await searchSearXNG(
+    "http://searxng.invalid",
+    "AI agents",
+    "zh-Hans",
+    async (u) => {
+      seenURL = new URL(String(u));
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    },
+    3
+  );
+  assert.equal(seenURL.searchParams.get("pageno"), "3");
+
+  // Secret redaction helper
+  const safe = redactErrorMessage("LLM HTTP 401: Bearer eyJhbGciOiJIUzI1NiJ9 sk-1234567890abcdef api_key=topsecret https://x.test?token=abc");
+  assert.ok(!safe.includes("eyJhbGciOiJIUzI1NiJ9"));
+  assert.ok(!safe.includes("sk-1234567890abcdef"));
+  assert.ok(!safe.includes("topsecret"));
+  assert.ok(!safe.includes("=abc"));
+
+  const t = await startTestApp({ highWater: 10, refillChunk: 5 });
+  try {
+    // 1. Failing LLM surfaces redacted last_error
+    const failWorker = createFeedWorker({
+      store: t.app.store,
+      config: { highWater: 10, refillChunk: 5, maxDailyItems: 100 },
+      generateBatchFn: async () => {
+        throw new Error("Upstream failed with sk-secretkey12345678");
+      },
+    });
+    const res = await failWorker.refillIfNeeded();
+    assert.ok(res.error.includes("sk-[redacted]"));
+    assert.ok(!failWorker.state().last_error.includes("sk-secretkey12345678"));
+    assert.equal(failWorker.state().consecutive_failures, 1);
+
+    // 2. Empty search pool pauses gently without escalating consecutive_failures
+    const emptyWorker = createFeedWorker({
+      store: t.app.store,
+      config: {
+        searxngURL: "http://searxng.invalid",
+        llmBaseURL: "https://llm.invalid/v1",
+        llmAPIKey: "k",
+        highWater: 10,
+        refillChunk: 5,
+        maxDailyItems: 100,
+      },
+      fetchImpl: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
+    });
+    await emptyWorker.refillIfNeeded();
+    assert.equal(emptyWorker.state().consecutive_failures, 0);
+    assert.equal(emptyWorker.state().last_error, "no_unseen_candidates");
+    assert.ok(emptyWorker.state().backoff_until);
+  } finally {
+    await t.close();
+  }
+});
+
+test("defaultGenerateBatch splits authoring into <=5-page sub-batches and preserves succeeded stories", async () => {
+  const longBody = "Engineers shipped a practical developer tooling release with faster local builds and improved diagnostics. ".repeat(3);
+  const llmCalls = [];
+  const urls = Array.from({ length: 7 }, (_, i) => `https://news.example.com/item-${i + 1}`);
+  const mockFetch = async (url, opts) => {
+    const u = String(url);
+    if (u.startsWith("http://searxng.invalid/search")) {
+      return new Response(JSON.stringify({
+        results: urls.map((link, idx) => ({ url: link, title: `Item ${idx + 1}`, content: "Snippet" })),
+      }), { status: 200 });
+    }
+    if (urls.includes(u)) {
+      return new Response(`<html><head><title>Page</title></head><body><p>${longBody}</p></body></html>`, { status: 200 });
+    }
+    if (u === "https://llm.invalid/v1/chat/completions") {
+      const payload = JSON.parse(opts.body);
+      const user = JSON.parse(payload.messages[1].content);
+      llmCalls.push({ max_tokens: payload.max_tokens, count: user.evidence.length });
+      if (llmCalls.length === 2) {
+        return new Response(JSON.stringify({
+          choices: [{ finish_reason: "length", message: { content: "" } }],
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        choices: [{
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              stories: user.evidence.map((e) => ({
+                ref: e.ref,
+                headline: `中文标题 ${e.ref}`,
+                lead: "中文导语",
+                summary: "中文摘要",
+                body: ["中文正文"],
+              })),
+            }),
+          },
+        }],
+      }), { status: 200 });
+    }
+    throw new Error(`Unexpected URL: ${u}`);
+  };
+
+  const t = await startTestApp({ highWater: 7, refillChunk: 7 });
+  try {
+    const worker = createFeedWorker({
+      store: t.app.store,
+      config: {
+        searxngURL: "http://searxng.invalid",
+        llmBaseURL: "https://llm.invalid/v1",
+        llmAPIKey: "k",
+        highWater: 7,
+        refillChunk: 7,
+        maxDailyItems: 20,
+        dedupDays: 7,
+        feedLanguage: "zh-Hans",
+      },
+      fetchImpl: mockFetch,
+    });
+    const out = await worker.refillIfNeeded();
+    assert.equal(llmCalls.length, 3);
+    assert.equal(llmCalls[0].count, 5);
+    assert.equal(llmCalls[1].count, 2);
+    assert.equal(llmCalls[2].count, 2);
+    assert.ok(llmCalls[0].max_tokens >= 6000);
+    assert.equal(out.added, 7);
+    assert.equal(worker.state().consecutive_failures, 0);
+  } finally {
+    await t.close();
+  }
 });

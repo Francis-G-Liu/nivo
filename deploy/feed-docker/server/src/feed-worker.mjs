@@ -1,43 +1,110 @@
 import { assertPublicHttpsURL, canonicalizeURL, resolveSafeImageURL } from "./security.mjs";
 
+const DEFAULT_FALLBACK_TOPICS = [
+  { id: "t-ai", name: "AI与大模型", keywords: ["AI agents", "大模型 开源", "LLM inference"] },
+  { id: "t-dev", name: "开发与工具", keywords: ["developer tools", "SwiftUI iOS", "开源 工具"] },
+  { id: "t-tech", name: "科技与硬件", keywords: ["科技新闻 最新", "Apple Mac iPhone", "AI 硬件"] },
+  { id: "t-sci", name: "科学与效率", keywords: ["科学 突破 最新", "效率工具 工作流", "robotics news"] },
+  { id: "t-prod", name: "设计与产品", keywords: ["product design UI", "独立开发 案例", "open source release"] },
+];
+
+const QUERY_PAGE_CYCLE = 4;
+const AUTHOR_SUB_BATCH_SIZE = 5;
+
+/** Redacts secret-looking tokens and truncates error text before exposing via unauthenticated /health. */
+export function redactErrorMessage(raw, maxLen = 160) {
+  const cleaned = String(raw || "")
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [redacted]")
+    .replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "sk-[redacted]")
+    .replace(/\b(api[_-]?key|token|secret|password)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+    .replace(/([?&](?:key|token|api_key|access_token)=)[^&\s]+/gi, "$1[redacted]")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned ? cleaned.slice(0, maxLen) : null;
+}
+
 /** Lightweight OpenAI-compatible chat completion helper. */
-export async function completeLLM(config, { system, prompt, maxTokens = 2200, temperature = 0.3 }, fetchImpl = globalThis.fetch) {
+export async function completeLLM(config, { system, prompt, maxTokens = 4096, temperature = 0.3 }, fetchImpl = globalThis.fetch) {
   if (!config.llmBaseURL || !config.llmAPIKey) {
     throw new Error("LLM_API_KEY not configured");
   }
   const url = `${config.llmBaseURL.replace(/\/+$/, "")}/chat/completions`;
-  const res = await fetchImpl(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${config.llmAPIKey}`,
-    },
-    body: JSON.stringify({
-      model: config.llmModel || "gpt-4o-mini",
-      temperature,
-      max_tokens: maxTokens,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: prompt },
-      ],
-    }),
-    signal: AbortSignal.timeout(config.llmTimeoutMs || 90_000),
-  });
+  const baseBody = {
+    model: config.llmModel || "gpt-4o-mini",
+    temperature,
+    max_tokens: maxTokens,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: prompt },
+    ],
+  };
+
+  async function requestLLM(useJSONFormat) {
+    const body = useJSONFormat ? { ...baseBody, response_format: { type: "json_object" } } : baseBody;
+    return fetchImpl(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.llmAPIKey}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(config.llmTimeoutMs || 90_000),
+    });
+  }
+
+  let res = await requestLLM(true);
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
-    throw new Error(`LLM HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    if (res.status === 400 && /response_format/i.test(errText)) {
+      res = await requestLLM(false);
+      if (!res.ok) {
+        const retryText = await res.text().catch(() => "");
+        throw new Error(`LLM HTTP ${res.status}: ${retryText.slice(0, 200)}`);
+      }
+    } else {
+      throw new Error(`LLM HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    }
   }
   const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  if (!content) throw new Error("Empty LLM response");
-  return JSON.parse(stripCodeFence(content));
+  const choice = data?.choices?.[0];
+  const finishReason = choice?.finish_reason || "";
+  const content = typeof choice?.message?.content === "string" ? choice.message.content.trim() : "";
+  if (!content) {
+    if (finishReason === "length") {
+      throw new Error("LLM truncated by max_tokens (reasoning model budget exhausted)");
+    }
+    throw new Error(`Empty LLM response (finish_reason=${finishReason || "unknown"})`);
+  }
+  return parseLLMJSON(content, finishReason);
 }
 
 function stripCodeFence(text) {
   const trimmed = String(text).trim();
-  const m = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
-  return m ? m[1] : trimmed;
+  const exact = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(trimmed);
+  if (exact) return exact[1].trim();
+  const embedded = /```(?:json)?\s*([\s\S]*?)\s*```/i.exec(trimmed);
+  return embedded ? embedded[1].trim() : trimmed;
+}
+
+function parseLLMJSON(text, finishReason = "") {
+  const stripped = stripCodeFence(text);
+  try {
+    return JSON.parse(stripped);
+  } catch (err) {
+    const start = stripped.indexOf("{");
+    const end = stripped.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(stripped.slice(start, end + 1));
+      } catch {
+        // Fall through to structured error below.
+      }
+    }
+    if (finishReason === "length") {
+      throw new Error("LLM JSON truncated by max_tokens (reasoning model budget exhausted)");
+    }
+    throw new Error(`Invalid LLM JSON: ${err.message}`);
+  }
 }
 
 function parseTagAttributes(tag) {
@@ -196,7 +263,7 @@ export async function analyzeStyleProfile(store, config, fetchImpl = globalThis.
         signal_count: sampleCount,
         signals: signals.map((s) => ({ source: s.source, text: s.text })),
       }),
-      maxTokens: 700,
+      maxTokens: 2500,
       temperature: 0.2,
     }, fetchImpl);
 
@@ -220,13 +287,15 @@ export async function analyzeStyleProfile(store, config, fetchImpl = globalThis.
   }
 }
 
-/** Searches SearXNG JSON endpoint. */
-export async function searchSearXNG(searxngURL, query, language = "zh-Hans", fetchImpl = globalThis.fetch) {
+/** Searches SearXNG JSON endpoint with optional pagination. */
+export async function searchSearXNG(searxngURL, query, language = "zh-Hans", fetchImpl = globalThis.fetch, pageno = 1) {
   const base = `${searxngURL.replace(/\/+$/, "")}/search`;
+  const page = Math.max(1, Math.floor(Number(pageno) || 1));
   const params = new URLSearchParams({
     q: query,
     format: "json",
     language: language.startsWith("zh") ? "zh-CN" : "en-US",
+    pageno: String(page),
   });
   const res = await fetchImpl(`${base}?${params}`, {
     headers: { Accept: "application/json" },
@@ -253,7 +322,7 @@ export async function searchSearXNG(searxngURL, query, language = "zh-Hans", fet
     } catch {
       // Skip non-HTTPS or internal URLs
     }
-    if (out.length >= 12) break;
+    if (out.length >= 20) break;
   }
   return out;
 }
@@ -296,50 +365,41 @@ export function createFeedWorker({ store, config, fetchImpl = globalThis.fetch, 
   let active = null;
   let consecutiveFailures = 0;
   let backoffUntil = 0;
+  let lastError = null;
+  let queryCursor = 0;
+  let lastEmptyReason = null;
 
-  async function defaultGenerateBatch(topics, count) {
-    const activeTopics = topics.length ? topics.slice(0, 5) : [{ id: "t-default", name: "AI & Tech", keywords: ["AI agents", "developer tools"] }];
-    const pickedQueries = activeTopics.slice(0, 3).map((t) => (t.keywords?.[0] || t.name));
-    const candidates = [];
-    for (const q of pickedQueries) {
-      const hits = await searchSearXNG(config.searxngURL, q, config.feedLanguage || "zh-Hans", fetchImpl).catch(() => []);
-      for (const hit of hits) {
-        if (!store.hasSeenURL(hit.canonical_url, config.dedupDays || 7, nowFn())) {
-          if (!candidates.some((c) => c.canonical_url === hit.canonical_url)) candidates.push(hit);
-        }
-        if (candidates.length >= count + 4) break;
+  function buildSearchQueries(topics) {
+    const merged = topics.length ? [...topics.slice(0, 8)] : [];
+    const seen = new Set();
+    const queries = [];
+    const addQuery = (q) => {
+      const clean = String(q || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      queries.push(clean);
+    };
+    for (const t of merged) {
+      if (Array.isArray(t.keywords)) {
+        for (const kw of t.keywords) addQuery(kw);
       }
-      if (candidates.length >= count + 4) break;
+      addQuery(t.name);
     }
-    const pages = [];
-    for (const hit of candidates) {
-      if (pages.length >= count) break;
-      try {
-        const page = await fetchPublicPage(hit.url, fetchImpl);
-        pages.push({
-          ...page,
-          hero_url: page.hero_url || hit.hero_url || null,
-          ref: `E${pages.length + 1}`,
-        });
-      } catch {
-        // Fallback to snippet only if LLM is missing? Skip unreadable pages to preserve evidence bar.
+    if (queries.length < 6) {
+      for (const t of DEFAULT_FALLBACK_TOPICS) {
+        for (const kw of t.keywords) addQuery(kw);
       }
     }
-    if (pages.length === 0) return [];
+    return queries;
+  }
 
-    const styleProfile = store.getStyleProfile();
-    const systemPrompt = [
-      "Write concise Feed stories strictly grounded in the provided evidence pages.",
-      "MANDATORY LANGUAGE: ALL `headline`, `lead`, `summary`, and `body` paragraphs MUST be written in natural Simplified Chinese (简体中文), even when source pages are in English or another language.",
-      "Keep factual accuracy strictly aligned with the evidence pages; the original source title and URL are preserved by the server.",
-      formatStyleGuideForPrompt(styleProfile),
-      'Return JSON: {"stories":[{"ref":"E1","emoji":"📰","headline":"简体中文标题","lead":"简体中文导语","summary":"简体中文摘要","body":["简体中文正文段落1","简体中文正文段落2"],"source_kind":"news|guide|blog|article|analysis","topics":["..."]}]}',
-    ].join("\n\n");
-
-    // Evidence-grounded LLM authoring: model cites `ref` only; URL/title/site/date/hero_url come from `pages`.
+  async function authorPagesChunk(pages, activeTopics, styleProfile, systemPrompt) {
+    const maxTokens = Math.max(4096, Number(config.llmMaxTokens || 6000));
     const authored = await completeLLM(config, {
       system: systemPrompt,
-      maxTokens: 3200,
+      maxTokens,
       prompt: JSON.stringify({
         language: "zh-Hans",
         style_profile: styleProfile || null,
@@ -384,6 +444,102 @@ export function createFeedWorker({ store, config, fetchImpl = globalThis.fetch, 
     return out;
   }
 
+  async function defaultGenerateBatch(topics, count) {
+    lastEmptyReason = null;
+    const activeTopics = topics.length ? topics.slice(0, 8) : DEFAULT_FALLBACK_TOPICS;
+    const queryPool = buildSearchQueries(topics);
+    const totalSlots = Math.max(1, queryPool.length * QUERY_PAGE_CYCLE);
+    const maxSearchCalls = Math.min(6, totalSlots);
+    const candidates = [];
+    const seenCandidates = new Set();
+
+    for (let attempt = 0; attempt < maxSearchCalls; attempt += 1) {
+      const slot = (queryCursor + attempt) % totalSlots;
+      const q = queryPool[slot % queryPool.length];
+      const pageno = Math.floor(slot / queryPool.length) + 1;
+      const hits = await searchSearXNG(config.searxngURL, q, config.feedLanguage || "zh-Hans", fetchImpl, pageno).catch((err) => {
+        console.warn(`[refill] searxng failed for "${q}" p${pageno}: ${redactErrorMessage(err?.message || err)}`);
+        return [];
+      });
+      let freshInCall = 0;
+      for (const hit of hits) {
+        if (seenCandidates.has(hit.canonical_url)) continue;
+        if (!store.hasSeenURL(hit.canonical_url, config.dedupDays || 7, nowFn())) {
+          seenCandidates.add(hit.canonical_url);
+          candidates.push(hit);
+          freshInCall += 1;
+        }
+        if (candidates.length >= count + 6) break;
+      }
+      if (candidates.length >= count + 6) {
+        queryCursor = (slot + 1) % totalSlots;
+        break;
+      }
+      if (freshInCall === 0 && candidates.length >= count) {
+        queryCursor = (slot + 1) % totalSlots;
+        break;
+      }
+      if (attempt === maxSearchCalls - 1) {
+        queryCursor = (slot + 1) % totalSlots;
+      }
+    }
+
+    if (candidates.length === 0) {
+      lastEmptyReason = "no_unseen_candidates";
+      console.warn("[refill] no unseen candidates found across search pool");
+      return [];
+    }
+
+    const pages = [];
+    for (const hit of candidates) {
+      if (pages.length >= count) break;
+      try {
+        const page = await fetchPublicPage(hit.url, fetchImpl);
+        pages.push({
+          ...page,
+          hero_url: page.hero_url || hit.hero_url || null,
+          ref: `E${pages.length + 1}`,
+        });
+      } catch {
+        // Skip unreadable pages to preserve evidence bar.
+      }
+    }
+    if (pages.length === 0) {
+      lastEmptyReason = "no_readable_pages";
+      console.warn(`[refill] 0/${candidates.length} candidate pages readable`);
+      return [];
+    }
+
+    const styleProfile = store.getStyleProfile();
+    const systemPrompt = [
+      "Write concise Feed stories strictly grounded in the provided evidence pages.",
+      "MANDATORY LANGUAGE: ALL `headline`, `lead`, `summary`, and `body` paragraphs MUST be written in natural Simplified Chinese (简体中文), even when source pages are in English or another language.",
+      "Keep factual accuracy strictly aligned with the evidence pages; the original source title and URL are preserved by the server.",
+      formatStyleGuideForPrompt(styleProfile),
+      'Return JSON: {"stories":[{"ref":"E1","emoji":"📰","headline":"简体中文标题","lead":"简体中文导语","summary":"简体中文摘要","body":["简体中文正文段落1","简体中文正文段落2"],"source_kind":"news|guide|blog|article|analysis","topics":["..."]}]}',
+    ].join("\n\n");
+
+    // Evidence-grounded LLM authoring in small sub-batches so reasoning models never truncate mid-array.
+    const out = [];
+    let firstErr = null;
+    for (let i = 0; i < pages.length; i += AUTHOR_SUB_BATCH_SIZE) {
+      const slice = pages.slice(i, i + AUTHOR_SUB_BATCH_SIZE);
+      try {
+        const stories = await authorPagesChunk(slice, activeTopics, styleProfile, systemPrompt);
+        out.push(...stories);
+      } catch (err) {
+        if (!firstErr) firstErr = err;
+        console.error(`[refill] author sub-batch failed (${slice.length} pages):`, err?.message || err);
+      }
+    }
+    if (out.length === 0) {
+      if (firstErr) throw firstErr;
+      lastEmptyReason = "llm_returned_zero_stories";
+      console.warn(`[refill] LLM returned 0 valid stories for ${pages.length} pages`);
+    }
+    return out;
+  }
+
   const runBatch = generateBatchFn || defaultGenerateBatch;
 
   async function refillLoop() {
@@ -405,6 +561,7 @@ export function createFeedWorker({ store, config, fetchImpl = globalThis.fetch, 
       if (need <= 0) break;
       rounds += 1;
       try {
+        lastEmptyReason = null;
         const topics = store.listTopics();
         const items = await runBatch(topics, need);
         let roundAdded = 0;
@@ -415,15 +572,27 @@ export function createFeedWorker({ store, config, fetchImpl = globalThis.fetch, 
         if (roundAdded > 0) {
           store.incrementDailyCount(roundAdded, nowFn());
           consecutiveFailures = 0;
+          lastError = null;
+          console.log(`[refill] round ${rounds}: added ${roundAdded}/${need} (queued ${store.countQueued()}/${highWater})`);
+        } else if (lastEmptyReason === "no_unseen_candidates") {
+          lastError = "no_unseen_candidates";
+          backoffUntil = nowFn() + 5 * 60_000;
+          console.warn(`[refill] round ${rounds}: no unseen candidates; gentle 5m wait (queued ${store.countQueued()}/${highWater})`);
+          break;
         } else {
+          const reason = lastEmptyReason || "round returned 0 items";
           consecutiveFailures += 1;
-          backoffUntil = nowFn() + Math.min(60, 5 * 2 ** (consecutiveFailures - 1)) * 60_000;
+          lastError = redactErrorMessage(reason);
+          backoffUntil = nowFn() + Math.min(30, 2 * 2 ** (consecutiveFailures - 1)) * 60_000;
+          console.warn(`[refill] round ${rounds}: added 0/${need} (${lastError}); backoff until ${new Date(backoffUntil).toISOString()}`);
           break;
         }
       } catch (err) {
         consecutiveFailures += 1;
-        backoffUntil = nowFn() + Math.min(60, 5 * 2 ** (consecutiveFailures - 1)) * 60_000;
-        return { error: err.message, added, queued: store.countQueued() };
+        lastError = redactErrorMessage(err?.message || String(err));
+        backoffUntil = nowFn() + Math.min(30, 2 * 2 ** (consecutiveFailures - 1)) * 60_000;
+        console.error(`[refill] round ${rounds} error (backoff until ${new Date(backoffUntil).toISOString()}):`, err);
+        return { error: lastError, added, queued: store.countQueued() };
       }
     }
     store.setMeta("last_refill_at", String(nowFn()));
@@ -445,6 +614,7 @@ export function createFeedWorker({ store, config, fetchImpl = globalThis.fetch, 
       max_daily: Math.max(0, Number(config.maxDailyItems ?? 1000)),
       consecutive_failures: consecutiveFailures,
       backoff_until: backoffUntil > nowFn() ? new Date(backoffUntil).toISOString() : null,
+      last_error: lastError,
     }),
   };
 }

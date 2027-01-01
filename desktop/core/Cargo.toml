@@ -20,7 +20,7 @@ rustls-pemfile.workspace = true
 reqwest.workspace = true
 sha1.workspace = true
 sha2.workspace = true
-ed25519-dalek = "2.2"
+ed25519-dalek = "3.0"
 hmac.workspace = true
 pbkdf2.workspace = true
 aes.workspace = true
@@ -63,7 +63,7 @@ os-keychain = ["dep:keyring"]
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSObject", "NSDictionary", "NSValue"] }
-libloading = "0.8"
+libloading = "0.9"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
